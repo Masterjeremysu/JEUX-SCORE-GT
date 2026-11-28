@@ -304,6 +304,10 @@
         </div>
 
         <div class="controls-group">
+          <button class="icon-btn" id="btnDemo" type="button" title="Mode Démo Auto pour TV / Stand (D)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="4" width="20" height="14" rx="2"></rect><polygon points="10 8 15 11 10 14 10 8" fill="currentColor"></polygon><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="18" x2="12" y2="21"></line></svg>
+            <span id="demoLabel">Démo Auto</span>
+          </button>
           <button class="icon-btn" id="btnPause" type="button" title="Pause (P / Échap)">
             <svg id="iconPause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
             <svg id="iconPlay" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
@@ -559,6 +563,8 @@
     const hudScore = document.getElementById('hudScore');
     const hudBest = document.getElementById('hudBest');
 
+    const btnDemo = document.getElementById('btnDemo');
+    const demoLabel = document.getElementById('demoLabel');
     const btnPause = document.getElementById('btnPause');
     const iconPause = document.getElementById('iconPause');
     const iconPlay = document.getElementById('iconPlay');
@@ -793,6 +799,7 @@
       bulldozerTimer: 0, overdriveTimer: 0, droneTimer: 0, droneFireCooldown: 0,
       rocketBoostTimer: 0, jetpackTimer: 0, superParcelCharges: 0, rerollUsed: false,
       startGraceInput: 0, skipNextDt: false,
+      demoMode: false, demoChooseTimer: 0, idleAttractTimer: 0,
       bgOffset: 0, midOffset: 0, fgOffset: 0,
       craneX: 280, craneDir: 1, ohtOffset: 0, cloudOffset: 0, tgvX: -400,
       chunkCooldown: 0.7, bonusTimer: 3.4,
@@ -850,22 +857,24 @@
     function formatScore(n) { return String(Math.floor(n)).padStart(5, '0'); }
 
     // Dirty-checked HUD cache: eliminates 60 FPS DOM thrashing!
-    const _hudCache = { score: '', best: '', zone: '', touchLabel: '', showBoss: null, superReady: null, showReset: null, isPaused: null };
+    const _hudCache = { score: '', best: '', zone: '', touchLabel: '', showBoss: null, superReady: null, showReset: null, isPaused: null, demo: null };
     function updateHUD() {
       const lv = getCurrentLevel(), bm = getCurrentBiome(), pm = getPlayMode(), mm = MODE_META[pm];
       const scStr = formatScore(state.score);
       if (scStr !== _hudCache.score) { _hudCache.score = scStr; hudScore.textContent = scStr; }
       const bestStr = formatScore(state.bestScore);
       if (bestStr !== _hudCache.best) { _hudCache.best = bestStr; hudBest.textContent = bestStr; }
-      const zoneStr = state.isEndless
-        ? `Mode Infini • ${bm.label} • ${mm.icon} ${mm.label}`
-        : `Niv. ${lv.num}/25 : ${lv.name} • ${mm.icon} ${mm.label}`;
+      const zoneStr = state.demoMode
+        ? `🤖 DÉMO AUTO • Niv. ${lv.num}/25 : ${lv.name} • ${mm.icon} ${mm.label}`
+        : state.isEndless
+          ? `Mode Infini • ${bm.label} • ${mm.icon} ${mm.label}`
+          : `Niv. ${lv.num}/25 : ${lv.name} • ${mm.icon} ${mm.label}`;
       if (zoneStr !== _hudCache.zone) { _hudCache.zone = zoneStr; hudZoneSub.textContent = zoneStr; }
 
       const tLabel = pm === 'rocket' ? 'Fusée' : pm === 'wave' ? 'Onde' : pm === 'ball' ? 'Flip' : 'Sauter';
       if (tLabel !== _hudCache.touchLabel) { _hudCache.touchLabel = tLabel; touchJumpLabel.textContent = tLabel; }
 
-      const showBossBtn = state.mode === 'playing' && boss.active;
+      const showBossBtn = state.mode === 'playing' && boss.active && !state.demoMode;
       const superReady = state.superCharge >= 3 || state.superParcelCharges > 0;
       if (showBossBtn !== _hudCache.showBoss) {
         _hudCache.showBoss = showBossBtn;
@@ -887,6 +896,12 @@
         iconPause.style.display = isPaused ? 'none' : ''; iconPlay.style.display = isPaused ? '' : 'none';
         pauseLabel.textContent = isPaused ? 'Reprendre' : 'Pause';
         btnPause.classList.toggle('active', isPaused);
+      }
+
+      if (state.demoMode !== _hudCache.demo) {
+        _hudCache.demo = state.demoMode;
+        btnDemo.classList.toggle('active', state.demoMode);
+        demoLabel.textContent = state.demoMode ? 'Stop Démo' : 'Démo Auto';
       }
     }
     updateHUD();
@@ -958,6 +973,7 @@
       if (state.score > state.bestScore) state.bestScore = state.score;
 
       if (lv.isGrail || state.levelIdx >= LEVELS.length - 1) {
+        if (state.demoMode) { startLevel(0, false); return; } // Loop seamlessly in TV Demo mode!
         state.mode = 'grail'; state.goldFlash = 1.0; spawnRecordConfetti(110); sfx.playGrailFanfare(); unlockBadge('grail25');
         if (qualifiesForTop5(state.score)) openNameModal();
         updateHUD(); return;
@@ -1268,6 +1284,24 @@
     function updateFullscreenUI() { const isFs = Boolean(document.fullscreenElement); iconFsEnter.style.display = isFs ? 'none' : ''; iconFsExit.style.display = isFs ? '' : 'none'; fsLabel.textContent = isFs ? 'Quitter' : 'Plein écran'; }
     function toggleFullscreen() { if (!document.fullscreenElement) appShell.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.().catch(() => {}); }
     function togglePause() { if (state.mode === 'playing') { state.mode = 'paused'; sfx.playClick(); updateHUD(); } else if (state.mode === 'paused') { state.mode = 'playing'; state.skipNextDt = true; player.held = false; sfx.playClick(); updateHUD(); } }
+    function toggleDemoMode() {
+      if (state.demoMode) {
+        state.demoMode = false;
+        state.mode = 'idle';
+        state.idleAttractTimer = 0;
+        choiceModal.classList.remove('visible');
+        player.held = false;
+        sfx.playClick();
+        updateHUD();
+      } else {
+        state.demoMode = true;
+        state.idleAttractTimer = 0;
+        const startIdx = state.mode === 'playing' ? state.levelIdx : 3; // Start showcase on Transport TGV or current level!
+        startLevel(startIdx, false);
+        updateHUD();
+      }
+    }
+    btnDemo.addEventListener('click', (e) => { e.stopPropagation(); toggleDemoMode(); btnDemo.blur(); });
     btnPause.addEventListener('click', (e) => { e.stopPropagation(); togglePause(); btnPause.blur(); });
     btnSound.addEventListener('click', (e) => { e.stopPropagation(); sfx.toggle(); btnSound.blur(); });
     btnFullscreen.addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(); btnFullscreen.blur(); });
@@ -1287,6 +1321,16 @@
     btnResetTop5.addEventListener('pointerdown', startResetHold); btnResetTop5.addEventListener('pointerup', cancelResetHold); btnResetTop5.addEventListener('pointerleave', cancelResetHold);
 
     function triggerActionPress() {
+      state.idleAttractTimer = 0;
+      if (state.demoMode) {
+        // Instant human takeover from Attract/Demo mode!
+        state.demoMode = false;
+        choiceModal.classList.remove('visible');
+        const v = levelSelect.value;
+        startLevel(v === 'endless' ? 'endless' : 0, false);
+        sfx.playClick();
+        return;
+      }
       if (state.awaitingName || state.mode === 'choosing') return;
       if (state.mode === 'paused') { togglePause(); return; }
       if (state.mode === 'grail') { startLevel(0, false); return; }
@@ -1361,6 +1405,7 @@
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); if (!e.repeat) triggerActionPress(); }
       else if (e.code === 'ArrowRight' || e.code === 'Enter' || e.code === 'KeyX') { if (state.mode === 'playing' && boss.active) { e.preventDefault(); throwParcel(); } }
       else if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) togglePause(); }
+      else if (e.code === 'KeyD') { e.preventDefault(); if (!e.repeat) toggleDemoMode(); }
       else if (e.code === 'KeyM') sfx.toggle();
       else if (e.code === 'KeyF') toggleFullscreen();
     });
@@ -1403,7 +1448,14 @@
       const lv = getCurrentLevel(), pm = getPlayMode(), bm = getCurrentBiome();
       sfx.tickMusic(dt, state.mode === 'playing', lv.biome, boss.active, Boolean(lv.isGrail));
 
-      if (state.mode === 'paused' || state.mode === 'choosing') return;
+      if (state.mode === 'choosing') {
+        if (state.demoMode) {
+          state.demoChooseTimer += dt;
+          if (state.demoChooseTimer >= 1.6) { state.demoChooseTimer = 0; applyMysteryChoice(Math.floor(Math.random() * 3)); }
+        }
+        return;
+      }
+      if (state.mode === 'paused') return;
       if (state.hitStopTimer > 0) { state.hitStopTimer = Math.max(0, state.hitStopTimer - dt); if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt); updateParticlesAndPopups(dt * 0.35); return; }
 
       player.squashX += (1 - player.squashX) * Math.min(1, dt * 14);
@@ -1454,7 +1506,13 @@
 
       if (state.mode === 'idle') {
         const s = 120; state.bgOffset = (state.bgOffset + s * 0.16 * dt) % 640; state.midOffset = (state.midOffset + s * 0.45 * dt) % 420; state.fgOffset = (state.fgOffset + s * dt) % 160;
-        player.wheelAngle += (s * dt) / 14; updateParticlesAndPopups(dt); return;
+        player.wheelAngle += (s * dt) / 14; updateParticlesAndPopups(dt);
+        // Auto-start TV Attract Demo after 30s of idle inactivity!
+        if (!state.awaitingName) {
+          state.idleAttractTimer += dt;
+          if (state.idleAttractTimer >= 30) { state.idleAttractTimer = 0; toggleDemoMode(); }
+        }
+        return;
       }
       if (state.mode === 'grail' || state.mode === 'gameover') { if (state.gameOverLockTimer > 0) state.gameOverLockTimer = Math.max(0, state.gameOverLockTimer - dt); updateParticlesAndPopups(dt); return; }
 
@@ -1466,11 +1524,13 @@
       state.distance += dx * overdriveMult;
       state.score = Math.floor(state.distance * 0.042 * d.scoreMult) + state.bonusPoints;
 
-      if (state.score > state.bestScore) {
+      if (!state.demoMode && state.score > state.bestScore) {
         state.bestScore = state.score;
         if (!state.bestBeatenThisRun && state.score >= 50) { state.bestBeatenThisRun = true; spawnRecordConfetti(38); sfx.playNewRecord(); }
       }
       if (!state.isEndless && !boss.active && state.levelTimer >= lv.dur) { completeCurrentLevel(); return; }
+
+      if (state.demoMode) runDemoAI(pm);
 
       updateHUD();
       state.bgOffset = (state.bgOffset + dx * 0.16) % 640; state.midOffset = (state.midOffset + dx * 0.45) % 420; state.fgOffset = (state.fgOffset + dx) % 160;
@@ -1653,7 +1713,62 @@
       updateParticlesAndPopups(dt);
     }
 
+    function runDemoAI(pm) {
+      // Auto-throw parcels during Boss fights!
+      if (boss.active && player.parcelCooldown <= 0) throwParcel();
+      // Auto-trigger mid-air Jump Orbs when close!
+      for (const orb of state.orbs) {
+        if (!orb.used && Math.hypot(player.x - orb.x, player.y - orb.y) <= orb.r + 30) { handleTapAction(); return; }
+      }
+      if (pm === 'rocket' || pm === 'wave') {
+        // Compute safe vertical corridor center from upcoming pillars
+        let targetY = (CEIL_Y + GROUND_Y) * 0.5;
+        let topLimit = CEIL_Y + 28, botLimit = GROUND_Y - 28;
+        for (const obs of state.obstacles) {
+          const dist = obs.x - player.x;
+          if (dist > -30 && dist < 240) {
+            if (obs.type === 'pillar_top') topLimit = Math.max(topLimit, obs.y + 18);
+            else if (obs.type === 'pillar_bot') botLimit = Math.min(botLimit, obs.y - obs.h - 18);
+          }
+        }
+        targetY = (topLimit + botLimit) * 0.5;
+        player.held = player.y > targetY + 6;
+        return;
+      }
+      player.held = false;
+      if (pm === 'ball') {
+        if (!player.grounded) return;
+        for (const obs of state.obstacles) {
+          const dist = obs.x - player.x;
+          if (dist > 25 && dist < 135 && obs.kind === 'hazard') {
+            const onMySide = (player.gravDir === 1 && obs.y > GROUND_Y - 70) || (player.gravDir === -1 && obs.y - obs.h < CEIL_Y + 70);
+            if (onMySide) { handleTapAction(); return; }
+          }
+        }
+        return;
+      }
+      // Cube & Inverted AI: jump cleanly over spikes, walls & low hazards!
+      for (const obs of state.obstacles) {
+        const dist = obs.x - player.x;
+        if (dist > 20 && dist < 145) {
+          const onFloor = player.gravDir === 1 && obs.y > GROUND_Y - 80;
+          const onCeil = player.gravDir === -1 && (obs.y - obs.h) < CEIL_Y + 80;
+          if ((obs.kind === 'hazard' || obs.kind === 'block') && (onFloor || onCeil)) {
+            if (player.grounded || (player.jumpCount < 2 && dist < 75 && obs.kind === 'hazard')) { handleTapAction(); return; }
+          }
+        }
+      }
+    }
+
     function consumeShieldOrDie(obs, idx) {
+      if (state.demoMode) {
+        // Immortal showcase in Demo Auto mode: flashy shockwave & keep cruising!
+        player.invulnTimer = 0.85;
+        state.shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 220, life: 0.4, maxLife: 0.4, color: COLORS.cyan });
+        spawnBurst(obs.x + obs.w * 0.5, obs.y - obs.h * 0.5, 16, COLORS.cyan, COLORS.goldBright);
+        state.obstacles.splice(idx, 1);
+        return true;
+      }
       if (player.hasShield) {
         player.hasShield = false; player.invulnTimer = 1.3; state.hitStopTimer = 0.08; state.shakeTimer = 0.26; state.shakeIntensity = 8; state.shieldFlash = 0.75;
         sfx.playShieldBreak(); spawnBurst(obs.x + obs.w * 0.5, obs.y - obs.h * 0.5, 24, COLORS.cyan, COLORS.white);
@@ -2187,6 +2302,17 @@
         ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 1.8; ctx.stroke();
         ctx.textAlign = 'left'; ctx.fillStyle = COLORS.goldBright; ctx.font = '900 11.5px sans-serif'; ctx.fillText(`BADGE : ${t.icon} ${t.title}`, -120, -4);
         ctx.fillStyle = '#cbd5e1'; ctx.font = '600 11px sans-serif'; ctx.fillText(t.desc, -120, 12); ctx.restore();
+      }
+
+      if (state.demoMode && state.mode === 'playing') {
+        const pulseA = 0.78 + Math.sin(state.time * 5.2) * 0.22;
+        ctx.save(); ctx.globalAlpha = pulseA;
+        const dw = 690, dxB = (LOGICAL_W - dw) * 0.5, dyB = LOGICAL_H - 54;
+        ctx.fillStyle = 'rgba(5, 13, 28, 0.92)'; roundRect(dxB, dyB, dw, 38, 19); ctx.fill();
+        ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = COLORS.goldBright; ctx.font = '900 14px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('★ MODE DÉMO AUTO • TOUCHEZ L’ÉCRAN OU APPUYEZ SUR ESPACE POUR JOUER ! ★', LOGICAL_W * 0.5, dyB + 19);
+        ctx.restore();
       }
 
       if (state.mode === 'idle') {
