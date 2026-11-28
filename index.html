@@ -802,7 +802,7 @@
       demoMode: false, demoChooseTimer: 0, idleAttractTimer: 0,
       bgOffset: 0, midOffset: 0, fgOffset: 0,
       craneX: 280, craneDir: 1, ohtOffset: 0, cloudOffset: 0, tgvX: -400,
-      chunkCooldown: 0.7, bonusTimer: 3.4,
+      chunkCooldown: 0.7, bonusTimer: 3.4, lastChunkId: -1,
       obstacles: [], orbs: [], bonuses: [], projectiles: [], particles: [], confetti: [], popups: [], trail: [], shockwaves: []
     };
 
@@ -1032,104 +1032,196 @@
     }
 
     // =========================================================================
-    // GEOMETRY DASH ARCHITECTURAL CHUNK GENERATOR (NEVER EMPTY!)
+    // GEOMETRY DASH ARCHITECTURAL CHUNK GENERATOR (20 VARIED PATTERNS, ZERO REPEAT!)
     // =========================================================================
+    function pickPattern(count) {
+      let idx = Math.floor(Math.random() * count);
+      if (count > 1 && idx === state.lastChunkId) idx = (idx + 1 + Math.floor(Math.random() * (count - 1))) % count;
+      state.lastChunkId = idx;
+      return idx;
+    }
+
     function spawnGeometryDashChunk() {
       const pm = getPlayMode(), bId = getCurrentLevel().biome, sx = LOGICAL_W + 90;
 
-      // 1. ROCKET & WAVE MODES: Rich Neon-Industrial Tunnels with Pillars, Floating Blocks & Ticket Trails!
+      // 1. ROCKET & WAVE MODES: 4 Distinct Aerial Patterns (Pillars, Giant Saws, Patrol Drones, Laser Gates)
       if (pm === 'rocket' || pm === 'wave') {
-        const gapH = pm === 'wave' ? 168 : 162;
-        const center1 = 155 + Math.random() * 175;
-        const center2 = Math.max(150, Math.min(340, center1 + (Math.random() < 0.5 ? -85 : 85)));
-
-        const addGate = (gx, gc) => {
-          const topH = Math.max(32, gc - gapH * 0.5 - CEIL_Y);
-          const botTop = gc + gapH * 0.5, botH = Math.max(32, GROUND_Y - botTop);
-          state.obstacles.push({ kind: 'hazard', type: 'pillar_top', biome: bId, x: gx, y: CEIL_Y + topH, w: 62, h: topH });
-          state.obstacles.push({ kind: 'hazard', type: 'pillar_bot', biome: bId, x: gx, y: GROUND_Y, w: 62, h: botH });
-          state.bonuses.push({ kind: 'ticket', x: gx + 6, y: gc - 16, baseY: gc - 16, w: 50, h: 30, phase: 0, collected: false });
-        };
-
-        addGate(sx, center1);
-        addGate(sx + 340, center2);
-        return 1.32;
+        const pat = pickPattern(4);
+        const gapH = pm === 'wave' ? 168 : 160;
+        if (pat === 0) {
+          // Classic dual-gate pillar slalom
+          const c1 = 155 + Math.random() * 175;
+          const c2 = Math.max(150, Math.min(340, c1 + (Math.random() < 0.5 ? -88 : 88)));
+          for (const [gx, gc] of [[sx, c1], [sx + 340, c2]]) {
+            const topH = Math.max(32, gc - gapH * 0.5 - CEIL_Y);
+            const botTop = gc + gapH * 0.5, botH = Math.max(32, GROUND_Y - botTop);
+            state.obstacles.push({ kind: 'hazard', type: 'pillar_top', biome: bId, x: gx, y: CEIL_Y + topH, w: 62, h: topH });
+            state.obstacles.push({ kind: 'hazard', type: 'pillar_bot', biome: bId, x: gx, y: GROUND_Y, w: 62, h: botH });
+            state.bonuses.push({ kind: 'ticket', x: gx + 6, y: gc - 16, baseY: gc - 16, w: 50, h: 30, phase: 0, collected: false });
+          }
+          return 1.32;
+        }
+        if (pat === 1) {
+          // Giant Spinning Sawblade Slalom!
+          state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx, y: CEIL_Y + 128, w: 86, h: 86 });
+          state.bonuses.push({ kind: 'ticket', x: sx + 18, y: GROUND_Y - 120, baseY: GROUND_Y - 120, w: 50, h: 30, phase: 0, collected: false });
+          state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx + 220, y: GROUND_Y - 22, w: 86, h: 86 });
+          state.bonuses.push({ kind: 'ticket', x: sx + 238, y: CEIL_Y + 75, baseY: CEIL_Y + 75, w: 50, h: 30, phase: 1.2, collected: false });
+          state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx + 430, y: 270, w: 78, h: 78 });
+          return 1.48;
+        }
+        if (pat === 2) {
+          // Bobbing Patrol Drone Squadron!
+          state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: sx, y: 210, baseY: 210, w: 64, h: 42, moveAmp: 62, moveFreq: 2.6, movePhase: 0 });
+          state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: sx + 210, y: 310, baseY: 310, w: 64, h: 42, moveAmp: 64, moveFreq: 2.6, movePhase: Math.PI });
+          state.bonuses.push({ kind: 'ticket', x: sx + 105, y: 245, baseY: 245, w: 50, h: 30, phase: 0, collected: false });
+          state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: sx + 410, y: 235, baseY: 235, w: 64, h: 42, moveAmp: 58, moveFreq: 3.0, movePhase: 1.4 });
+          return 1.46;
+        }
+        // Compact Laser Gate Tunnel!
+        state.obstacles.push({ kind: 'hazard', type: 'laser_gate', biome: bId, x: sx, y: CEIL_Y + 145, w: 26, h: 145 });
+        state.obstacles.push({ kind: 'hazard', type: 'laser_gate', biome: bId, x: sx + 220, y: GROUND_Y, w: 26, h: 150 });
+        state.bonuses.push({ kind: 'ticket', x: sx + 105, y: 255, baseY: 255, w: 50, h: 30, phase: 0, collected: false });
+        state.obstacles.push({ kind: 'hazard', type: 'crane_crate', biome: bId, x: sx + 380, y: CEIL_Y + 135, w: 76, h: 66 });
+        return 1.42;
       }
 
-      // 2. BALL (FLIP-GRAVITY) MODE: Alternating Floor & Ceiling Spikes + Mid-Air Gravity Orbs!
+      // 2. BALL (FLIP-GRAVITY) MODE: 4 Distinct Floor/Ceiling Flip Patterns
       if (pm === 'ball') {
-        const pattern = Math.random();
-        if (pattern < 0.55) {
-          // Floor spike -> Safe ceiling runway -> Ceiling spike -> Floor runway
+        const pat = pickPattern(4);
+        if (pat === 0) {
           state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx, y: GROUND_Y, w: 74, h: 44 });
           state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 140, y: CEIL_Y + 46, w: 180, h: 46 });
           state.bonuses.push({ kind: 'ticket', x: sx + 205, y: CEIL_Y + 62, baseY: CEIL_Y + 62, w: 50, h: 30, phase: 0, collected: false });
           state.obstacles.push({ kind: 'hazard', type: 'spike_down', biome: bId, x: sx + 360, y: CEIL_Y + 44, w: 74, h: 44 });
           return 1.38;
-        } else {
-          // Ceiling spike -> Floor block -> Floor spike
-          state.obstacles.push({ kind: 'hazard', type: 'spike_down', biome: bId, x: sx, y: CEIL_Y + 44, w: 74, h: 44 });
-          state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 150, y: GROUND_Y, w: 170, h: 46 });
-          state.bonuses.push({ kind: 'ticket', x: sx + 210, y: GROUND_Y - 102, baseY: GROUND_Y - 102, w: 50, h: 30, phase: 0, collected: false });
-          state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx + 360, y: GROUND_Y, w: 74, h: 44 });
-          return 1.38;
         }
+        if (pat === 1) {
+          // Alternating Floor & Ceiling Spinning Saws!
+          state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx, y: GROUND_Y + 6, w: 68, h: 68 });
+          state.bonuses.push({ kind: 'ticket', x: sx + 115, y: CEIL_Y + 55, baseY: CEIL_Y + 55, w: 50, h: 30, phase: 0, collected: false });
+          state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx + 215, y: CEIL_Y + 62, w: 68, h: 68 });
+          state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx + 410, y: GROUND_Y + 6, w: 68, h: 68 });
+          return 1.44;
+        }
+        if (pat === 2) {
+          // Laser Gates + Safe Floor/Ceiling Blocks!
+          state.obstacles.push({ kind: 'hazard', type: 'laser_gate', biome: bId, x: sx, y: CEIL_Y + 110, w: 26, h: 110 });
+          state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 135, y: GROUND_Y, w: 165, h: 48 });
+          state.bonuses.push({ kind: 'ticket', x: sx + 195, y: GROUND_Y - 104, baseY: GROUND_Y - 104, w: 50, h: 30, phase: 0, collected: false });
+          state.obstacles.push({ kind: 'hazard', type: 'laser_gate', biome: bId, x: sx + 355, y: GROUND_Y, w: 26, h: 110 });
+          return 1.40;
+        }
+        // Patrol Drone Mid-Lane + Ceiling Spike Flip
+        state.obstacles.push({ kind: 'hazard', type: 'spike_down', biome: bId, x: sx, y: CEIL_Y + 44, w: 74, h: 44 });
+        state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: sx + 185, y: 255, baseY: 255, w: 62, h: 40, moveAmp: 46, moveFreq: 2.8, movePhase: 0.6 });
+        state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx + 355, y: GROUND_Y, w: 74, h: 44 });
+        return 1.38;
       }
 
-      // 3. INVERTED (UPSIDE-DOWN CEILING) MODE: Ceiling Blocks, Ceiling Spikes & Downward Jump Pads!
+      // 3. INVERTED (UPSIDE-DOWN CEILING) MODE: 4 Distinct Ceiling Patterns
       if (pm === 'inverted') {
-        const roll = Math.random();
-        if (roll < 0.45) {
-          // Ceiling stepped container blocks + hanging spikes!
+        const pat = pickPattern(4);
+        if (pat === 0) {
           state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx, y: CEIL_Y + 56, w: 155, h: 56 });
           state.obstacles.push({ kind: 'hazard', type: 'spike_down', biome: bId, x: sx + 185, y: CEIL_Y + 44, w: 68, h: 44 });
           state.orbs.push({ kind: 'orb_jump', x: sx + 220, y: CEIL_Y + 130, r: 24, used: false });
           state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 295, y: CEIL_Y + 86, w: 155, h: 86 });
           state.bonuses.push({ kind: 'ticket', x: sx + 345, y: CEIL_Y + 104, baseY: CEIL_Y + 104, w: 50, h: 30, phase: 0, collected: false });
           return 1.48;
-        } else {
-          state.obstacles.push({ kind: 'hazard', type: 'spike_down', biome: bId, x: sx, y: CEIL_Y + 44, w: 46, h: 44 });
-          state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 125, y: CEIL_Y + 52, w: 140, h: 52 });
-          state.obstacles.push({ kind: 'hazard', type: 'spike_down', biome: bId, x: sx + 300, y: CEIL_Y + 44, w: 68, h: 44 });
-          return 1.32;
         }
+        if (pat === 1) {
+          // Ceiling Spinning Saws + Safe Landing Platform
+          state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx, y: CEIL_Y + 62, w: 64, h: 64 });
+          state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 135, y: CEIL_Y + 52, w: 150, h: 52 });
+          state.bonuses.push({ kind: 'ticket', x: sx + 185, y: CEIL_Y + 70, baseY: CEIL_Y + 70, w: 50, h: 30, phase: 0, collected: false });
+          state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx + 345, y: CEIL_Y + 62, w: 64, h: 64 });
+          return 1.40;
+        }
+        if (pat === 2) {
+          // Ceiling Laser Gate + Patrol Drone
+          state.obstacles.push({ kind: 'hazard', type: 'laser_gate', biome: bId, x: sx, y: CEIL_Y + 88, w: 24, h: 88 });
+          state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 120, y: CEIL_Y + 60, w: 145, h: 60 });
+          state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: sx + 325, y: CEIL_Y + 95, baseY: CEIL_Y + 95, w: 60, h: 38, moveAmp: 34, moveFreq: 3.1, movePhase: 0 });
+          return 1.42;
+        }
+        // Moving Ceiling Elevator + Spikes
+        state.obstacles.push({ kind: 'hazard', type: 'spike_down', biome: bId, x: sx, y: CEIL_Y + 44, w: 46, h: 44 });
+        state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 130, y: CEIL_Y + 78, baseY: CEIL_Y + 78, w: 145, h: 40, moveAmp: 24, moveFreq: 2.3, movePhase: 0 });
+        state.bonuses.push({ kind: 'ticket', x: sx + 180, y: CEIL_Y + 124, baseY: CEIL_Y + 124, w: 50, h: 30, phase: 0, collected: false });
+        state.obstacles.push({ kind: 'hazard', type: 'spike_down', biome: bId, x: sx + 325, y: CEIL_Y + 44, w: 68, h: 44 });
+        return 1.38;
       }
 
-      // 4. CUBE / FENWICK MODE (TRUE GEOMETRY DASH STAIRCASES, JUMP ORBS & JUMP PADS!)
-      const r = Math.random();
-      if (r < 0.32) {
-        // ICONIC GD STAIRCASE CLIMB + SPIKE PIT + GOLDEN TICKETS!
+      // 4. CUBE / FENWICK MODE: 8 RICH NON-REPETITIVE PATTERNS!
+      const pat = pickPattern(8);
+      if (pat === 0) {
+        // Pattern 1: Iconic GD Staircase Climb + Spike Pit + Tickets
         state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx, y: GROUND_Y, w: 120, h: 54 });
         state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx + 126, y: GROUND_Y, w: 42, h: 42 });
         state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 174, y: GROUND_Y, w: 135, h: 102 });
         state.bonuses.push({ kind: 'ticket', x: sx + 215, y: GROUND_Y - 156, baseY: GROUND_Y - 156, w: 50, h: 30, phase: 0, collected: false });
         state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx + 315, y: GROUND_Y, w: 72, h: 42 });
         state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 394, y: GROUND_Y, w: 130, h: 54 });
-        return 1.58;
+        return 1.56;
       }
-      if (r < 0.62) {
-        // JUMP PAD -> MID-AIR YELLOW JUMP ORB -> HIGH BRIDGE OVER SPIKES!
+      if (pat === 1) {
+        // Pattern 2: Jump Pad -> Mid-Air Yellow Boost Orb -> High Sky-Bridge
         state.obstacles.push({ kind: 'pad', type: 'pad', biome: bId, x: sx, y: GROUND_Y, w: 50, h: 16, triggered: false });
         state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx + 84, y: GROUND_Y, w: 112, h: 44 });
         state.orbs.push({ kind: 'orb_jump', x: sx + 195, y: GROUND_Y - 155, r: 24, used: false });
         state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 265, y: GROUND_Y - 82, w: 175, h: 36 });
         state.bonuses.push({ kind: 'ticket', x: sx + 325, y: GROUND_Y - 165, baseY: GROUND_Y - 165, w: 50, h: 30, phase: 0, collected: false });
-        return 1.52;
-      }
-      if (r < 0.82) {
-        // DOUBLE BLOCK VAULT + MID-AIR ORB!
-        state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx, y: GROUND_Y, w: 46, h: 44 });
-        state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 120, y: GROUND_Y, w: 145, h: 56 });
-        state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx + 272, y: GROUND_Y, w: 72, h: 44 });
-        state.orbs.push({ kind: 'orb_jump', x: sx + 305, y: GROUND_Y - 122, r: 24, used: false });
-        state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 370, y: GROUND_Y, w: 120, h: 56 });
         return 1.50;
       }
-      // Fast rhythm spikes + solid block bridge
-      state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx, y: GROUND_Y, w: 72, h: 44 });
-      state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 170, y: GROUND_Y, w: 160, h: 52 });
-      state.bonuses.push({ kind: 'ticket', x: sx + 225, y: GROUND_Y - 104, baseY: GROUND_Y - 104, w: 50, h: 30, phase: 0, collected: false });
-      return 1.25;
+      if (pat === 2) {
+        // Pattern 3: Spinning Sawblade Corridor + Safe Vault Platform!
+        state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx, y: GROUND_Y + 8, w: 66, h: 66 });
+        state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 130, y: GROUND_Y, w: 155, h: 58 });
+        state.bonuses.push({ kind: 'ticket', x: sx + 185, y: GROUND_Y - 115, baseY: GROUND_Y - 115, w: 50, h: 30, phase: 0, collected: false });
+        state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx + 340, y: GROUND_Y + 8, w: 66, h: 66 });
+        return 1.42;
+      }
+      if (pat === 3) {
+        // Pattern 4: Laser Scanner Gate + Block Jump!
+        state.obstacles.push({ kind: 'hazard', type: 'laser_gate', biome: bId, x: sx, y: GROUND_Y, w: 24, h: 72 });
+        state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 115, y: GROUND_Y, w: 145, h: 56 });
+        state.obstacles.push({ kind: 'hazard', type: 'laser_gate', biome: bId, x: sx + 320, y: GROUND_Y - 96, w: 24, h: 95 });
+        state.bonuses.push({ kind: 'ticket', x: sx + 305, y: GROUND_Y - 52, baseY: GROUND_Y - 52, w: 50, h: 30, phase: 0, collected: false });
+        return 1.38;
+      }
+      if (pat === 4) {
+        // Pattern 5: Suspended Industrial Crane Crates (Run under OR vault over!)
+        state.obstacles.push({ kind: 'hazard', type: 'crane_crate', biome: bId, x: sx, y: GROUND_Y - 92, baseY: GROUND_Y - 92, w: 78, h: 64, moveAmp: 12, moveFreq: 2.2, movePhase: 0 });
+        state.bonuses.push({ kind: 'ticket', x: sx + 14, y: GROUND_Y - 46, baseY: GROUND_Y - 46, w: 50, h: 30, phase: 0, collected: false });
+        state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx + 180, y: GROUND_Y, w: 56, h: 44 });
+        state.obstacles.push({ kind: 'hazard', type: 'crane_crate', biome: bId, x: sx + 315, y: GROUND_Y - 94, baseY: GROUND_Y - 94, w: 78, h: 64, moveAmp: 12, moveFreq: 2.2, movePhase: Math.PI });
+        return 1.44;
+      }
+      if (pat === 5) {
+        // Pattern 6: Bobbing Patrol Drone + Elevated Reward Bridge!
+        state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: sx + 20, y: GROUND_Y - 82, baseY: GROUND_Y - 82, w: 62, h: 38, moveAmp: 36, moveFreq: 2.8, movePhase: 0 });
+        state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 165, y: GROUND_Y - 44, w: 165, h: 36 });
+        state.bonuses.push({ kind: 'ticket', x: sx + 220, y: GROUND_Y - 125, baseY: GROUND_Y - 125, w: 50, h: 30, phase: 0, collected: false });
+        state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx + 375, y: GROUND_Y + 8, w: 62, h: 62 });
+        return 1.46;
+      }
+      if (pat === 6) {
+        // Pattern 7: Moving Elevator Platform + Boost Orb!
+        state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx, y: GROUND_Y, w: 46, h: 42 });
+        state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 120, y: GROUND_Y - 58, baseY: GROUND_Y - 58, w: 145, h: 36, moveAmp: 30, moveFreq: 2.4, movePhase: 0 });
+        state.orbs.push({ kind: 'orb_jump', x: sx + 310, y: GROUND_Y - 132, r: 24, used: false });
+        state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 375, y: GROUND_Y, w: 130, h: 62 });
+        state.bonuses.push({ kind: 'ticket', x: sx + 415, y: GROUND_Y - 115, baseY: GROUND_Y - 115, w: 50, h: 30, phase: 0, collected: false });
+        return 1.52;
+      }
+      // Pattern 8: Fast Syncopated Double-Jump + Pad Launch!
+      state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx, y: GROUND_Y, w: 70, h: 44 });
+      state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 150, y: GROUND_Y, w: 120, h: 52 });
+      state.obstacles.push({ kind: 'pad', type: 'pad', biome: bId, x: sx + 215, y: GROUND_Y - 52, w: 46, h: 15, triggered: false });
+      state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx + 315, y: GROUND_Y - 36, w: 64, h: 64 });
+      state.bonuses.push({ kind: 'ticket', x: sx + 335, y: GROUND_Y - 180, baseY: GROUND_Y - 180, w: 50, h: 30, phase: 0, collected: false });
+      return 1.44;
     }
 
     function spawnRandomBonus() {
@@ -1651,6 +1743,7 @@
 
       for (let i = state.obstacles.length - 1; i >= 0; i--) {
         const obs = state.obstacles[i]; obs.x -= dx;
+        if (obs.moveAmp) obs.y = obs.baseY + Math.sin(state.time * obs.moveFreq + obs.movePhase) * obs.moveAmp;
         if (obs.kind === 'pad') {
           if (!obs.triggered && rectsOverlap(pBox, { x: obs.x, y: obs.y - obs.h, w: obs.w, h: obs.h })) {
             obs.triggered = true; player.vy = -1020 * player.gravDir; player.grounded = false; player.jumpCount = 1;
@@ -1721,14 +1814,19 @@
         if (!orb.used && Math.hypot(player.x - orb.x, player.y - orb.y) <= orb.r + 30) { handleTapAction(); return; }
       }
       if (pm === 'rocket' || pm === 'wave') {
-        // Compute safe vertical corridor center from upcoming pillars
+        // Compute safe vertical corridor center from upcoming pillars, saws, lasers & drones
         let targetY = (CEIL_Y + GROUND_Y) * 0.5;
         let topLimit = CEIL_Y + 28, botLimit = GROUND_Y - 28;
         for (const obs of state.obstacles) {
           const dist = obs.x - player.x;
-          if (dist > -30 && dist < 240) {
-            if (obs.type === 'pillar_top') topLimit = Math.max(topLimit, obs.y + 18);
+          if (dist > -30 && dist < 245) {
+            if (obs.type === 'pillar_top' || obs.type === 'crane_crate') topLimit = Math.max(topLimit, obs.y + 18);
             else if (obs.type === 'pillar_bot') botLimit = Math.min(botLimit, obs.y - obs.h - 18);
+            else if (obs.kind === 'hazard') {
+              const midO = obs.y - obs.h * 0.5;
+              if (midO < (CEIL_Y + GROUND_Y) * 0.5) topLimit = Math.max(topLimit, obs.y + 20);
+              else botLimit = Math.min(botLimit, obs.y - obs.h - 20);
+            }
           }
         }
         targetY = (topLimit + botLimit) * 0.5;
@@ -2138,17 +2236,70 @@
       for (const obs of state.obstacles) {
         const { x, y, w, h, type } = obs;
         if (type === 'block') {
-          const pg = ctx.createLinearGradient(x, y - h, x, y);
-          pg.addColorStop(0, '#1e3a5f'); pg.addColorStop(1, '#091529');
-          ctx.fillStyle = pg; roundRect(x, y - h, w, h, 5); ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.fillStyle = '#0f2746'; roundRect(x, y - h, w, h, 5); ctx.fill();
+          ctx.strokeStyle = obs.moveAmp ? '#38bdf8' : 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.6; ctx.stroke();
           // Glowing safe top & bottom runway strips!
           ctx.fillStyle = '#22c55e'; ctx.fillRect(x + 2, y - h, w - 4, 5);
           ctx.fillStyle = '#22d3ee'; ctx.fillRect(x + 2, y - 5, w - 4, 5);
+          if (obs.moveAmp) {
+            ctx.fillStyle = 'rgba(56,189,248,0.85)'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('▲ ▼', x + w * 0.5, y - h * 0.5);
+          }
         } else if (type === 'pad') {
           ctx.fillStyle = '#1e293b'; ctx.fillRect(x, y - 6, w, 6);
           ctx.fillStyle = COLORS.goldBright; roundRect(x + 3, y - h, w - 6, h - 5, 5); ctx.fill();
           ctx.strokeStyle = COLORS.white; ctx.lineWidth = 1.8; ctx.stroke();
+        } else if (type === 'saw') {
+          // Spinning Neon Industrial Sawblade (Iconic Geometry Dash!)
+          const cx = x + w * 0.5, cy = y - h * 0.5, r = w * 0.46;
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(state.time * 7.2);
+          ctx.fillStyle = '#334155'; ctx.strokeStyle = '#f87171'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          const teeth = 10;
+          for (let t = 0; t < teeth * 2; t++) {
+            const ang = (t * Math.PI) / teeth;
+            const rad = t % 2 === 0 ? r : r * 0.72;
+            if (t === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2.4; ctx.stroke();
+          ctx.fillStyle = COLORS.red; ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (type === 'laser_gate') {
+          // Pulsing Industrial Scanner Laser Beam!
+          const cx = x + w * 0.5, pulseL = 0.65 + Math.sin(state.time * 18) * 0.35;
+          ctx.fillStyle = `rgba(239, 68, 68, ${0.28 * pulseL})`; ctx.fillRect(cx - 10, y - h + 8, 20, h - 16);
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(cx - 4, y - h + 8, 8, h - 16);
+          ctx.fillStyle = '#fef08a'; ctx.fillRect(cx - 1.5, y - h + 8, 3, h - 16);
+          // Emitter nodes top & bottom
+          ctx.fillStyle = '#1e293b'; roundRect(x, y - h, w, 12, 3); ctx.fill(); roundRect(x, y - 12, w, 12, 3); ctx.fill();
+          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1, y - h + 1, w - 2, 10); ctx.strokeRect(x + 1, y - 11, w - 2, 10);
+        } else if (type === 'crane_crate') {
+          // Suspended Heavy GT Cargo Crate on Twin Steel Cables!
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(x + 14, CEIL_Y); ctx.lineTo(x + 14, y - h); ctx.moveTo(x + w - 14, CEIL_Y); ctx.lineTo(x + w - 14, y - h); ctx.stroke();
+          ctx.fillStyle = '#1e293b'; roundRect(x, y - h, w, h, 6); ctx.fill();
+          ctx.strokeStyle = COLORS.red; ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(x + 3, y - 12, w - 6, 8);
+          ctx.fillStyle = COLORS.white; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('GT CARGO', x + w * 0.5, y - h * 0.52);
+        } else if (type === 'drone_patrol') {
+          // Hovering Patrol Drone with Spinning Rotors & Red Scanner Eye!
+          const cx = x + w * 0.5, cy = y - h * 0.5;
+          ctx.save(); ctx.translate(cx, cy);
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+          ctx.beginPath(); ctx.moveTo(-8, 12); ctx.lineTo(8, 12); ctx.lineTo(26, 48); ctx.lineTo(-26, 48); ctx.closePath(); ctx.fill();
+          const rw = 11 + Math.sin(state.time * 42) * 5;
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-24, -14); ctx.lineTo(24, -14); ctx.stroke();
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-20 - rw, -18, rw * 2, 3); ctx.fillRect(20 - rw, -18, rw * 2, 3);
+          ctx.fillStyle = '#0f172a'; roundRect(-26, -12, 52, 24, 8); ctx.fill();
+          ctx.strokeStyle = COLORS.red; ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(-10, 0, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(-11, -1, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = COLORS.white; ctx.font = '800 9px monospace'; ctx.textAlign = 'left'; ctx.fillText('SEC', 2, 3);
+          ctx.restore();
         } else if (type === 'spike_up' || type === 'spike_down') {
           const count = w > 55 ? 2 : 1, sw = w / count, isDown = type === 'spike_down';
           for (let i = 0; i < count; i++) {
@@ -2161,8 +2312,7 @@
             ctx.beginPath(); ctx.moveTo(sx + 3, baseY); ctx.lineTo(sx + sw * 0.5, tipY); ctx.lineTo(sx + sw - 3, baseY); ctx.stroke();
           }
         } else {
-          const pg = ctx.createLinearGradient(x, 0, x + w, 0); pg.addColorStop(0, '#334155'); pg.addColorStop(1, '#0f172a');
-          ctx.fillStyle = pg; roundRect(x, y - h, w, h, 6); ctx.fill();
+          ctx.fillStyle = '#1e293b'; roundRect(x, y - h, w, h, 6); ctx.fill();
           ctx.strokeStyle = COLORS.red; ctx.lineWidth = 2; ctx.stroke();
           ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(x + 4, type === 'pillar_top' ? y - 10 : y - h + 4, w - 8, 6);
         }
