@@ -1162,12 +1162,12 @@
       { num: 12, name: 'Flip-Gravité • Bunker',     biome: 'defense',     mode: 'ball',     dur: 22, speed: 580, boss: null },
       { num: 13, name: 'Hangar Aéronautique',       biome: 'aero',        mode: 'cube',     dur: 22, speed: 595, boss: null },
       { num: 14, name: 'Escadrille Fusée • Aéro',   biome: 'aero',        mode: 'rocket',   dur: 22, speed: 580, boss: null },
-      { num: 15, name: 'Cyber-Géométrie • Dash',    biome: 'geometry',    mode: 'cube',     dur: 23, speed: 610, boss: null },
+      { num: 15, name: 'FOLLOW GT • ERP & Traçabilité', biome: 'follow_gt', mode: 'cube',   dur: 23, speed: 610, boss: null },
       { num: 16, name: 'Boss • Méga-Drone Pic',     biome: 'aero',        mode: 'cube',     dur: 99, speed: 585, boss: 'mega_drone' },
       { num: 17, name: 'Onde Laser • Cyber-Néon',   biome: 'geometry',    mode: 'wave',     dur: 23, speed: 600, boss: null },
       { num: 18, name: 'Pôle Industrie • À l’Envers',biome: 'night_indus',mode: 'inverted', dur: 23, speed: 625, boss: null },
       { num: 19, name: 'Orbite Spatiale (Fusée)',   biome: 'space',       mode: 'rocket',   dur: 23, speed: 615, boss: null },
-      { num: 20, name: 'Flip-Gravité • Cyber 25',   biome: 'geometry',    mode: 'ball',     dur: 24, speed: 640, boss: null },
+      { num: 20, name: 'FOLLOW GT • Flux RFID & Data', biome: 'follow_gt', mode: 'ball',    dur: 24, speed: 640, boss: null },
       { num: 21, name: 'Base Défense • Alerte',     biome: 'defense',     mode: 'cube',     dur: 24, speed: 655, boss: null },
       { num: 22, name: 'CEA Wafer • Onde Hyper',    biome: 'cea_wafer',   mode: 'wave',     dur: 24, speed: 645, boss: null },
       { num: 23, name: 'Boss • Titan GT-25',        biome: 'night_indus', mode: 'cube',     dur: 99, speed: 635, boss: 'titan_25' },
@@ -1183,6 +1183,7 @@
       aero:        { label: 'Hangar Aéronautique',        accent: '#fbbf24', headlight: false, cleanroomSuit: false, isGeo: false },
       space:       { label: 'Spatial & Orbite GT',        accent: '#c084fc', headlight: false, cleanroomSuit: false, isGeo: false },
       night_indus: { label: 'Pôle Industrie (Nuit)',      accent: '#60a5fa', headlight: true,  cleanroomSuit: false, isGeo: false },
+      follow_gt:   { label: 'Follow By GT • ERP Stock',   accent: '#60a5fa', headlight: false, cleanroomSuit: false, isGeo: false },
       geometry:    { label: 'Cyber-Géométrie (Dash)',     accent: '#22d3ee', headlight: false, cleanroomSuit: false, isGeo: true  },
       prestige:    { label: 'Hall Prestige • 25 Ans GT',  accent: '#f5ca4c', headlight: true,  cleanroomSuit: false, isGeo: false }
     };
@@ -2012,6 +2013,7 @@
       playFever() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => this.playTone(n, n * 1.03, 0.18, 'sawtooth', 0.08, i * 0.055)); }
       playPortal() { this.playTone(280, 920, 0.22, 'sine', 0.13, 0); this.playTone(560, 1420, 0.18, 'triangle', 0.10, 0.05); }
       playSecretCoin() { [659.25, 987.77, 1318.5, 1567.98].forEach((n, i) => this.playTone(n, n, 0.15, 'triangle', 0.12, i * 0.05)); }
+      playScannerBeep() { this.playTone(2350, 2350, 0.055, 'square', 0.06, 0); this.playTone(3050, 3050, 0.075, 'sine', 0.08, 0.06); }
       playNewRecord() { [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.playTone(n, n, 0.16, 'triangle', 0.12, i * 0.08)); }
       playGameOver() { this.playTone(240, 95, 0.24, 'sawtooth', 0.11, 0); this.playTone(150, 62, 0.34, 'triangle', 0.13, 0.08); }
     }
@@ -3824,9 +3826,9 @@
                 persistActiveProfile();
               }
             }
-            sfx.playSecretCoin();
+            if (lv.biome === 'follow_gt') sfx.playScannerBeep(); else sfx.playSecretCoin();
             spawnBurst(b.x + 21, b.y + 21, 24, COLORS.goldBright, COLORS.white);
-            addPopup(b.x + 20, b.y - 12, `★ PIÈCE SECRÈTE ${b.coinIdx + 1}/3 ! +${pts}`, COLORS.goldBright);
+            addPopup(b.x + 20, b.y - 12, lv.biome === 'follow_gt' ? `✓ LOT SCANNÉ ${b.coinIdx + 1}/3 ! +${pts}` : `★ PIÈCE SECRÈTE ${b.coinIdx + 1}/3 ! +${pts}`, COLORS.goldBright);
             continue;
           }
           if (b.kind === 'ticket') {
@@ -3835,9 +3837,10 @@
             addFever(16); addStyle(16); triggerHaptic(14, 0.2);
             progressMission('tickets', 1);
             const pts = Math.round(state.ticketCombo * 100 * d.scoreMult * state.permScoreMult * (state.overdriveTimer > 0 ? 3 : 1) * feverMult);
-            state.bonusPoints += pts; state.goldFlash = 0.4; sfx.playBonus(state.ticketCombo);
+            state.bonusPoints += pts; state.goldFlash = 0.4;
+            if (lv.biome === 'follow_gt') sfx.playScannerBeep(); else sfx.playBonus(state.ticketCombo);
             spawnBurst(b.x + 25, b.y + 15, 16, COLORS.goldBright, COLORS.white);
-            addPopup(b.x + 15, b.y - 8, state.feverTimer > 0 ? `+${pts} 🔥 FEVER ×3` : (state.overdriveTimer > 0 ? `+${pts} ★ ×3 OVERDRIVE` : `+${pts} ★ TICKET D'OR`), COLORS.goldBright);
+            addPopup(b.x + 15, b.y - 8, state.feverTimer > 0 ? `+${pts} 🔥 FEVER ×3` : (lv.biome === 'follow_gt' ? `+${pts} ✓ TRAÇABILITÉ OK` : (state.overdriveTimer > 0 ? `+${pts} ★ ×3 OVERDRIVE` : `+${pts} ★ TICKET D'OR`)), COLORS.goldBright);
           } else if (b.kind === 'shield') {
             player.hasShield = true; state.shieldFlash = 0.55; sfx.playShieldPickup();
             spawnBurst(b.x + 22, b.y + 22, 18, COLORS.cyan, COLORS.white);
@@ -4086,6 +4089,8 @@
         skyDefense: lin(CEIL_Y, GROUND_Y, [[0, '#09120d'], [0.55, '#17291f'], [1, '#263f30']]),
         skyPrestige: lin(CEIL_Y, GROUND_Y, [[0, '#060f22'], [1, '#1d3257']]),
         skyAero: lin(CEIL_Y, GROUND_Y, [[0, '#141e3c'], [0.5, '#3b3355'], [1, '#8a5548']]),
+        skyFollow: lin(CEIL_Y, GROUND_Y, [[0, '#122866'], [0.42, '#24479e'], [1, '#0b183d']]),
+        floorFollow: lin(GROUND_Y, LOGICAL_H, [[0, '#1e3a8a'], [0.45, '#172554'], [1, '#08122e']]),
         skyNight: lin(CEIL_Y, GROUND_Y, [[0, '#040a16'], [1, '#122648']]),
         skyWarehouse: lin(CEIL_Y, GROUND_Y, [[0, '#09172e'], [1, '#1e3c6b']]),
         coneAero: lin(CEIL_Y, GROUND_Y, [[0, 'rgba(255,206,110,0.2)'], [1, 'rgba(200,220,255,0)']]),
@@ -4651,6 +4656,103 @@
         }
         ctx.fillStyle = _G.horizonHaze; ctx.fillRect(0, GROUND_Y - 110, LOGICAL_W, 110);
         drawConcreteFloor(0.05);
+      } else if (b === 'follow_gt') {
+        // OFFICIAL "FOLLOW BY GT LOGISTICS • CEA LETI" ERP STOCK & TRAÇABILITÉ PARALLAX (COBALT #2C4DA6 + CRIMSON CEA + LIVE BARCODE SCANNER!)
+        ctx.fillStyle = _G.skyFollow; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
+        const t = state.time;
+
+        // 1. Far Layer: Illuminated GT Data Center Server Racks + Official "Follow | cea leti | By GT Logistics" Wall Crests!
+        for (let x = -(state.bgOffset % 640); x < LOGICAL_W + 640; x += 640) {
+          // Subtle ERP digital grid lines
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)'; ctx.lineWidth = 1;
+          for (let gx = x; gx < x + 640; gx += 80) { ctx.beginPath(); ctx.moveTo(gx, CEIL_Y); ctx.lineTo(gx, GROUND_Y); ctx.stroke(); }
+          // Data Center Server Bays with blinking status LEDs
+          for (const sx of [x + 36, x + 508]) {
+            ctx.fillStyle = '#091538'; roundRect(sx, CEIL_Y + 26, 94, GROUND_Y - CEIL_Y - 26, 6); ctx.fill();
+            ctx.strokeStyle = 'rgba(96, 165, 250, 0.28)'; ctx.lineWidth = 1.5; ctx.stroke();
+            for (let sy = CEIL_Y + 42; sy < GROUND_Y - 30; sy += 24) {
+              ctx.fillStyle = '#13275c'; ctx.fillRect(sx + 8, sy, 78, 16);
+              const blink = Math.floor(t * 4 + sy * 0.1 + sx * 0.01) % 3;
+              ctx.fillStyle = blink === 0 ? '#22c55e' : (blink === 1 ? '#38bdf8' : '#e11d48');
+              ctx.fillRect(sx + 13, sy + 5, 6, 5);
+              ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(sx + 26, sy + 6, 52, 3);
+            }
+          }
+          // Authentic "Follow | cea leti | By GT Logistics" Illuminated Brand Crest!
+          const bx = x + 318, by = CEIL_Y + 62;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'; ctx.font = '900 32px "Segoe UI", sans-serif'; ctx.textAlign = 'right';
+          ctx.fillText('Follow', bx + 20, by + 6);
+          // Crimson CEA square badge + "leti"
+          ctx.fillStyle = '#e11d48'; ctx.fillRect(bx + 30, by - 22, 34, 34);
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 13px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('cea', bx + 47, by - 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'; ctx.font = '700 13px "Segoe UI", sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('leti', bx + 70, by - 3);
+          ctx.fillStyle = 'rgba(191, 219, 254, 0.82)'; ctx.font = '800 12px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('By GT Logistics  •  ERP Stock & Traçabilité', bx + 6, by + 26);
+        }
+
+        // 2. Mid Layer: Clean White Follow ERP Cockpit Dashboards + Live Animated Stock Curve + Sweeping Barcode/QR Laser Scanner!
+        for (let x = -(state.midOffset % 420); x < LOGICAL_W + 420; x += 420) {
+          const px = x + 38, py = 204, pw = 324, ph = 186;
+          // Support gantry legs + RFID Portal Arch
+          ctx.fillStyle = '#0f2152'; ctx.fillRect(px + 26, py + ph, 14, GROUND_Y - (py + ph)); ctx.fillRect(px + pw - 40, py + ph, 14, GROUND_Y - (py + ph));
+          // Clean White Follow UI Card with Official Royal Cobalt Top Bar (#2c4da6)
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.90)'; roundRect(px, py, pw, ph, 10); ctx.fill();
+          ctx.fillStyle = '#2c4da6'; roundRect(px, py, pw, 28, 10); ctx.fill();
+          ctx.fillRect(px, py + 16, pw, 12);
+          ctx.fillStyle = '#ffffff'; ctx.font = '800 10.5px "Segoe UI", sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('FOLLOW GT  •  WMS TRAÇABILITÉ LIVE', px + 12, py + 18);
+          ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(px + pw - 16, py + 14, 4, 0, Math.PI * 2); ctx.fill();
+
+          // Left half: Live Animated Stock & Flux Curve
+          ctx.fillStyle = '#e2e8f0'; roundRect(px + 12, py + 38, 152, 86, 6); ctx.fill();
+          ctx.strokeStyle = '#2c4da6'; ctx.lineWidth = 2.4; ctx.beginPath();
+          for (let i = 0; i <= 12; i++) {
+            const cx = px + 18 + i * 11.5;
+            const cy = py + 84 + Math.sin(t * 2.8 + i * 0.65) * 18 + Math.cos(i * 0.9) * 8;
+            if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+          }
+          ctx.stroke();
+          ctx.fillStyle = '#1e3a8a'; ctx.font = '800 9px monospace'; ctx.textAlign = 'left';
+          ctx.fillText('STOCK: 99.9%  FIFO OK', px + 18, py + 52);
+
+          // Right half: SSCC Barcode + Sweeping Red-to-Green Laser Scanner!
+          ctx.fillStyle = '#ffffff'; roundRect(px + 174, py + 38, 138, 86, 6); ctx.fill();
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          const bars = [4, 2, 6, 2, 3, 5, 2, 4, 2, 6, 3, 2, 5, 3, 4];
+          let bxCur = px + 186;
+          for (let bi = 0; bi < bars.length; bi++) {
+            ctx.fillRect(bxCur, py + 48, bars[bi], 52);
+            bxCur += bars[bi] + (bi % 2 === 0 ? 3 : 2);
+          }
+          const scanCyc = (t * 0.9) % 1;
+          const scanY = py + 48 + scanCyc * 52;
+          const scanDone = scanCyc > 0.78;
+          ctx.fillStyle = scanDone ? 'rgba(34, 197, 94, 0.85)' : 'rgba(225, 29, 72, 0.85)';
+          ctx.fillRect(px + 178, scanY, 130, 2.6);
+          ctx.fillStyle = scanDone ? '#15803d' : '#1e293b'; ctx.font = '900 9px monospace'; ctx.textAlign = 'center';
+          ctx.fillText(scanDone ? '✓ LOT #GT-25 SCANNÉ' : 'SSCC 3760-GT-0025', px + 243, py + 114);
+
+          // Bottom KPI Strip (Follow Blue Button + Status Pills)
+          ctx.fillStyle = '#2c4da6'; roundRect(px + 12, py + 134, 152, 38, 6); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.font = '800 10px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('✓ TRAÇABILITÉ 100 %', px + 88, py + 157);
+          ctx.fillStyle = '#e11d48'; roundRect(px + 174, py + 134, 138, 38, 6); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.fillText('RFID / EDI ACTIF', px + 243, py + 157);
+        }
+
+        ctx.fillStyle = _G.horizonHaze; ctx.fillRect(0, GROUND_Y - 95, LOGICAL_W, 95);
+        // 3. Sleek Cobalt Data-Bus Runway Floor!
+        ctx.fillStyle = _G.floorFollow; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, GROUND_Y, LOGICAL_W, 3);
+        ctx.fillStyle = '#60a5fa';
+        for (let x = -(state.fgOffset % 80); x < LOGICAL_W + 80; x += 80) {
+          ctx.fillRect(x, GROUND_Y + 18, 42, 4);
+          ctx.fillStyle = '#e11d48'; ctx.fillRect(x + 48, GROUND_Y + 18, 10, 4);
+          ctx.fillStyle = '#60a5fa';
+        }
       } else {
         // Warehouse & Night Industry (Multi-Layer Realistic Industrial Depth + Docks, Conveyors & AGV Robots!)
         const isNight = b === 'night_indus';
@@ -4767,6 +4869,14 @@
           const my = CEIL_Y + 18 + ((i * 59 + t * 140) % (GROUND_Y - CEIL_Y - 60));
           ctx.strokeStyle = bId === 'prestige' ? 'rgba(245, 202, 76, 0.55)' : 'rgba(56, 189, 248, 0.5)';
           ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + 38, my - 12); ctx.stroke();
+        }
+      } else if (bId === 'follow_gt') {
+        // Rising luminous ERP traceability data packets (cobalt, white & CEA crimson)
+        for (let i = 0; i < 18; i++) {
+          const dxP = LOGICAL_W - ((t * (140 + (i % 3) * 35) + i * 127) % (LOGICAL_W + 40));
+          const dyP = GROUND_Y - ((t * (75 + (i % 4) * 20) + i * 61) % (GROUND_Y - CEIL_Y - 20));
+          ctx.fillStyle = i % 5 === 0 ? 'rgba(225, 29, 72, 0.55)' : (i % 2 === 0 ? 'rgba(255, 255, 255, 0.35)' : 'rgba(96, 165, 250, 0.45)');
+          ctx.fillRect(dxP, dyP, 12 + (i % 3) * 6, 3);
         }
       } else {
         // Subtle ISO-4 laminar flow / warehouse dust motes
