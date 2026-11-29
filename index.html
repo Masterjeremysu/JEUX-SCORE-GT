@@ -3476,29 +3476,37 @@
         }
       }
       if (pm === 'rocket' || pm === 'wave') {
-        // Predictive corridor pilot: anticipates moving drones & pillars at exact arrival time!
-        let topLimit = CEIL_Y + 26, botLimit = GROUND_Y - 26;
-        let nearestDist = 999;
+        // Predictive corridor pilot: target ONLY the nearest obstacle/gate cluster so sequential pillars never conflict!
+        let nearestX = 9999;
         for (const obs of state.obstacles) {
-          const dist = obs.x - player.x;
-          if (dist > -38 && dist < 340) {
-            const tHit = Math.max(0, dist / Math.max(300, state.speed));
-            const oy = obs.moveAmp ? obs.baseY + Math.sin((state.time + tHit) * obs.moveFreq + obs.movePhase) * obs.moveAmp : obs.y;
-            const oTop = oy - obs.h, oBot = oy;
-            if (dist < nearestDist) nearestDist = dist;
-            if (obs.type === 'pillar_top' || obs.type === 'crane_crate') topLimit = Math.max(topLimit, oBot + 24);
-            else if (obs.type === 'pillar_bot') botLimit = Math.min(botLimit, oTop - 24);
-            else if (obs.kind === 'hazard') {
-              const midO = (oTop + oBot) * 0.5;
-              if (midO < (CEIL_Y + GROUND_Y) * 0.5) topLimit = Math.max(topLimit, oBot + 24);
-              else botLimit = Math.min(botLimit, oTop - 24);
-            }
+          const dist = obs.x + obs.w - player.x;
+          if (dist > -24 && obs.x - player.x < 360 && obs.x < nearestX) nearestX = obs.x;
+        }
+        let topLimit = CEIL_Y + 30, botLimit = GROUND_Y - 30;
+        for (const obs of state.obstacles) {
+          if (Math.abs(obs.x - nearestX) > 85) continue;
+          const dist = Math.max(0, obs.x - player.x);
+          const tHit = dist / Math.max(300, state.speed);
+          const oy = obs.moveAmp ? obs.baseY + Math.sin((state.time + tHit) * obs.moveFreq + obs.movePhase) * obs.moveAmp : obs.y;
+          const oTop = oy - obs.h, oBot = oy;
+          if (obs.type === 'pillar_top' || obs.type === 'crane_crate') topLimit = Math.max(topLimit, oBot + 26);
+          else if (obs.type === 'pillar_bot') botLimit = Math.min(botLimit, oTop - 26);
+          else if (obs.kind === 'hazard') {
+            const midO = (oTop + oBot) * 0.5;
+            if (midO < (CEIL_Y + GROUND_Y) * 0.5) topLimit = Math.max(topLimit, oBot + 26);
+            else botLimit = Math.min(botLimit, oTop - 26);
           }
         }
         const targetY = topLimit < botLimit ? (topLimit + botLimit) * 0.5 : (CEIL_Y + GROUND_Y) * 0.5;
-        // Velocity-damped steering so Rocket/Wave never overshoots into walls!
-        const predictedY = pm === 'rocket' ? player.y + player.vy * 0.13 : player.y;
-        player.held = predictedY > targetY + 4;
+        if (pm === 'wave') {
+          // Clean hysteresis deadband (±26px) so Wave traces crisp, smooth GD 45° diagonals with ZERO 60Hz jitter!
+          if (player.y > targetY + 26) player.held = true;
+          else if (player.y < targetY - 26) player.held = false;
+        } else {
+          // Velocity-damped steering so Rocket never overshoots into walls!
+          const predictedY = player.y + player.vy * 0.13;
+          player.held = predictedY > targetY + 4;
+        }
         return;
       }
       player.held = false;
