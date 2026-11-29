@@ -247,7 +247,10 @@
       letter-spacing: 0.04em; cursor: pointer; box-shadow: 0 6px 18px rgba(227, 6, 19, 0.42);
     }
     .merchant-continue-btn:hover { transform: scale(1.03); }
-    .fh-tickets { font-size: 12px; font-weight: 900; color: #fde047; }
+    .fh-tickets { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 900; color: #fde047; }
+    .fh-demo-tag { display: none; align-items: center; gap: 5px; font-size: 11px; font-weight: 900; color: #22d3ee; letter-spacing: 0.05em; text-transform: uppercase; }
+    body.demo-active .fh-score, body.demo-active .fh-tickets, body.demo-active .fh-sep-score { display: none !important; }
+    body.demo-active .fh-demo-tag { display: inline-flex !important; }
 
     .name-card { width: min(490px, 94%); background: rgba(12, 30, 58, 0.98); border: 2px solid var(--gt-gold-bright); border-radius: 18px; padding: 22px 24px; text-align: center; }
     .name-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(212, 160, 23, 0.2); border: 1px solid rgba(245, 202, 76, 0.6); color: var(--gt-gold-bright); font-size: 12px; font-weight: 800; margin-bottom: 10px; }
@@ -360,7 +363,7 @@
 
       <div class="hud-right">
         <div class="score-panel">
-          <div class="score-box"><span class="score-label">Tickets</span><span class="score-value" id="hudTickets" style="color:#fde047">🎟 0</span></div>
+          <div class="score-box"><span class="score-label">Tickets</span><span class="score-value" id="hudTickets" style="color:#fde047;display:inline-flex;align-items:center;gap:4px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="#f5ca4c" stroke="#0c1e3a" stroke-width="1.6"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path></svg><span id="hudTicketsVal">0</span></span></div>
           <div class="hud-divider"></div>
           <div class="score-box"><span class="score-label">Score</span><span class="score-value" id="hudScore">00000</span></div>
           <div class="hud-divider"></div>
@@ -400,8 +403,9 @@
         <canvas id="gameCanvas" aria-label="GT Logistics 25 Ans — Geometry Dash"></canvas>
 
         <div class="floating-hud" id="floatingHud">
-          <span class="fh-tickets" id="fhTickets">🎟 0</span>
-          <span class="fh-sep"></span>
+          <span class="fh-demo-tag">● DÉMO AUTO</span>
+          <span class="fh-tickets" id="fhTickets"><svg width="14" height="14" viewBox="0 0 24 24" fill="#f5ca4c" stroke="#0c1e3a" stroke-width="1.6"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path></svg><span id="fhTicketsVal">0</span></span>
+          <span class="fh-sep fh-sep-score"></span>
           <span class="fh-score" id="fhScore">00000</span>
           <span class="fh-sep"></span>
           <span class="fh-best" id="fhBest">★ 00000</span>
@@ -431,7 +435,7 @@
               <span>MARCHAND LOGISTIQUE GT • FOURGON BOUTIQUE</span>
             </div>
             <div class="choice-sub">Dépensez vos Tickets d'Or gagnés sur la piste pour des équipements exclusifs !</div>
-            <div class="merchant-wallet" id="merchantWallet">🎟 0 Tickets d'Or disponibles</div>
+            <div class="merchant-wallet" id="merchantWallet">★ 0 Tickets d'Or disponibles</div>
             <div class="choice-grid" id="merchantGrid"></div>
             <div class="choice-footer">
               <span class="choice-grace-hint">✦ Touches 1, 2, 3 pour acheter • Reprise sécurisée +1,2s</span>
@@ -697,10 +701,10 @@
     const levelSelect = document.getElementById('levelSelect');
     const diffSelect = document.getElementById('diffSelect');
     const modeSelect = document.getElementById('modeSelect');
-    const hudTickets = document.getElementById('hudTickets');
+    const hudTicketsVal = document.getElementById('hudTicketsVal');
     const hudScore = document.getElementById('hudScore');
     const hudBest = document.getElementById('hudBest');
-    const fhTickets = document.getElementById('fhTickets');
+    const fhTicketsVal = document.getElementById('fhTicketsVal');
 
     const btnDemo = document.getElementById('btnDemo');
     const demoLabel = document.getElementById('demoLabel');
@@ -1011,12 +1015,12 @@
     const _hudCache = { score: '', best: '', tickets: '', zone: '', touchLabel: '', showBoss: null, superReady: null, showReset: null, isPaused: null, demo: null, collapsed: null };
     function updateHUD() {
       const lv = getCurrentLevel(), bm = getCurrentBiome(), pm = getPlayMode(), mm = MODE_META[pm];
-      const scStr = formatScore(state.score);
+      const scStr = state.demoMode ? 'DÉMO' : formatScore(state.score);
       if (scStr !== _hudCache.score) { _hudCache.score = scStr; hudScore.textContent = scStr; fhScore.textContent = scStr; }
       const bestStr = formatScore(state.bestScore);
       if (bestStr !== _hudCache.best) { _hudCache.best = bestStr; hudBest.textContent = bestStr; fhBest.textContent = `★ ${bestStr}`; }
-      const tkStr = `🎟 ${state.tickets}`;
-      if (tkStr !== _hudCache.tickets) { _hudCache.tickets = tkStr; hudTickets.textContent = tkStr; fhTickets.textContent = tkStr; }
+      const tkStr = String(state.tickets);
+      if (tkStr !== _hudCache.tickets) { _hudCache.tickets = tkStr; hudTicketsVal.textContent = tkStr; fhTicketsVal.textContent = tkStr; }
 
       // Auto-fold top HUD bar during active gameplay for a bigger, cleaner game stage!
       const shouldCollapse = (state.mode === 'playing') && !state.hudPinnedOpen;
@@ -1061,6 +1065,7 @@
 
       if (state.demoMode !== _hudCache.demo) {
         _hudCache.demo = state.demoMode;
+        document.body.classList.toggle('demo-active', state.demoMode);
         btnDemo.classList.toggle('active', state.demoMode);
         demoLabel.textContent = state.demoMode ? 'Stop Démo' : 'Démo Auto';
       }
@@ -1530,7 +1535,7 @@
     }
 
     function renderMerchantShop() {
-      merchantWallet.textContent = `🎟 ${state.tickets} Ticket${state.tickets > 1 ? 's' : ''} d'Or disponible${state.tickets > 1 ? 's' : ''}`;
+      merchantWallet.textContent = `★ ${state.tickets} Ticket${state.tickets > 1 ? 's' : ''} d'Or disponible${state.tickets > 1 ? 's' : ''}`;
       merchantGrid.innerHTML = '';
       state.merchantOffers.forEach((opt, idx) => {
         const canAfford = !opt.bought && state.tickets >= opt.cost;
@@ -1538,7 +1543,7 @@
         btn.type = 'button';
         btn.className = `choice-card rarity-${opt.rarity}${opt.bought ? ' bought' : (!canAfford ? ' unaffordable' : '')}`;
         btn.disabled = opt.bought || !canAfford;
-        const priceLabel = opt.bought ? '✓ ACHETÉ' : `🎟 ${opt.cost} Ticket${opt.cost > 1 ? 's' : ''} • Touche ${idx + 1}`;
+        const priceLabel = opt.bought ? '✓ ACHETÉ' : `★ ${opt.cost} Ticket${opt.cost > 1 ? 's' : ''} • Touche ${idx + 1}`;
         btn.innerHTML = `
           <div class="choice-rarity">${opt.rarityLabel}</div>
           <div class="choice-icon-wrap" style="color:${opt.color};border-color:${opt.color}55">${opt.svg}</div>
@@ -2285,12 +2290,23 @@
         // Elevated Concrete Railway Viaduct + Streaking High-Speed TGV Freight Train!
         ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 286, LOGICAL_W, 14);
         for (let x = -state.midOffset; x < LOGICAL_W + 210; x += 210) ctx.fillRect(x + 90, 300, 22, GROUND_Y - 300);
-        // TGV Express Train streaking across the viaduct!
+        // Aerodynamic Realistic High-Speed TGV Train streaking across the viaduct!
         const tx = state.tgvX;
-        ctx.fillStyle = '#e2e8f0'; roundRect(tx, 258, 280, 26, 8); ctx.fill();
-        ctx.fillStyle = COLORS.red; ctx.fillRect(tx + 12, 269, 256, 6);
-        ctx.fillStyle = '#38bdf8'; for (let wx = tx + 24; wx < tx + 240; wx += 24) ctx.fillRect(wx, 262, 14, 5);
-        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(tx + 276, 274, 5, 0, Math.PI * 2); ctx.fill();
+        // Soft headlight beam cone
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+        ctx.beginPath(); ctx.moveTo(tx + 280, 275); ctx.lineTo(tx + 385, 260); ctx.lineTo(tx + 385, 290); ctx.closePath(); ctx.fill();
+        // Sloped aerodynamic body + metallic roof
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.moveTo(tx + 8, 284); ctx.lineTo(tx + 8, 262); ctx.quadraticCurveTo(tx + 8, 256, tx + 22, 256);
+        ctx.lineTo(tx + 244, 256); ctx.quadraticCurveTo(tx + 276, 258, tx + 286, 278); ctx.lineTo(tx + 284, 284); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(tx + 12, 276, 268, 8);
+        ctx.fillStyle = COLORS.red; ctx.fillRect(tx + 10, 269, 262, 5);
+        // Dark tinted passenger windows + aerodynamic cockpit glass
+        ctx.fillStyle = '#0f172a';
+        for (let wx = tx + 24; wx < tx + 230; wx += 22) { roundRect(wx, 260, 14, 6, 2); ctx.fill(); }
+        ctx.beginPath(); ctx.moveTo(tx + 242, 259); ctx.lineTo(tx + 266, 262); ctx.lineTo(tx + 274, 268); ctx.lineTo(tx + 242, 268); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(tx + 245, 261, 16, 2);
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(tx + 280, 276, 3.8, 0, Math.PI * 2); ctx.fill();
 
         // Detailed GT Logistics Semi-Trailers with headlights & wheels on highway
         for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
@@ -2544,78 +2560,109 @@
         if (type === 'block') {
           const jx = (obs.fragile && obs.crumbling && !obs.falling) ? (Math.random() - 0.5) * 6 : 0;
           const bx = x + jx;
-          ctx.fillStyle = obs.fragile ? '#451a03' : '#0f2746'; roundRect(bx, y - h, w, h, 5); ctx.fill();
-          ctx.strokeStyle = obs.fragile ? '#f59e0b' : (obs.moveAmp ? '#38bdf8' : 'rgba(255,255,255,0.22)'); ctx.lineWidth = 1.8; ctx.stroke();
-          // Glowing safe top & bottom runway strips (Amber cracked deck for fragile platforms!)
-          ctx.fillStyle = obs.fragile ? '#f59e0b' : '#22c55e'; ctx.fillRect(bx + 2, y - h, w - 4, 5);
-          ctx.fillStyle = obs.fragile ? '#fbbf24' : '#22d3ee'; ctx.fillRect(bx + 2, y - 5, w - 4, 5);
+          // 3D Realistic Metallic GT Industrial Container / Deck!
+          ctx.fillStyle = 'rgba(2, 6, 16, 0.45)'; roundRect(bx + 3, y - h + 4, w, h, 5); ctx.fill();
+          ctx.fillStyle = obs.fragile ? '#3b1806' : '#132a4a'; roundRect(bx, y - h, w, h, 5); ctx.fill();
+          // Top metallic highlight & underside bevel shadow
+          ctx.fillStyle = obs.fragile ? 'rgba(251, 191, 36, 0.16)' : 'rgba(148, 163, 184, 0.18)';
+          ctx.fillRect(bx + 3, y - h + 5, w - 6, Math.max(4, h * 0.32));
+          ctx.fillStyle = 'rgba(2, 8, 20, 0.42)';
+          ctx.fillRect(bx + 3, y - Math.max(8, h * 0.28), w - 6, Math.max(4, h * 0.22));
+          // Corrugated steel vertical container ribs
+          ctx.fillStyle = obs.fragile ? 'rgba(245, 158, 11, 0.14)' : 'rgba(255, 255, 255, 0.07)';
+          for (let rx = bx + 12; rx < bx + w - 10; rx += 14) ctx.fillRect(rx, y - h + 7, 4, h - 14);
+          // Metallic border + corner rivets
+          ctx.strokeStyle = obs.fragile ? '#f59e0b' : (obs.moveAmp ? '#38bdf8' : '#475569'); ctx.lineWidth = 1.8;
+          roundRect(bx, y - h, w, h, 5); ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(bx + 4, y - h + 7, 3, 3); ctx.fillRect(bx + w - 7, y - h + 7, 3, 3);
+          ctx.fillRect(bx + 4, y - 10, 3, 3); ctx.fillRect(bx + w - 7, y - 10, 3, 3);
+          // Glowing safe top & bottom runway strips
+          ctx.fillStyle = obs.fragile ? '#f59e0b' : '#22c55e'; ctx.fillRect(bx + 2, y - h, w - 4, 4.5);
+          ctx.fillStyle = obs.fragile ? '#fbbf24' : '#38bdf8'; ctx.fillRect(bx + 2, y - 4.5, w - 4, 4.5);
           if (obs.fragile) {
-            // Crack lines + warning indicator
-            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.moveTo(bx + w * 0.3, y - h + 5); ctx.lineTo(bx + w * 0.38, y - h * 0.5); ctx.lineTo(bx + w * 0.32, y - 5);
+            ctx.moveTo(bx + w * 0.28, y - h + 5); ctx.lineTo(bx + w * 0.36, y - h * 0.5); ctx.lineTo(bx + w * 0.3, y - 5);
             ctx.moveTo(bx + w * 0.72, y - h + 5); ctx.lineTo(bx + w * 0.64, y - h * 0.45); ctx.lineTo(bx + w * 0.7, y - 5);
             ctx.stroke();
             ctx.fillStyle = '#fde68a'; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText('⚠ FRAGILE', bx + w * 0.5, y - h * 0.5);
           } else if (obs.moveAmp) {
-            ctx.fillStyle = 'rgba(56,189,248,0.85)'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText('▲ ▼', bx + w * 0.5, y - h * 0.5);
+            ctx.fillStyle = '#7dd3fc'; ctx.font = '900 10.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('▲ LIFT ▼', bx + w * 0.5, y - h * 0.5);
+          } else if (w >= 110 && h >= 42) {
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.35)'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('GT-25', bx + w * 0.5, y - h * 0.5);
           }
         } else if (type === 'pad') {
           ctx.fillStyle = '#1e293b'; ctx.fillRect(x, y - 6, w, 6);
           ctx.fillStyle = COLORS.goldBright; roundRect(x + 3, y - h, w - 6, h - 5, 5); ctx.fill();
           ctx.strokeStyle = COLORS.white; ctx.lineWidth = 1.8; ctx.stroke();
         } else if (type === 'saw') {
-          // Spinning Neon Industrial Sawblade (Iconic Geometry Dash!)
+          // HD Metallic Spinning Industrial Sawblade with Specular Shine!
           const cx = x + w * 0.5, cy = y - h * 0.5, r = w * 0.46;
           ctx.save(); ctx.translate(cx, cy); ctx.rotate(state.time * 7.2);
-          ctx.fillStyle = '#334155'; ctx.strokeStyle = '#f87171'; ctx.lineWidth = 2;
+          ctx.fillStyle = '#475569'; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1.8;
           ctx.beginPath();
-          const teeth = 10;
+          const teeth = 12;
           for (let t = 0; t < teeth * 2; t++) {
             const ang = (t * Math.PI) / teeth;
-            const rad = t % 2 === 0 ? r : r * 0.72;
+            const rad = t % 2 === 0 ? r : r * 0.74;
             if (t === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
             else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
           }
           ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2.4; ctx.stroke();
-          ctx.fillStyle = COLORS.red; ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2); ctx.fill();
+          // Brushed steel inner disc + specular arc
+          ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(0, 0, r * 0.64, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.52, -0.8, 0.9); ctx.stroke();
+          // Hub & bolts
+          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.fillStyle = COLORS.red; ctx.beginPath(); ctx.arc(0, 0, r * 0.16, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         } else if (type === 'laser_gate') {
-          // Pulsing Industrial Scanner Laser Beam!
-          const cx = x + w * 0.5, pulseL = 0.65 + Math.sin(state.time * 18) * 0.35;
-          ctx.fillStyle = `rgba(239, 68, 68, ${0.28 * pulseL})`; ctx.fillRect(cx - 10, y - h + 8, 20, h - 16);
-          ctx.fillStyle = '#ef4444'; ctx.fillRect(cx - 4, y - h + 8, 8, h - 16);
-          ctx.fillStyle = '#fef08a'; ctx.fillRect(cx - 1.5, y - h + 8, 3, h - 16);
-          // Emitter nodes top & bottom
-          ctx.fillStyle = '#1e293b'; roundRect(x, y - h, w, 12, 3); ctx.fill(); roundRect(x, y - 12, w, 12, 3); ctx.fill();
-          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 1.5; ctx.strokeRect(x + 1, y - h + 1, w - 2, 10); ctx.strokeRect(x + 1, y - 11, w - 2, 10);
+          // Heavy Industrial Steel Laser Emitter Pods + Volumetric Plasma Beam!
+          const cx = x + w * 0.5, pulseL = 0.68 + Math.sin(state.time * 18) * 0.32;
+          ctx.fillStyle = `rgba(239, 68, 68, ${0.26 * pulseL})`; ctx.fillRect(cx - 11, y - h + 10, 22, h - 20);
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(cx - 4.5, y - h + 10, 9, h - 20);
+          ctx.fillStyle = '#fef9c3'; ctx.fillRect(cx - 1.5, y - h + 10, 3, h - 20);
+          // Steel emitter pods with yellow hazard caps
+          ctx.fillStyle = '#334155'; roundRect(x - 2, y - h, w + 4, 13, 3); ctx.fill(); roundRect(x - 2, y - 13, w + 4, 13, 3); ctx.fill();
+          ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(x + 2, y - h + 9, w - 4, 3); ctx.fillRect(x + 2, y - 12, w - 4, 3);
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4; ctx.strokeRect(x - 1, y - h + 1, w + 2, 11); ctx.strokeRect(x - 1, y - 12, w + 2, 11);
         } else if (type === 'crane_crate') {
-          // Suspended Heavy GT Cargo Crate on Twin Steel Cables!
-          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.4;
+          // Braided Steel Cables + Reinforced Wooden/Steel GT Cargo Crate!
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.4;
           ctx.beginPath(); ctx.moveTo(x + 14, CEIL_Y); ctx.lineTo(x + 14, y - h); ctx.moveTo(x + w - 14, CEIL_Y); ctx.lineTo(x + w - 14, y - h); ctx.stroke();
-          ctx.fillStyle = '#1e293b'; roundRect(x, y - h, w, h, 6); ctx.fill();
-          ctx.strokeStyle = COLORS.red; ctx.lineWidth = 2.2; ctx.stroke();
-          ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(x + 3, y - 12, w - 6, 8);
-          ctx.fillStyle = COLORS.white; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('GT CARGO', x + w * 0.5, y - h * 0.52);
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 10, y - h - 5, 8, 6); ctx.fillRect(x + w - 18, y - h - 5, 8, 6);
+          ctx.fillStyle = '#334155'; roundRect(x, y - h, w, h, 5); ctx.fill();
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(x + 6, y - h + 6, w - 12, h - 18);
+          // Diagonal steel cross-brace
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x + 7, y - h + 7); ctx.lineTo(x + w - 7, y - 13); ctx.moveTo(x + w - 7, y - h + 7); ctx.lineTo(x + 7, y - 13); ctx.stroke();
+          ctx.strokeStyle = COLORS.red; ctx.lineWidth = 2; roundRect(x, y - h, w, h, 5); ctx.stroke();
+          ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(x + 3, y - 11, w - 6, 7);
+          ctx.fillStyle = COLORS.white; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('GT CARGO', x + w * 0.5, y - h * 0.54);
         } else if (type === 'drone_patrol') {
-          // Hovering Patrol Drone with Spinning Rotors & Red Scanner Eye!
+          // HD Metallic Patrol Drone with Dual Rotors, Beveled Chassis & Volumetric Scanner!
           const cx = x + w * 0.5, cy = y - h * 0.5;
           ctx.save(); ctx.translate(cx, cy);
-          ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
-          ctx.beginPath(); ctx.moveTo(-8, 12); ctx.lineTo(8, 12); ctx.lineTo(26, 48); ctx.lineTo(-26, 48); ctx.closePath(); ctx.fill();
-          const rw = 11 + Math.sin(state.time * 42) * 5;
-          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-24, -14); ctx.lineTo(24, -14); ctx.stroke();
-          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-20 - rw, -18, rw * 2, 3); ctx.fillRect(20 - rw, -18, rw * 2, 3);
-          ctx.fillStyle = '#0f172a'; roundRect(-26, -12, 52, 24, 8); ctx.fill();
-          ctx.strokeStyle = COLORS.red; ctx.lineWidth = 2.2; ctx.stroke();
-          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(-10, 0, 6, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(-11, -1, 2.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = COLORS.white; ctx.font = '800 9px monospace'; ctx.textAlign = 'left'; ctx.fillText('SEC', 2, 3);
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+          ctx.beginPath(); ctx.moveTo(-7, 11); ctx.lineTo(7, 11); ctx.lineTo(28, 52); ctx.lineTo(-28, 52); ctx.closePath(); ctx.fill();
+          const rw = 12 + Math.sin(state.time * 44) * 5;
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(-25, -13); ctx.lineTo(-14, -7); ctx.moveTo(25, -13); ctx.lineTo(14, -7); ctx.stroke();
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.88)'; ctx.fillRect(-25 - rw, -17, rw * 2, 3); ctx.fillRect(25 - rw, -17, rw * 2, 3);
+          ctx.fillStyle = '#1e293b'; roundRect(-26, -11, 52, 22, 8); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; roundRect(-22, -9, 44, 7, 4); ctx.fill();
+          ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; roundRect(-26, -11, 52, 22, 8); ctx.stroke();
+          ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(-10, 0, 7.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(-10, 0, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(-11.5, -1.5, 2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#cbd5e1'; ctx.font = '800 8.5px monospace'; ctx.textAlign = 'left'; ctx.fillText('GT-SEC', 1, 3);
           ctx.restore();
         } else if (type === 'spike_up' || type === 'spike_down') {
           const count = w > 55 ? 2 : 1, sw = w / count, isDown = type === 'spike_down';
@@ -2629,8 +2676,10 @@
             ctx.beginPath(); ctx.moveTo(sx + 3, baseY); ctx.lineTo(sx + sw * 0.5, tipY); ctx.lineTo(sx + sw - 3, baseY); ctx.stroke();
           }
         } else {
-          ctx.fillStyle = '#1e293b'; roundRect(x, y - h, w, h, 6); ctx.fill();
-          ctx.strokeStyle = COLORS.red; ctx.lineWidth = 2; ctx.stroke();
+          // Reinforced Steel Industrial Pillar with metallic sheen & hazard stripe
+          ctx.fillStyle = '#1e293b'; roundRect(x, y - h, w, h, 5); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.1)'; ctx.fillRect(x + 4, y - h + 4, Math.max(6, w * 0.22), h - 8);
+          ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; roundRect(x, y - h, w, h, 5); ctx.stroke();
           ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(x + 4, type === 'pillar_top' ? y - 10 : y - h + 4, w - 8, 6);
         }
       }
@@ -2673,9 +2722,13 @@
       for (const b of state.bonuses) {
         ctx.save(); ctx.translate(b.x + b.w * 0.5, b.y + b.h * 0.5);
         if (b.kind === 'ticket') {
-          ctx.fillStyle = COLORS.goldBright; roundRect(-25, -14, 50, 28, 6); ctx.fill();
-          ctx.strokeStyle = COLORS.navy; ctx.lineWidth = 1.8; ctx.stroke();
-          ctx.fillStyle = COLORS.navy; ctx.font = '900 10.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★ 25 ANS', 0, 1);
+          // Realistic Notched Golden VIP 25 Ans Ticket with Specular Shine!
+          ctx.fillStyle = 'rgba(245, 202, 76, 0.22)'; ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#eab308'; roundRect(-26, -14, 52, 28, 5); ctx.fill();
+          ctx.fillStyle = '#fef08a'; ctx.fillRect(-23, -12, 46, 8);
+          ctx.strokeStyle = '#713f12'; ctx.lineWidth = 1.8; roundRect(-26, -14, 52, 28, 5); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1; ctx.strokeRect(-22, -10, 44, 20);
+          ctx.fillStyle = COLORS.navy; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★ 25 ANS', 0, 1);
         } else if (b.kind === 'merchant') {
           // 🚚 MARCHAND LOGISTIQUE GT — FOURGON BOUTIQUE DORÉ!
           ctx.fillStyle = 'rgba(245, 202, 76, 0.22)'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
@@ -2688,8 +2741,8 @@
           ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(-20, 15, 7, 0, Math.PI * 2); ctx.arc(24, 15, 7, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = COLORS.goldBright; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('SHOP GT', -10, -10);
-          ctx.fillStyle = COLORS.goldBright; roundRect(-32, -36, 64, 15, 7); ctx.fill();
-          ctx.fillStyle = COLORS.navy; ctx.font = '900 8.5px sans-serif'; ctx.fillText('🎟 MARCHAND', 0, -28);
+          ctx.fillStyle = COLORS.goldBright; roundRect(-36, -36, 72, 15, 7); ctx.fill();
+          ctx.fillStyle = COLORS.navy; ctx.font = '900 8.5px sans-serif'; ctx.fillText('★ MARCHAND', 0, -28);
         } else if (b.kind === 'mystery') {
           ctx.fillStyle = COLORS.navy; roundRect(-20, -20, 40, 40, 8); ctx.fill();
           ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2.4; ctx.stroke();
