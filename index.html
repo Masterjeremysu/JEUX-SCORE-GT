@@ -4168,26 +4168,122 @@
           ctx.beginPath(); ctx.moveTo(x, GROUND_Y + 4); ctx.lineTo(x + slant, LOGICAL_H); ctx.stroke();
         }
       } else if (b === 'defense') {
+        // ULTRA-REALISTIC HARDENED MILITARY AIRBASE & BUNKER HANGAR (RAFALE JET, NH90/TIGRE HELICOPTER & ANIMATED ROTORS!)
         ctx.fillStyle = _G.skyDefense; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
+        const t = state.time;
+
+        // 1. Far Reinforced Concrete Bunker Arches + Ribbed Steel Girders + Tactical Hangar Floodlights
         for (let x = -state.bgOffset; x < LOGICAL_W + 640; x += 640) {
-          ctx.strokeStyle = 'rgba(132,204,22,0.22)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x + 320, GROUND_Y, 290, Math.PI, 0); ctx.stroke();
-          ctx.fillStyle = 'rgba(8,18,12,0.62)'; ctx.beginPath(); ctx.ellipse(x + 330, 255, 185, 34, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(x + 442, 230); ctx.lineTo(x + 498, 134); ctx.lineTo(x + 534, 134); ctx.lineTo(x + 502, 236); ctx.closePath(); ctx.fill();
-          const rx = x + 96, ry = 160;
-          ctx.fillStyle = '#05140b'; ctx.beginPath(); ctx.arc(rx, ry, 36, 0, Math.PI * 2); ctx.fill();
+          // Ribbed hardened arch vault
+          ctx.strokeStyle = 'rgba(71, 85, 105, 0.38)'; ctx.lineWidth = 18;
+          ctx.beginPath(); ctx.arc(x + 320, GROUND_Y, 300, Math.PI, 0); ctx.stroke();
+          ctx.strokeStyle = 'rgba(132, 204, 22, 0.28)'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(x + 320, GROUND_Y, 290, Math.PI, 0); ctx.stroke();
+          // Hangar volumetric spotlight cone
+          ctx.fillStyle = _G.coneStd;
+          ctx.beginPath(); ctx.moveTo(x + 298, CEIL_Y + 8); ctx.lineTo(x + 342, CEIL_Y + 8); ctx.lineTo(x + 470, GROUND_Y); ctx.lineTo(x + 170, GROUND_Y); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#334155'; ctx.fillRect(x + 294, CEIL_Y + 4, 52, 7);
+          ctx.fillStyle = '#fef08a'; ctx.fillRect(x + 302, CEIL_Y + 10, 36, 2.5);
+
+          // Parked Stealth Fighter Jet (Rafale silhouette) inside the hardened hangar bay!
+          const jx = x + 310, jy = 338;
+          ctx.fillStyle = '#1e293b'; // Fuselage & delta wing
+          ctx.beginPath();
+          ctx.moveTo(jx - 132, jy + 6); ctx.lineTo(jx - 62, jy - 8); ctx.lineTo(jx + 56, jy - 10);
+          ctx.lineTo(jx + 114, jy - 4); ctx.lineTo(jx + 122, jy + 10); ctx.lineTo(jx + 60, jy + 16);
+          ctx.lineTo(jx - 72, jy + 16); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#334155'; // Upper metallic highlight + swept tail fin
+          ctx.beginPath(); ctx.moveTo(jx + 58, jy - 8); ctx.lineTo(jx + 102, jy - 58); ctx.lineTo(jx + 124, jy - 58); ctx.lineTo(jx + 112, jy - 4); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(jx - 56, jy - 6, 118, 5);
+          // Gold-tinted supersonic cockpit canopy + air intake + landing gear
+          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.ellipse(jx - 46, jy - 11, 28, 8, -0.06, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = 'rgba(245, 202, 76, 0.55)'; ctx.beginPath(); ctx.ellipse(jx - 44, jy - 12, 20, 4.5, -0.06, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = '#090d16'; ctx.fillRect(jx - 18, jy + 4, 24, 9); // Side turbine intake
+          ctx.fillStyle = '#64748b'; ctx.fillRect(jx + 118, jy - 1, 10, 11); // Exhaust nozzle
+          // Tricolor roundel on tail fin
+          ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.arc(jx + 98, jy - 30, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(jx + 98, jy - 30, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(jx + 98, jy - 30, 2.2, 0, Math.PI * 2); ctx.fill();
+          // Landing gear struts & wheels
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(jx - 64, jy + 15); ctx.lineTo(jx - 64, jy + 34); ctx.moveTo(jx + 28, jy + 15); ctx.lineTo(jx + 28, jy + 34); ctx.stroke();
+          ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(jx - 64, jy + 36, 5.5, 0, Math.PI * 2); ctx.arc(jx + 28, jy + 36, 7, 0, Math.PI * 2); ctx.fill();
+
+          // Tactical Radar Scope with Polar Rings & Sweeping Phosphor Cone
+          const rx = x + 94, ry = 148;
+          ctx.fillStyle = '#04120a'; ctx.beginPath(); ctx.arc(rx, ry, 36, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 2; ctx.stroke();
           ctx.strokeStyle = 'rgba(132, 204, 22, 0.25)'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.arc(rx, ry, 22, 0, Math.PI * 2); ctx.stroke();
-          const ang = (state.time * 2.4) % (Math.PI * 2);
-          ctx.fillStyle = 'rgba(163, 230, 53, 0.22)';
-          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.arc(rx, ry, 34, ang - 0.55, ang); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.arc(rx, ry, 24, 0, Math.PI * 2); ctx.arc(rx, ry, 12, 0, Math.PI * 2);
+          ctx.moveTo(rx - 34, ry); ctx.lineTo(rx + 34, ry); ctx.moveTo(rx, ry - 34); ctx.lineTo(rx, ry + 34); ctx.stroke();
+          const ang = (t * 2.4) % (Math.PI * 2);
+          ctx.fillStyle = 'rgba(163, 230, 53, 0.24)';
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.arc(rx, ry, 34, ang - 0.65, ang); ctx.closePath(); ctx.fill();
           ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(ang) * 34, ry + Math.sin(ang) * 34); ctx.stroke();
+          ctx.fillStyle = '#bef264'; ctx.beginPath(); ctx.arc(rx + 14, ry - 11, 2.5, 0, Math.PI * 2); ctx.fill();
         }
+
+        // 2. LIVE FLYING MILITARY HELICOPTER (TIGRE / NH90) WITH REAL SPINNING MAIN & TAIL ROTOR BLADES!
+        const hx = LOGICAL_W - ((t * 92) % (LOGICAL_W + 340)) + 160;
+        const hy = 152 + Math.sin(t * 2.1) * 10;
+        ctx.save(); ctx.translate(hx, hy); ctx.rotate(-0.07);
+        // Spinning Main Rotor Hub + 4 Animated Perspective Blades + Motion-Blur Rotor Disc!
+        const bladeW1 = Math.cos(t * 26) * 76, bladeW2 = Math.sin(t * 26) * 76;
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.14)'; ctx.beginPath(); ctx.ellipse(0, -24, 78, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(-bladeW1, -24); ctx.lineTo(bladeW1, -24); ctx.stroke();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.72)'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-bladeW2, -24); ctx.lineTo(bladeW2, -24); ctx.stroke();
+        ctx.fillStyle = '#475569'; ctx.fillRect(-3, -24, 6, 13); // Rotor mast
+        ctx.fillStyle = '#94a3b8'; roundRect(-7, -27, 14, 5, 2); ctx.fill(); // Swashplate hub
+        // Tail Boom + Vertical Stabilizer + Spinning Tail Rotor Propeller!
+        ctx.fillStyle = '#2d3d2f';
+        ctx.beginPath(); ctx.moveTo(22, -4); ctx.lineTo(74, -8); ctx.lineTo(84, -22); ctx.lineTo(92, -22); ctx.lineTo(86, 2); ctx.lineTo(22, 6); ctx.closePath(); ctx.fill();
+        ctx.save(); ctx.translate(86, -12); ctx.rotate(t * 42);
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.25)'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.moveTo(0, -11); ctx.lineTo(0, 11); ctx.stroke();
+        ctx.restore();
+        // Armored Helicopter Fuselage + Tandem Glass Cockpit + Rocket Pod + Chin Cannon + Skids
+        ctx.fillStyle = '#364a38';
+        ctx.beginPath(); ctx.moveTo(-46, 6); ctx.lineTo(-26, -11); ctx.lineTo(20, -12); ctx.lineTo(34, -2); ctx.lineTo(28, 12); ctx.lineTo(-36, 13); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(132, 204, 22, 0.45)'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(-40, 4); ctx.lineTo(-24, -8); ctx.lineTo(-2, -8); ctx.lineTo(-4, 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.45)'; ctx.fillRect(-26, -6, 16, 3);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(-10, 4, 22, 7); ctx.fillRect(-52, 8, 14, 3); // Rocket pod & nose turret
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-20, 13); ctx.lineTo(-24, 21); ctx.moveTo(14, 13); ctx.lineTo(18, 21); ctx.moveTo(-34, 21); ctx.lineTo(28, 21); ctx.stroke();
+        // Blinking navigation strobe light
+        if (Math.floor(t * 5) % 2 === 0) { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(88, -22, 3, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+
+        // 3. FAST PATROL SUPERSONIC FIGHTER JET STREAKING ACROSS UPPER SKY!
+        const fx = ((t * 340) % (LOGICAL_W + 760)) - 260;
+        const fy = 104;
+        ctx.save(); ctx.translate(fx, fy);
+        // Afterburner flame plume
+        const jFl = 22 + Math.sin(t * 55) * 7;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.72)'; ctx.beginPath(); ctx.moveTo(-34, -2); ctx.lineTo(-34 - jFl, 1); ctx.lineTo(-34, 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.moveTo(-34, -0.5); ctx.lineTo(-34 - jFl * 0.55, 1); ctx.lineTo(-34, 2.5); ctx.closePath(); ctx.fill();
+        // Sleek supersonic delta fuselage + swept tail + golden canopy
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath(); ctx.moveTo(44, 2); ctx.lineTo(10, -5); ctx.lineTo(-22, -6); ctx.lineTo(-34, -3); ctx.lineTo(-34, 5); ctx.lineTo(14, 6); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#475569';
+        ctx.beginPath(); ctx.moveTo(-14, -5); ctx.lineTo(-32, -19); ctx.lineTo(-36, -19); ctx.lineTo(-32, -4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#f5ca4c'; ctx.beginPath(); ctx.ellipse(16, -3, 10, 3, 0.08, Math.PI, 0); ctx.fill();
+        ctx.restore();
+
+        // 4. Mid-Ground Armored Military Crates & Blast Doors (GT-DEF // 25)
         for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
-          ctx.fillStyle = '#1f3025'; roundRect(x + 40, 286, 175, GROUND_Y - 286, 5); ctx.fill();
-          ctx.strokeStyle = 'rgba(132,204,22,0.4)'; ctx.lineWidth = 2; ctx.stroke();
-          ctx.fillStyle = '#84cc16'; ctx.font = '800 11px monospace'; ctx.textAlign = 'left'; ctx.fillText('GT-DEF // 25', x + 56, 312);
+          ctx.fillStyle = '#18261d'; roundRect(x + 36, 294, 182, GROUND_Y - 294, 5); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.06)'; ctx.fillRect(x + 40, 298, 174, 14);
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 52, 336, 150, 4); ctx.fillRect(x + 52, 366, 150, 4);
+          ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(x + 38, GROUND_Y - 14, 178, 5);
+          ctx.strokeStyle = 'rgba(132, 204, 22, 0.45)'; ctx.lineWidth = 2; roundRect(x + 36, 294, 182, GROUND_Y - 294, 5); ctx.stroke();
+          ctx.fillStyle = '#84cc16'; ctx.font = '900 11px monospace'; ctx.textAlign = 'left'; ctx.fillText('GT-DEF // 25', x + 52, 318);
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(x + 202, 312, 3, 0, Math.PI * 2); ctx.fill();
         }
+        ctx.fillStyle = _G.horizonHaze; ctx.fillRect(0, GROUND_Y - 110, LOGICAL_W, 110);
         drawConcreteFloor(0.2);
       } else if (b === 'prestige') {
         // ★ GRAND FINAL NIVEAU 25 : GALA 25 ANS GT LOGISTICS (PROJECTEURS, FEUX D'ARTIFICE & TAPIS ROYAL!) ★
