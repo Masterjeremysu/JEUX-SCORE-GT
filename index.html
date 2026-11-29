@@ -147,89 +147,169 @@
     }
     .fh-btn:hover { background: rgba(245, 202, 76, 0.24); border-color: var(--gt-gold-bright); color: var(--gt-gold-bright); }
 
-    /* AAA 4-Tab Video Game Main Menu Overlay */
+    /* AAA Full-Bleed Video Game Title Screen UI */
+    @keyframes haloSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes sheenSweep { 0% { left: -60%; } 35%, 100% { left: 130%; } }
     .welcome-overlay {
       position: absolute; inset: 0; z-index: 20; display: none;
-      align-items: center; justify-content: center; padding: clamp(8px, 1.5vw, 18px);
-      background: radial-gradient(circle at 40% 25%, rgba(16, 40, 82, 0.78) 0%, rgba(3, 9, 22, 0.92) 100%);
-      backdrop-filter: blur(6px);
+      align-items: stretch; justify-content: stretch; padding: 0;
+      background:
+        radial-gradient(ellipse 68% 58% at 28% 36%, rgba(245, 202, 76, 0.16) 0%, transparent 62%),
+        radial-gradient(ellipse 55% 50% at 82% 72%, rgba(34, 211, 238, 0.12) 0%, transparent 65%),
+        linear-gradient(180deg, rgba(4, 11, 26, 0.84) 0%, rgba(5, 13, 28, 0.72) 48%, rgba(3, 8, 20, 0.92) 100%);
+      backdrop-filter: blur(4px);
     }
-    .welcome-overlay.visible { display: flex; animation: modalFadeIn 0.22s ease-out; }
+    .welcome-overlay.visible { display: flex; animation: modalFadeIn 0.24s ease-out; }
     .menu-frame {
-      width: min(1040px, 98%); height: min(490px, 96%);
-      background: linear-gradient(165deg, rgba(13, 32, 64, 0.97) 0%, rgba(5, 13, 28, 0.99) 100%);
-      border: 2px solid rgba(245, 202, 76, 0.62); border-radius: 20px;
-      box-shadow: 0 26px 68px rgba(0, 0, 0, 0.72), 0 0 40px rgba(245, 202, 76, 0.12);
+      width: 100%; height: 100%;
+      background: transparent;
       display: flex; flex-direction: column; overflow: hidden;
     }
     .menu-topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 11px 18px; background: rgba(4, 10, 24, 0.78);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1); flex-wrap: wrap;
+      padding: 10px 22px; background: linear-gradient(180deg, rgba(3, 9, 22, 0.94), rgba(7, 18, 40, 0.86));
+      border-bottom: 1.5px solid rgba(245, 202, 76, 0.45);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+      flex-wrap: wrap; position: relative;
     }
-    .menu-brand { display: flex; align-items: center; gap: 11px; }
+    .menu-topbar::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px;
+      background: linear-gradient(90deg, transparent 5%, #f5ca4c 35%, #22d3ee 65%, transparent 95%);
+      opacity: 0.75; pointer-events: none;
+    }
+    .menu-brand { display: flex; align-items: center; gap: 10px; }
     .welcome-logo {
-      width: 48px; height: 48px; border-radius: 50%; background: #ffffff;
-      border: 2.5px solid var(--gt-gold-bright); padding: 2px; flex-shrink: 0;
-      box-shadow: 0 0 20px rgba(245, 202, 76, 0.45); overflow: hidden;
+      width: 38px; height: 38px; border-radius: 50%; background: #ffffff;
+      border: 2px solid var(--gt-gold-bright); padding: 2px; flex-shrink: 0;
+      box-shadow: 0 0 16px rgba(245, 202, 76, 0.55); overflow: hidden;
     }
     .welcome-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; display: block; }
-    .welcome-kicker { font-size: 9.5px; font-weight: 900; letter-spacing: 0.09em; color: var(--gt-gold-bright); text-transform: uppercase; }
+    .welcome-kicker { font-size: 9px; font-weight: 900; letter-spacing: 0.12em; color: var(--gt-gold-bright); text-transform: uppercase; }
     .welcome-title {
-      font-size: clamp(18px, 2.2vw, 25px); font-weight: 900; letter-spacing: 0.04em; line-height: 1.05;
-      background: linear-gradient(180deg, #ffffff 20%, #fde68a 100%);
+      font-size: 16px; font-weight: 900; letter-spacing: 0.06em; line-height: 1.05;
+      background: linear-gradient(180deg, #ffffff 15%, #fde68a 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    .menu-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .menu-nav { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
     .menu-tab-btn {
-      appearance: none; border: 1.5px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05);
-      color: #cbd5e1; padding: 7px 13px; border-radius: 10px; font-size: 11.5px; font-weight: 800;
-      text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; transition: all 0.15s ease;
+      appearance: none; border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: rgba(12, 30, 58, 0.65); color: #cbd5e1;
+      padding: 7px 14px; border-radius: 6px; font-size: 11px; font-weight: 900;
+      text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer;
+      transform: skewX(-8deg); transition: all 0.14s ease;
     }
-    .menu-tab-btn:hover { border-color: rgba(245, 202, 76, 0.55); color: var(--gt-white); }
+    .menu-tab-btn > span { display: inline-block; transform: skewX(8deg); }
+    .menu-tab-btn:hover { border-color: rgba(245, 202, 76, 0.7); color: var(--gt-white); background: rgba(245, 202, 76, 0.12); }
     .menu-tab-btn.active {
-      background: linear-gradient(135deg, rgba(212, 160, 23, 0.28), rgba(245, 202, 76, 0.12));
-      border-color: var(--gt-gold-bright); color: var(--gt-gold-bright);
-      box-shadow: 0 4px 16px rgba(245, 202, 76, 0.2);
+      background: linear-gradient(135deg, rgba(245, 202, 76, 0.92), rgba(212, 160, 23, 0.95));
+      border-color: #fef08a; color: #050d1c;
+      box-shadow: 0 0 18px rgba(245, 202, 76, 0.45);
+    }
+    .menu-vault-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
+      background: rgba(5, 13, 28, 0.85); border: 1.5px solid rgba(245, 202, 76, 0.55);
+      font-size: 11px; font-weight: 900; color: var(--gt-gold-bright);
     }
 
-    .menu-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 18px; }
-    .menu-pane { display: none; height: 100%; }
+    .menu-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: clamp(12px, 2vw, 22px) clamp(16px, 2.8vw, 34px); display: flex; justify-content: center; }
+    .menu-pane { display: none; width: min(1140px, 100%); height: 100%; }
     .menu-pane.active { display: flex; flex-direction: column; gap: 12px; }
-
-    /* Tab 1: Play Home */
-    .play-grid { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 14px; flex: 1; min-height: 0; }
-    .play-left { display: flex; flex-direction: column; justify-content: space-between; gap: 11px; }
-    .welcome-pitch { font-size: 12.5px; color: #cbd5e1; line-height: 1.45; }
-    .welcome-pitch strong { color: var(--gt-gold-bright); }
-    .menu-group-label { font-size: 10px; font-weight: 900; color: var(--gt-gold-bright); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 5px; }
-    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .opt-pill {
-      appearance: none; border: 1.5px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.05);
-      color: #cbd5e1; padding: 6px 11px; border-radius: 9px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    .menu-subcard {
+      background: linear-gradient(165deg, rgba(10, 25, 52, 0.92), rgba(4, 11, 26, 0.95));
+      border: 1.5px solid rgba(245, 202, 76, 0.35); border-radius: 16px; padding: 14px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); flex: 1; display: flex; flex-direction: column; gap: 10px;
     }
-    .opt-pill:hover { border-color: rgba(56, 189, 248, 0.65); color: var(--gt-white); }
-    .opt-pill.selected { background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; color: #ffffff; box-shadow: 0 0 14px rgba(56, 189, 248, 0.24); }
-    .opt-pill.gold.selected { background: rgba(245, 202, 76, 0.24); border-color: var(--gt-gold-bright); color: var(--gt-gold-bright); }
-    .welcome-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
-    @keyframes ctaPulse { 0%, 100% { box-shadow: 0 6px 24px rgba(227, 6, 19, 0.52); } 50% { box-shadow: 0 8px 34px rgba(245, 202, 76, 0.55); } }
+
+    /* Tab 1: AAA Video Game Hero Play Stage */
+    .play-grid { display: grid; grid-template-columns: 1.42fr 0.78fr; gap: 22px; flex: 1; min-height: 0; align-items: center; }
+    .play-left { display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+
+    .hero-emblem-stage { display: flex; align-items: center; gap: 18px; }
+    .hero-logo-wrap {
+      position: relative; width: 108px; height: 108px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hero-logo-ring {
+      position: absolute; inset: -6px; border-radius: 50%;
+      border: 2.5px dashed rgba(245, 202, 76, 0.75);
+      box-shadow: 0 0 36px rgba(245, 202, 76, 0.35);
+      animation: haloSpin 22s linear infinite; pointer-events: none;
+    }
+    .hero-logo-circle {
+      width: 100%; height: 100%; border-radius: 50%; background: #ffffff;
+      border: 3.5px solid var(--gt-gold-bright); padding: 4px; overflow: hidden;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6), 0 0 28px rgba(245, 202, 76, 0.5);
+    }
+    .hero-logo-circle img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; display: block; }
+    .hero-titles { display: flex; flex-direction: column; gap: 4px; }
+    .hero-badge {
+      display: inline-flex; align-self: flex-start; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 4px; transform: skewX(-8deg);
+      background: linear-gradient(90deg, rgba(245, 202, 76, 0.26), rgba(34, 211, 238, 0.16));
+      border: 1px solid rgba(245, 202, 76, 0.65);
+      font-size: 10px; font-weight: 900; letter-spacing: 0.12em; color: var(--gt-gold-bright); text-transform: uppercase;
+    }
+    .hero-badge > span { transform: skewX(8deg); }
+    .hero-game-title {
+      font-size: clamp(28px, 3.6vw, 44px); font-weight: 900; letter-spacing: 0.04em; line-height: 0.98;
+      background: linear-gradient(180deg, #ffffff 25%, #fde68a 72%, #d4a017 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 5px 14px rgba(0, 0, 0, 0.72));
+    }
+    .hero-sub { font-size: 12px; font-weight: 700; color: #cbd5e1; letter-spacing: 0.02em; }
+    .hero-sub strong { color: #38bdf8; }
+
+    .welcome-actions { display: flex; flex-direction: column; gap: 10px; }
+    @keyframes ctaPulse { 0%, 100% { box-shadow: 0 8px 28px rgba(227, 6, 19, 0.55); } 50% { box-shadow: 0 10px 42px rgba(245, 202, 76, 0.65); } }
     .welcome-play-btn {
-      flex: 1 1 200px; appearance: none; border: 2px solid var(--gt-gold-bright); border-radius: 12px;
-      background: linear-gradient(135deg, var(--gt-red) 0%, #b91c1c 100%);
-      color: var(--gt-white); padding: 12px 18px; font-size: 14.5px; font-weight: 900;
-      letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
+      position: relative; overflow: hidden; width: 100%;
+      appearance: none; border: 2px solid #fef08a; border-radius: 10px;
+      clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 48%, #991b1b 100%);
+      color: var(--gt-white); padding: 15px 22px; font-size: 17px; font-weight: 900;
+      letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
       animation: ctaPulse 2.2s infinite; transition: transform 0.14s ease;
     }
-    .welcome-play-btn:hover { transform: translateY(-2px) scale(1.015); }
-    .welcome-sec-btn {
-      appearance: none; border: 1.5px solid rgba(34, 211, 238, 0.55); border-radius: 12px;
-      background: rgba(34, 211, 238, 0.12); color: #67e8f9; padding: 12px 13px;
-      font-size: 11.5px; font-weight: 800; text-transform: uppercase; cursor: pointer;
+    .welcome-play-btn::after {
+      content: ''; position: absolute; top: 0; bottom: 0; width: 42%; left: -60%;
+      background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      animation: sheenSweep 3.2s ease-in-out infinite; pointer-events: none;
     }
-    .welcome-sec-btn:hover { background: rgba(34, 211, 238, 0.24); }
-    .welcome-sec-btn.gold { border-color: rgba(245, 202, 76, 0.55); background: rgba(245, 202, 76, 0.12); color: var(--gt-gold-bright); }
-    .welcome-sec-btn.boss { border-color: rgba(239, 68, 68, 0.65); background: rgba(239, 68, 68, 0.14); color: #fca5a5; }
-    .welcome-sec-btn.practice { border-color: rgba(52, 211, 153, 0.6); background: rgba(52, 211, 153, 0.14); color: #6ee7b7; }
+    .welcome-play-btn:hover { transform: translateY(-2px) scale(1.015); }
+    .play-keycap {
+      font-size: 10.5px; font-weight: 900; padding: 3px 8px; border-radius: 5px;
+      background: rgba(5, 13, 28, 0.55); border: 1px solid rgba(254, 240, 138, 0.65); color: #fef08a;
+    }
+    .mode-cards-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .welcome-sec-btn {
+      appearance: none; border: 1.5px solid rgba(34, 211, 238, 0.55); border-radius: 9px;
+      background: linear-gradient(180deg, rgba(12, 34, 66, 0.85), rgba(5, 13, 28, 0.92));
+      color: #67e8f9; padding: 10px 8px; font-size: 11px; font-weight: 900;
+      text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .welcome-sec-btn small { font-size: 9px; font-weight: 700; opacity: 0.78; text-transform: none; letter-spacing: 0; }
+    .welcome-sec-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); }
+    .welcome-sec-btn.gold { border-color: rgba(245, 202, 76, 0.65); color: var(--gt-gold-bright); }
+    .welcome-sec-btn.boss { border-color: rgba(239, 68, 68, 0.75); color: #fca5a5; }
+    .welcome-sec-btn.practice { border-color: rgba(52, 211, 153, 0.7); color: #6ee7b7; }
+
+    .config-strip {
+      background: rgba(4, 11, 26, 0.72); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 11px; padding: 9px 12px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .config-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .menu-group-label { font-size: 9.5px; font-weight: 900; color: var(--gt-gold-bright); text-transform: uppercase; letter-spacing: 0.09em; min-width: 78px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .opt-pill {
+      appearance: none; border: 1.5px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.045);
+      color: #cbd5e1; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .opt-pill:hover { border-color: rgba(56, 189, 248, 0.65); color: var(--gt-white); }
+    .opt-pill.selected { background: rgba(56, 189, 248, 0.24); border-color: #38bdf8; color: #ffffff; box-shadow: 0 0 12px rgba(56, 189, 248, 0.28); }
+    .opt-pill.gold.selected { background: rgba(245, 202, 76, 0.24); border-color: var(--gt-gold-bright); color: var(--gt-gold-bright); }
     .missions-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .mission-card {
       background: rgba(4, 11, 26, 0.78); border: 1.5px solid rgba(56, 189, 248, 0.35);
@@ -252,9 +332,12 @@
     .share-card-btn.visible { display: inline-flex; align-items: center; gap: 7px; }
 
     .play-right {
-      background: rgba(4, 11, 26, 0.68); border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+      background: linear-gradient(170deg, rgba(10, 25, 52, 0.88), rgba(4, 11, 26, 0.94));
+      border: 1.5px solid rgba(245, 202, 76, 0.42); border-top: 3px solid var(--gt-gold-bright);
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 9px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
     }
+    .podium-foot { font-size: 10px; color: #94a3b8; text-align: center; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
     .podium-title { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 900; color: var(--gt-gold-bright); text-transform: uppercase; letter-spacing: 0.06em; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
     .podium-list { display: flex; flex-direction: column; gap: 5px; flex: 1; }
     .podium-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px; font-weight: 700; }
@@ -353,14 +436,18 @@
       .badges-grid, .garage-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-height: 500px) {
-      .welcome-overlay { padding: 4px 6px; }
-      .menu-topbar { padding: 6px 12px; }
-      .welcome-logo { width: 34px; height: 34px; }
-      .welcome-title { font-size: 16px; }
-      .menu-tab-btn { padding: 5px 9px; font-size: 10px; }
-      .menu-body { padding: 8px 12px; }
-      .welcome-pitch { display: none; }
-      .welcome-play-btn, .welcome-sec-btn { padding: 8px 11px; font-size: 11.5px; }
+      .menu-topbar { padding: 5px 12px; }
+      .welcome-logo { width: 28px; height: 28px; }
+      .welcome-title { font-size: 13px; }
+      .menu-tab-btn { padding: 4px 8px; font-size: 9.5px; }
+      .menu-body { padding: 6px 12px; }
+      .hero-logo-wrap { width: 62px; height: 62px; }
+      .hero-game-title { font-size: 22px; }
+      .hero-sub { display: none; }
+      .welcome-play-btn { padding: 9px 14px; font-size: 13px; }
+      .welcome-sec-btn { padding: 6px 6px; font-size: 9.5px; }
+      .welcome-sec-btn small { display: none; }
+      .config-strip { padding: 5px 8px; gap: 4px; }
     }
 
     /* Native Mobile Landscape Prompt (shown only on narrow phones held in portrait) */
@@ -670,58 +757,77 @@
               <div class="menu-brand">
                 <div class="welcome-logo"><img id="welcomeLogoImg" alt="GT Logistics 25 Ans" /></div>
                 <div>
-                  <div class="welcome-kicker">★ GT LOGISTICS • ÉDITION 25 ANS ★</div>
-                  <h1 class="welcome-title">JEUX SCORE GT</h1>
+                  <div class="welcome-kicker">GT LOGISTICS • 25 ANS</div>
+                  <div class="welcome-title">JEUX SCORE GT</div>
                 </div>
               </div>
               <nav class="menu-nav" id="menuNav">
-                <button class="menu-tab-btn active" type="button" data-tab="play">▶ Jouer</button>
-                <button class="menu-tab-btn" type="button" data-tab="levels">25 Niveaux</button>
-                <button class="menu-tab-btn" type="button" data-tab="garage">🔧 Garage</button>
-                <button class="menu-tab-btn" type="button" data-tab="trophies">🏆 Podium &amp; Missions</button>
-                <button class="menu-tab-btn" type="button" data-tab="settings">⚙ Paramètres</button>
-                <button class="menu-tab-btn" type="button" data-tab="guide">Aide</button>
+                <button class="menu-tab-btn active" type="button" data-tab="play"><span>▶ Jouer</span></button>
+                <button class="menu-tab-btn" type="button" data-tab="levels"><span>25 Niveaux</span></button>
+                <button class="menu-tab-btn" type="button" data-tab="garage"><span>🔧 Garage</span></button>
+                <button class="menu-tab-btn" type="button" data-tab="trophies"><span>🏆 Missions</span></button>
+                <button class="menu-tab-btn" type="button" data-tab="settings"><span>⚙ Options</span></button>
+                <button class="menu-tab-btn" type="button" data-tab="guide"><span>Aide</span></button>
               </nav>
+              <div class="menu-vault-pill" id="menuVaultPill">★ 0 Tickets</div>
             </div>
 
             <div class="menu-body">
-              <!-- TAB 1: JOUER -->
+              <!-- TAB 1: AAA VIDEO GAME PLAY STAGE -->
               <section class="menu-pane active" id="tab-play">
                 <div class="play-grid">
                   <div class="play-left">
-                    <p class="welcome-pitch">
-                      Pilotez le <strong>Fenwick GT-25</strong> sur <strong>25 niveaux progressifs sans coupure</strong> à travers 8 univers (Entrepôt, Viaduc TGV, CEA Wafer, Défense, Cyber-Néon…), battez les <strong>3 Boss HD</strong> et décrochez le <strong>★ GRAAL 25 ANS GT ★</strong> !
-                    </p>
-                    <div>
-                      <div class="menu-group-label">1. Choisissez votre difficulté</div>
-                      <div class="pill-row" id="menuDiffPills">
-                        <button class="opt-pill gold selected" type="button" data-diff="standard">Standard (×1.0)</button>
-                        <button class="opt-pill gold" type="button" data-diff="hard">Difficile (×1.25)</button>
-                        <button class="opt-pill gold" type="button" data-diff="expert">Expert 25 Ans (×1.5)</button>
+                    <div class="hero-emblem-stage">
+                      <div class="hero-logo-wrap">
+                        <div class="hero-logo-ring"></div>
+                        <div class="hero-logo-circle"><img id="heroLogoImg" alt="GT Logistics 25 Ans" /></div>
+                      </div>
+                      <div class="hero-titles">
+                        <div class="hero-badge"><span>★ ÉDITION OFFICIELLE 25 ANS • GT LOGISTICS ★</span></div>
+                        <h1 class="hero-game-title">JEUX SCORE GT</h1>
+                        <div class="hero-sub"><strong>25 Niveaux</strong> • Portails Geometry Dash • <strong>3 Boss HD</strong> • Graal 25 Ans</div>
                       </div>
                     </div>
-                    <div>
-                      <div class="menu-group-label">2. Mode de pilotage</div>
-                      <div class="pill-row" id="menuModePills">
-                        <button class="opt-pill selected" type="button" data-mode="auto">Auto (par niveau)</button>
-                        <button class="opt-pill" type="button" data-mode="cube">🚜 Fenwick</button>
-                        <button class="opt-pill" type="button" data-mode="rocket">🚀 Fusée</button>
-                        <button class="opt-pill" type="button" data-mode="inverted">🔄 Envers</button>
-                        <button class="opt-pill" type="button" data-mode="ball">⚡ Flip</button>
-                        <button class="opt-pill" type="button" data-mode="wave">🌊 Onde</button>
-                      </div>
-                    </div>
+
                     <div class="welcome-actions">
-                      <button class="welcome-play-btn" id="btnWelcomePlay" type="button">▶ LANCER LA CAMPAGNE (ESPACE)</button>
-                      <button class="welcome-sec-btn boss" id="btnWelcomeBossRush" type="button">⚔ Boss Rush</button>
-                      <button class="welcome-sec-btn practice" id="btnWelcomePractice" type="button">◆ Entraînement</button>
-                      <button class="welcome-sec-btn gold" id="btnWelcomeEndless" type="button">∞ Infini</button>
-                      <button class="welcome-sec-btn" id="btnWelcomeDemo" type="button">▶ Démo TV</button>
+                      <button class="welcome-play-btn" id="btnWelcomePlay" type="button">
+                        <span>▶ JOUER LA CAMPAGNE</span>
+                        <span class="play-keycap">ESPACE</span>
+                      </button>
+                      <div class="mode-cards-row">
+                        <button class="welcome-sec-btn boss" id="btnWelcomeBossRush" type="button"><span>⚔ Boss Rush</span><small>3 Boss Chrono</small></button>
+                        <button class="welcome-sec-btn practice" id="btnWelcomePractice" type="button"><span>◆ Practice</span><small>Checkpoints C</small></button>
+                        <button class="welcome-sec-btn gold" id="btnWelcomeEndless" type="button"><span>∞ Infini</span><small>Score Arcade</small></button>
+                        <button class="welcome-sec-btn" id="btnWelcomeDemo" type="button"><span>📺 Démo TV</span><small>Pilote IA</small></button>
+                      </div>
+                    </div>
+
+                    <div class="config-strip">
+                      <div class="config-line">
+                        <span class="menu-group-label">Difficulté</span>
+                        <div class="pill-row" id="menuDiffPills">
+                          <button class="opt-pill gold selected" type="button" data-diff="standard">Standard ×1.0</button>
+                          <button class="opt-pill gold" type="button" data-diff="hard">Difficile ×1.25</button>
+                          <button class="opt-pill gold" type="button" data-diff="expert">Expert 25 Ans ×1.5</button>
+                        </div>
+                      </div>
+                      <div class="config-line">
+                        <span class="menu-group-label">Pilotage</span>
+                        <div class="pill-row" id="menuModePills">
+                          <button class="opt-pill selected" type="button" data-mode="auto">Auto (GD)</button>
+                          <button class="opt-pill" type="button" data-mode="cube">🚜 Fenwick</button>
+                          <button class="opt-pill" type="button" data-mode="rocket">🚀 Fusée</button>
+                          <button class="opt-pill" type="button" data-mode="inverted">🔄 Envers</button>
+                          <button class="opt-pill" type="button" data-mode="ball">⚡ Flip</button>
+                          <button class="opt-pill" type="button" data-mode="wave">🌊 Onde</button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                   <div class="play-right">
                     <div class="podium-title"><span>🏆 Top 5 du Jour</span><span style="font-size:9.5px;color:#94a3b8;">RECORD À BATTRE</span></div>
                     <div class="podium-list" id="welcomePodiumList"></div>
+                    <div class="podium-foot">★ Battez le #1 pour devenir le Fantôme Holographique !</div>
                   </div>
                 </div>
               </section>
@@ -1126,6 +1232,8 @@
     const btnMerchantContinue = document.getElementById('btnMerchantContinue');
     const welcomeOverlay = document.getElementById('welcomeOverlay');
     const welcomeLogoImg = document.getElementById('welcomeLogoImg');
+    const heroLogoImg = document.getElementById('heroLogoImg');
+    const menuVaultPill = document.getElementById('menuVaultPill');
     const welcomePodiumList = document.getElementById('welcomePodiumList');
     const btnWelcomePlay = document.getElementById('btnWelcomePlay');
     const btnWelcomeEndless = document.getElementById('btnWelcomeEndless');
@@ -1136,6 +1244,7 @@
     const menuDiffPills = document.getElementById('menuDiffPills');
     const menuModePills = document.getElementById('menuModePills');
     if (welcomeLogoImg && brandLogoImg) welcomeLogoImg.src = brandLogoImg.src;
+    if (heroLogoImg && brandLogoImg) heroLogoImg.src = brandLogoImg.src;
 
     // Populate & refresh interactive 25-level grid in Main Menu (with % best & 3 Secret Coins!)
     function renderMenuLevelsGrid() {
@@ -1680,7 +1789,15 @@
         _hudCache.welcome = showWelcome;
         welcomeOverlay.classList.toggle('visible', showWelcome);
       }
-      if (showWelcome) { renderWelcomePodium(); syncMenuPills(); }
+      if (showWelcome) {
+        renderWelcomePodium(); syncMenuPills();
+        if (menuVaultPill) {
+          let totalCoins = 0;
+          Object.values(state.levelProgress).forEach((p) => { if (p && Array.isArray(p.coins)) totalCoins += p.coins.filter(Boolean).length; });
+          const vTxt = `★ ${state.bankedTickets} Tickets  •  ☆ ${totalCoins}/75`;
+          if (menuVaultPill.textContent !== vTxt) menuVaultPill.textContent = vTxt;
+        }
+      }
       const scStr = state.demoMode ? 'DÉMO' : formatScore(state.score);
       if (scStr !== _hudCache.score) { _hudCache.score = scStr; hudScore.textContent = scStr; fhScore.textContent = scStr; }
       const bestStr = formatScore(state.bestScore);
