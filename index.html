@@ -1697,9 +1697,11 @@
             const ty = isInv ? by + 22 : by - bh - 46;
             state.bonuses.push({ kind: 'ticket', x: cursorX + Math.round(bw * 0.36), y: ty, baseY: ty, w: 50, h: 30, phase: Math.random() * 6, collected: false });
           }
-          if (lvNum >= 4 && Math.random() < 0.24) {
+          if (lvNum >= 4 && Math.random() < 0.28) {
             const oy = isInv ? Math.min(GROUND_Y - 90, by + 72) : Math.max(CEIL_Y + 90, by - bh - 76);
-            state.orbs.push({ kind: 'orb_jump', x: cursorX + bw + Math.round(rand(44, 68)), y: oy, r: 24, used: false });
+            const oRoll = Math.random();
+            const oKind = oRoll < 0.55 ? 'orb_jump' : (oRoll < 0.80 ? 'orb_super' : 'orb_gravity');
+            state.orbs.push({ kind: oKind, x: cursorX + bw + Math.round(rand(44, 68)), y: oy, r: 24, used: false });
           }
           prevElev = elev;
           cursorX += bw + Math.round(rand(135, 205) * easeMult * spdFactor);
@@ -2102,19 +2104,21 @@
 
     function handleTapAction() {
       const pm = getPlayMode();
-      // 1. Check mid-air Geometry Dash Jump Orbs first!
+      // 1. Check mid-air Geometry Dash Jump Orbs first (Yellow / Magenta Super / Cyan Electric)!
       for (const orb of state.orbs) {
         if (orb.used) continue;
         const dist = Math.hypot(player.x - orb.x, player.y - orb.y);
-        if (dist <= orb.r + 36) {
+        if (dist <= orb.r + 38) {
           orb.used = true;
-          if (orb.kind === 'orb_jump') {
-            player.vy = -820 * player.gravDir;
-            player.grounded = false; player.jumpCount = 1;
-            sfx.playOrb(); spawnBurst(orb.x, orb.y, 16, COLORS.goldBright, COLORS.white);
-            addPopup(orb.x, orb.y - 30, '◉ ORBE BOOST !', COLORS.goldBright);
-            return;
-          }
+          const isSup = orb.kind === 'orb_super', isGrav = orb.kind === 'orb_gravity';
+          player.vy = (isSup ? -960 : -835) * player.gravDir;
+          player.grounded = false; player.jumpCount = 1;
+          sfx.playOrb();
+          const oCol = isSup ? '#e879f9' : (isGrav ? COLORS.cyan : COLORS.goldBright);
+          spawnBurst(orb.x, orb.y, 18, oCol, COLORS.white);
+          state.shockwaves.push({ x: orb.x, y: orb.y, r: 16, maxR: 78, life: 0.28, maxLife: 0.28, color: oCol });
+          addPopup(orb.x, orb.y - 30, isSup ? '◉ SUPER ORBE !' : (isGrav ? '◉ PULSE CYAN !' : '◉ ORBE BOOST !'), oCol);
+          return;
         }
       }
 
@@ -2883,23 +2887,75 @@
         ctx.fillStyle = _G.floorCea; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
         ctx.fillStyle = '#0284c7'; for (let x = -state.fgOffset; x < LOGICAL_W + 160; x += 80) ctx.fillRect(x, GROUND_Y + 20, 44, 5);
       } else if (b === 'geometry' || b === 'space') {
+        // ×10,000 GEOMETRY DASH CYBER & HYPER-SPACE VISUAL OVERHAUL (BEAT-SYNCED, 60 FPS!)
         const isSpace = b === 'space';
-        ctx.fillStyle = isSpace ? _G.skySpace : (pulse > 0.4 ? _G.skyGeoPulse : _G.skyGeo);
+        ctx.fillStyle = isSpace ? _G.skySpace : (pulse > 0.35 ? _G.skyGeoPulse : _G.skyGeo);
         ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
-        ctx.strokeStyle = isSpace ? 'rgba(168,85,247,0.14)' : `rgba(34,211,238,${0.14 + pulse * 0.12})`; ctx.lineWidth = 1.5;
+
+        // 1. Twinkling Hyper-Speed Starfield & Beat-Synced Vertical Neon Light Pillars
+        ctx.fillStyle = isSpace ? 'rgba(224, 242, 254, 0.72)' : 'rgba(56, 189, 248, 0.45)';
+        for (let i = 0; i < 28; i++) {
+          const sx = ((i * 197 - state.bgOffset * (isSpace ? 1.4 : 0.7)) % LOGICAL_W + LOGICAL_W) % LOGICAL_W;
+          const sy = CEIL_Y + 14 + ((i * 83) % (GROUND_Y - CEIL_Y - 50));
+          const sz = (i % 3 === 0) ? 2.6 : 1.5;
+          ctx.fillRect(sx, sy, isSpace ? sz * 2.4 : sz, sz);
+        }
+        if (pulse > 0.15) {
+          ctx.fillStyle = isSpace ? `rgba(192, 132, 252, ${0.11 * pulse})` : `rgba(34, 211, 238, ${0.12 * pulse})`;
+          for (let bx = 90; bx < LOGICAL_W; bx += 220) ctx.fillRect(bx, CEIL_Y, 44, GROUND_Y - CEIL_Y);
+        }
+
+        // 2. Floating Rotating Wireframe Geometry Dash Diamonds & Hexagons (Deep Parallax!)
+        ctx.save();
+        ctx.lineWidth = 2;
+        for (let k = 0; k < 5; k++) {
+          const gx = ((k * 290 - state.bgOffset * 0.85) % (LOGICAL_W + 240) + LOGICAL_W + 240) % (LOGICAL_W + 240) - 120;
+          const gy = 145 + (k % 2) * 115 + Math.sin(state.time * 1.4 + k) * 16;
+          const r = 34 + (k % 3) * 14 + pulse * 8;
+          ctx.save(); ctx.translate(gx, gy); ctx.rotate(state.time * (k % 2 === 0 ? 0.55 : -0.45) + k);
+          ctx.strokeStyle = k % 2 === 0 ? `rgba(34, 211, 238, ${0.22 + pulse * 0.25})` : `rgba(232, 121, 249, ${0.20 + pulse * 0.24})`;
+          ctx.beginPath();
+          const sides = k % 2 === 0 ? 4 : 6;
+          for (let s = 0; s < sides; s++) {
+            const a = (s * Math.PI * 2) / sides;
+            if (s === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          ctx.closePath(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)'; ctx.strokeRect(-r * 0.38, -r * 0.38, r * 0.76, r * 0.76);
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // 3. Beat-Synced Neon Cyber-Grid & Twin-Layer Equalizer Towers!
+        ctx.strokeStyle = isSpace ? `rgba(168, 85, 247, ${0.14 + pulse * 0.12})` : `rgba(34, 211, 238, ${0.14 + pulse * 0.15})`;
+        ctx.lineWidth = 1.3;
         for (let x = -(state.bgOffset % 80); x < LOGICAL_W + 80; x += 80) { ctx.beginPath(); ctx.moveTo(x, CEIL_Y); ctx.lineTo(x, GROUND_Y); ctx.stroke(); }
         for (let y = CEIL_Y; y < GROUND_Y; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LOGICAL_W, y); ctx.stroke(); }
         for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
           for (let eq = 0; eq < 5; eq++) {
-            const bx = x + 36 + eq * 68, bh = 70 + ((eq * 47) % 115) + pulse * 30;
-            ctx.fillStyle = eq % 2 === 0 ? 'rgba(34,211,238,0.15)' : 'rgba(227,6,19,0.15)'; ctx.fillRect(bx, GROUND_Y - bh, 46, bh);
-            ctx.strokeStyle = eq % 2 === 0 ? 'rgba(34,211,238,0.58)' : 'rgba(245,202,76,0.52)'; ctx.lineWidth = 2; ctx.strokeRect(bx, GROUND_Y - bh, 46, bh);
+            const bx = x + 36 + eq * 68, bh = 74 + ((eq * 47) % 120) + pulse * 42;
+            const isCyan = eq % 2 === 0;
+            ctx.fillStyle = isCyan ? 'rgba(34, 211, 238, 0.14)' : 'rgba(232, 121, 249, 0.14)';
+            ctx.fillRect(bx, GROUND_Y - bh, 46, bh);
+            ctx.strokeStyle = isCyan ? `rgba(34, 211, 238, ${0.52 + pulse * 0.35})` : `rgba(232, 121, 249, ${0.48 + pulse * 0.35})`;
+            ctx.lineWidth = 2; ctx.strokeRect(bx, GROUND_Y - bh, 46, bh);
+            // Glowing cap bar on top of each equalizer tower
+            ctx.fillStyle = isCyan ? '#67e8f9' : '#f0abfc';
+            ctx.fillRect(bx, GROUND_Y - bh - 5, 46, 4);
           }
         }
-        ctx.fillStyle = '#060c21'; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
-        ctx.fillStyle = bm.accent; ctx.fillRect(0, GROUND_Y, LOGICAL_W, 4);
-        ctx.strokeStyle = 'rgba(34,211,238,0.32)'; ctx.lineWidth = 2;
-        for (let x = -state.fgOffset; x < LOGICAL_W + 80; x += 80) ctx.strokeRect(x + 8, GROUND_Y + 14, 64, 48);
+
+        // 4. 3D Perspective Synthwave Horizon Floor!
+        ctx.fillStyle = '#050819'; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
+        ctx.fillStyle = pulse > 0.35 ? '#ffffff' : bm.accent; ctx.fillRect(0, GROUND_Y, LOGICAL_W, 4);
+        ctx.strokeStyle = isSpace ? 'rgba(192, 132, 252, 0.38)' : 'rgba(34, 211, 238, 0.42)'; ctx.lineWidth = 1.6;
+        // Horizontal perspective depth lines
+        for (const dy of [12, 28, 48, 72]) { ctx.beginPath(); ctx.moveTo(0, GROUND_Y + dy); ctx.lineTo(LOGICAL_W, GROUND_Y + dy); ctx.stroke(); }
+        // Slanted perspective rails scrolling with foreground
+        for (let x = -state.fgOffset - 160; x < LOGICAL_W + 240; x += 80) {
+          const slant = (x - LOGICAL_W * 0.5) * 0.38;
+          ctx.beginPath(); ctx.moveTo(x, GROUND_Y + 4); ctx.lineTo(x + slant, LOGICAL_H); ctx.stroke();
+        }
       } else if (b === 'defense') {
         ctx.fillStyle = _G.skyDefense; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
         for (let x = -state.bgOffset; x < LOGICAL_W + 640; x += 640) {
@@ -2970,12 +3026,15 @@
       if (player.invulnTimer > 0 && Math.floor(state.time * 18) % 2 === 0) return;
       const pm = getPlayMode(), bm = getCurrentBiome();
 
-      // Kinetic Wave / Rocket / Dash Trail
+      // Multi-Layered Electric Plasma Wave Ribbon & Kinetic Trail!
       if (pm === 'wave' && state.trail.length > 1) {
         ctx.save();
-        ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.32)'; ctx.lineWidth = 18;
         ctx.beginPath(); state.trail.forEach((t, i) => i === 0 ? ctx.moveTo(t.x, t.y) : ctx.lineTo(t.x, t.y)); ctx.stroke();
-        ctx.strokeStyle = COLORS.white; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 9; ctx.stroke();
+        ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 5.5; ctx.stroke();
+        ctx.strokeStyle = COLORS.white; ctx.lineWidth = 2.4; ctx.stroke();
         ctx.restore();
       } else {
         for (const tr of state.trail) {
@@ -3142,39 +3201,55 @@
     function drawObstaclesAndOrbs() {
       for (const orb of state.orbs) {
         if (orb.used) continue;
-        const pulse = 1 + Math.sin(state.time * 10) * 0.1;
+        const isSup = orb.kind === 'orb_super', isGrav = orb.kind === 'orb_gravity';
+        const oCol = isSup ? '#e879f9' : (isGrav ? '#22d3ee' : COLORS.goldBright);
+        const pulse = 1 + Math.sin(state.time * 12) * 0.11;
         ctx.save(); ctx.translate(orb.x, orb.y); ctx.scale(pulse, pulse);
-        ctx.fillStyle = _G.orbGlow; ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = COLORS.white; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, orb.r, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = COLORS.goldBright; ctx.beginPath(); ctx.arc(0, 0, orb.r * 0.65, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isSup ? 'rgba(232,121,249,0.28)' : (isGrav ? 'rgba(34,211,238,0.28)' : _G.orbGlow);
+        ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+        // Rotating GD segmented outer energy ring
+        ctx.strokeStyle = oCol; ctx.lineWidth = 2.6;
+        const rot = state.time * 4.5;
+        for (let s = 0; s < 3; s++) { const a = rot + (s * Math.PI * 2) / 3; ctx.beginPath(); ctx.arc(0, 0, orb.r + 4, a, a + 1.25); ctx.stroke(); }
+        ctx.strokeStyle = COLORS.white; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(0, 0, orb.r * 0.86, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = oCol; ctx.beginPath(); ctx.arc(0, 0, orb.r * 0.58, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = COLORS.white; ctx.beginPath(); ctx.arc(-4, -4, 4, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
       for (const obs of state.obstacles) {
         const { x, y, w, h, type } = obs;
+        const isCyber = obs.biome === 'geometry' || obs.biome === 'space';
         if (type === 'block') {
           const jx = (obs.fragile && obs.crumbling && !obs.falling) ? (Math.random() - 0.5) * 6 : 0;
           const bx = x + jx;
-          // 3D Realistic Metallic GT Industrial Container / Deck!
+          // 3D Realistic Metallic GT Industrial Container / Iconic GD Cyber-Neon Block!
           ctx.fillStyle = 'rgba(2, 6, 16, 0.45)'; roundRect(bx + 3, y - h + 4, w, h, 5); ctx.fill();
-          ctx.fillStyle = obs.fragile ? '#3b1806' : '#132a4a'; roundRect(bx, y - h, w, h, 5); ctx.fill();
-          // Top metallic highlight & underside bevel shadow
-          ctx.fillStyle = obs.fragile ? 'rgba(251, 191, 36, 0.16)' : 'rgba(148, 163, 184, 0.18)';
-          ctx.fillRect(bx + 3, y - h + 5, w - 6, Math.max(4, h * 0.32));
-          ctx.fillStyle = 'rgba(2, 8, 20, 0.42)';
-          ctx.fillRect(bx + 3, y - Math.max(8, h * 0.28), w - 6, Math.max(4, h * 0.22));
-          // Corrugated steel vertical container ribs
-          ctx.fillStyle = obs.fragile ? 'rgba(245, 158, 11, 0.14)' : 'rgba(255, 255, 255, 0.07)';
-          for (let rx = bx + 12; rx < bx + w - 10; rx += 14) ctx.fillRect(rx, y - h + 7, 4, h - 14);
-          // Metallic border + corner rivets
-          ctx.strokeStyle = obs.fragile ? '#f59e0b' : (obs.moveAmp ? '#38bdf8' : '#475569'); ctx.lineWidth = 1.8;
-          roundRect(bx, y - h, w, h, 5); ctx.stroke();
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillRect(bx + 4, y - h + 7, 3, 3); ctx.fillRect(bx + w - 7, y - h + 7, 3, 3);
-          ctx.fillRect(bx + 4, y - 10, 3, 3); ctx.fillRect(bx + w - 7, y - 10, 3, 3);
+          ctx.fillStyle = obs.fragile ? '#3b1806' : (isCyber ? '#090d26' : '#132a4a'); roundRect(bx, y - h, w, h, 5); ctx.fill();
+          if (isCyber && !obs.fragile) {
+            // Iconic Geometry Dash glowing cyber-grid inner matrix + corner energy brackets!
+            ctx.strokeStyle = `rgba(34, 211, 238, ${0.28 + sfx.beatPulse * 0.35})`; ctx.lineWidth = 1.2;
+            for (let rx = bx + 16; rx < bx + w - 8; rx += 16) { ctx.beginPath(); ctx.moveTo(rx, y - h + 5); ctx.lineTo(rx, y - 5); ctx.stroke(); }
+            ctx.strokeStyle = obs.moveAmp ? '#e879f9' : '#22d3ee'; ctx.lineWidth = 2.2;
+            roundRect(bx, y - h, w, h, 5); ctx.stroke();
+            ctx.fillStyle = '#e879f9'; ctx.fillRect(bx + 3, y - h + 3, 8, 3); ctx.fillRect(bx + w - 11, y - h + 3, 8, 3);
+          } else {
+            // Top metallic highlight & underside bevel shadow
+            ctx.fillStyle = obs.fragile ? 'rgba(251, 191, 36, 0.16)' : 'rgba(148, 163, 184, 0.18)';
+            ctx.fillRect(bx + 3, y - h + 5, w - 6, Math.max(4, h * 0.32));
+            ctx.fillStyle = 'rgba(2, 8, 20, 0.42)';
+            ctx.fillRect(bx + 3, y - Math.max(8, h * 0.28), w - 6, Math.max(4, h * 0.22));
+            ctx.fillStyle = obs.fragile ? 'rgba(245, 158, 11, 0.14)' : 'rgba(255, 255, 255, 0.07)';
+            for (let rx = bx + 12; rx < bx + w - 10; rx += 14) ctx.fillRect(rx, y - h + 7, 4, h - 14);
+            ctx.strokeStyle = obs.fragile ? '#f59e0b' : (obs.moveAmp ? '#38bdf8' : '#475569'); ctx.lineWidth = 1.8;
+            roundRect(bx, y - h, w, h, 5); ctx.stroke();
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(bx + 4, y - h + 7, 3, 3); ctx.fillRect(bx + w - 7, y - h + 7, 3, 3);
+            ctx.fillRect(bx + 4, y - 10, 3, 3); ctx.fillRect(bx + w - 7, y - 10, 3, 3);
+          }
           // Glowing safe top & bottom runway strips
-          ctx.fillStyle = obs.fragile ? '#f59e0b' : '#22c55e'; ctx.fillRect(bx + 2, y - h, w - 4, 4.5);
-          ctx.fillStyle = obs.fragile ? '#fbbf24' : '#38bdf8'; ctx.fillRect(bx + 2, y - 4.5, w - 4, 4.5);
+          ctx.fillStyle = obs.fragile ? '#f59e0b' : (isCyber ? '#22d3ee' : '#22c55e'); ctx.fillRect(bx + 2, y - h, w - 4, 4.5);
+          ctx.fillStyle = obs.fragile ? '#fbbf24' : (isCyber ? '#e879f9' : '#38bdf8'); ctx.fillRect(bx + 2, y - 4.5, w - 4, 4.5);
           if (obs.fragile) {
             ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
             ctx.beginPath();
@@ -3187,13 +3262,19 @@
             ctx.fillStyle = '#7dd3fc'; ctx.font = '900 10.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText('▲ LIFT ▼', bx + w * 0.5, y - h * 0.5);
           } else if (w >= 110 && h >= 42) {
-            ctx.fillStyle = 'rgba(226, 232, 240, 0.35)'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillStyle = isCyber ? 'rgba(34, 211, 238, 0.6)' : 'rgba(226, 232, 240, 0.35)';
+            ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText('GT-25', bx + w * 0.5, y - h * 0.5);
           }
         } else if (type === 'pad') {
+          // Iconic Geometry Dash Glowing Neon Jump Pad + Animated Rising Energy Chevrons!
+          ctx.fillStyle = 'rgba(245, 202, 76, 0.28)'; ctx.beginPath(); ctx.ellipse(x + w * 0.5, y - 6, w * 0.65, 14, 0, Math.PI, 0); ctx.fill();
           ctx.fillStyle = '#1e293b'; ctx.fillRect(x, y - 6, w, 6);
           ctx.fillStyle = COLORS.goldBright; roundRect(x + 3, y - h, w - 6, h - 5, 5); ctx.fill();
           ctx.strokeStyle = COLORS.white; ctx.lineWidth = 1.8; ctx.stroke();
+          const lift = (state.time * 28) % 16;
+          ctx.strokeStyle = `rgba(254, 240, 138, ${1 - lift / 16})`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x + w * 0.28, y - h - 3 - lift); ctx.lineTo(x + w * 0.5, y - h - 10 - lift); ctx.lineTo(x + w * 0.72, y - h - 3 - lift); ctx.stroke();
         } else if (type === 'saw') {
           // HD Metallic Spinning Industrial Sawblade with Specular Shine!
           const cx = x + w * 0.5, cy = y - h * 0.5, r = w * 0.46;
@@ -3270,11 +3351,11 @@
           const count = w > 55 ? 2 : 1, sw = w / count, isDown = type === 'spike_down';
           for (let i = 0; i < count; i++) {
             const sx = x + i * sw, baseY = isDown ? y - h : y, tipY = isDown ? y : y - h;
-            ctx.fillStyle = '#dc2626';
+            ctx.fillStyle = isCyber ? '#090d26' : '#dc2626';
             ctx.beginPath(); ctx.moveTo(sx + 3, baseY); ctx.lineTo(sx + sw * 0.5, tipY); ctx.lineTo(sx + sw * 0.5, baseY); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = '#7f1d1d';
+            ctx.fillStyle = isCyber ? '#1e1b4b' : '#7f1d1d';
             ctx.beginPath(); ctx.moveTo(sx + sw * 0.5, baseY); ctx.lineTo(sx + sw * 0.5, tipY); ctx.lineTo(sx + sw - 3, baseY); ctx.closePath(); ctx.fill();
-            ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1.5;
+            ctx.strokeStyle = isCyber ? '#22d3ee' : '#fca5a5'; ctx.lineWidth = isCyber ? 2.2 : 1.5;
             ctx.beginPath(); ctx.moveTo(sx + 3, baseY); ctx.lineTo(sx + sw * 0.5, tipY); ctx.lineTo(sx + sw - 3, baseY); ctx.stroke();
           }
         } else {
