@@ -4844,8 +4844,8 @@
       }
 
       if (state.mode === 'playing') {
-        // FEVER 25 ANS Gauge (top-right)
-        const fw = 172, fx = LOGICAL_W - fw - 16, fy = 10;
+        // FEVER 25 ANS Gauge + Style Rank Crest (top-left — ZERO overlap with top-right floating Mini-HUD!)
+        const fw = 172, fx = 16, fy = 10;
         const fActive = state.feverTimer > 0;
         const fPct = fActive ? Math.min(1, state.feverTimer / 8.0) : Math.min(1, state.fever / 100);
         ctx.save();
@@ -4859,9 +4859,9 @@
         ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; roundRect(fx + 9, fy + 20, fw - 18, 6, 3); ctx.fill();
         ctx.fillStyle = fActive ? COLORS.goldBright : (fPct > 0.7 ? '#e879f9' : COLORS.cyan);
         roundRect(fx + 9, fy + 20, (fw - 18) * fPct, 6, 3); ctx.fill();
-        // Arcade Style Rank Crest (C -> B -> A -> S -> SS 25 ANS!) left of Fever Gauge
+        // Arcade Style Rank Crest (C -> B -> A -> S -> SS 25 ANS!) right next to Fever Gauge
         if (state.stylePoints >= 15 || state.styleRank !== 'C') {
-          const sx = fx - 64, sy = fy;
+          const sx = fx + fw + 8, sy = fy;
           const rCol = state.styleRank === 'SS' ? COLORS.goldBright : (state.styleRank === 'S' ? '#e879f9' : (state.styleRank === 'A' ? COLORS.cyan : (state.styleRank === 'B' ? '#34d399' : '#94a3b8')));
           ctx.fillStyle = 'rgba(5, 13, 28, 0.9)'; roundRect(sx, sy, 56, 32, 9); ctx.fill();
           ctx.strokeStyle = rCol; ctx.lineWidth = state.styleRank === 'SS' ? 2.2 : 1.5; ctx.stroke();
@@ -4984,6 +4984,7 @@
     }
 
     function render() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#050d1c';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.save();
@@ -5006,10 +5007,10 @@
       drawPlayer();
       drawHUDAndOverlays();
       if (state.settings.showFps) {
-        ctx.fillStyle = 'rgba(5, 13, 28, 0.85)'; roundRect(12, 10, 68, 22, 6); ctx.fill();
+        ctx.fillStyle = 'rgba(5, 13, 28, 0.85)'; roundRect(12, LOGICAL_H - 32, 68, 22, 6); ctx.fill();
         ctx.strokeStyle = '#34d399'; ctx.lineWidth = 1.2; ctx.stroke();
         ctx.fillStyle = '#34d399'; ctx.font = '900 11px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(`${state.fps} FPS`, 46, 21);
+        ctx.fillText(`${state.fps} FPS`, 46, LOGICAL_H - 21);
       }
       ctx.restore();
     }
