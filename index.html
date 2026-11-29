@@ -3025,9 +3025,9 @@
       if (state.stylePoints > 0) { state.stylePoints = Math.max(0, state.stylePoints - dt * 4.2); updateStyleRank(); }
       if (player.coyoteTimer > 0) player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
       if (player.jumpBufferTimer > 0) player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - dt);
-      // Dynamic Arcade Camera: subtle wide view at high speed/aerial, smooth return to 1.0!
-      state.camZoomTarget = (pm === 'rocket' || pm === 'wave' || state.speedPortalMult > 1.1) ? 0.965 : 1.0;
-      state.camZoom += (state.camZoomTarget - state.camZoom) * Math.min(1, dt * 4.5);
+      // Dynamic Arcade Camera: punch-in on impacts/portals, smoothly returns to exact 1.0 (never shrinks < 1.0!)
+      state.camZoomTarget = 1.0;
+      state.camZoom += (state.camZoomTarget - state.camZoom) * Math.min(1, dt * 6.5);
       if (!state.demoMode && state.ghostRec.length < 1800) {
         state.ghostSampleAcc += dt;
         if (state.ghostSampleAcc >= 0.1) {
@@ -4976,9 +4976,11 @@
     }
 
     function render() {
+      ctx.fillStyle = '#050d1c';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.save();
       ctx.scale(canvas.width / LOGICAL_W, canvas.height / LOGICAL_H);
-      if (Math.abs(state.camZoom - 1) > 0.001) {
+      if (state.camZoom > 1.001) {
         ctx.translate(LOGICAL_W * 0.5, LOGICAL_H * 0.5);
         ctx.scale(state.camZoom, state.camZoom);
         ctx.translate(-LOGICAL_W * 0.5, -LOGICAL_H * 0.5);
