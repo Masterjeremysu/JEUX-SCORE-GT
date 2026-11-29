@@ -209,7 +209,17 @@
       display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
       background: rgba(5, 13, 28, 0.85); border: 1.5px solid rgba(245, 202, 76, 0.55);
       font-size: 11px; font-weight: 900; color: var(--gt-gold-bright);
+      cursor: pointer; transition: transform 0.12s ease, background 0.12s ease;
     }
+    .menu-vault-pill:hover { transform: translateY(-1px); background: rgba(245, 202, 76, 0.18); }
+    .profile-list { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0; max-height: 170px; overflow-y: auto; }
+    .profile-chip {
+      appearance: none; padding: 7px 12px; border-radius: 999px; cursor: pointer;
+      background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(255, 255, 255, 0.18);
+      color: var(--gt-white); font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .profile-chip.active { border-color: var(--gt-gold-bright); background: rgba(245, 202, 76, 0.22); color: var(--gt-gold-bright); }
+    .profile-chip:hover { border-color: var(--gt-cyan); }
 
     .menu-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: clamp(12px, 2vw, 22px) clamp(16px, 2.8vw, 34px); display: flex; justify-content: center; }
     .menu-pane { display: none; width: min(1140px, 100%); height: 100%; }
@@ -780,7 +790,7 @@
                 <button class="menu-tab-btn" type="button" data-tab="settings"><span>⚙ Options</span></button>
                 <button class="menu-tab-btn" type="button" data-tab="guide"><span>Aide</span></button>
               </nav>
-              <div class="menu-vault-pill" id="menuVaultPill">★ 0 Tickets</div>
+              <button class="menu-vault-pill" id="menuVaultPill" type="button" title="Changer de Pilote sur la TV">👤 Pilote GT • ★ 0</button>
             </div>
 
             <div class="menu-body">
@@ -916,6 +926,10 @@
                     <div class="setting-info"><div class="setting-title">Compteur FPS</div><div class="setting-desc">Affiche la fluidité en direct</div></div>
                     <button class="setting-toggle" id="optFps" type="button">OFF</button>
                   </div>
+                  <div class="setting-row">
+                    <div class="setting-info"><div class="setting-title">🏆 Mode Tournoi Équitable</div><div class="setting-desc">Neutralise les upgrades (100 % égalité TV)</div></div>
+                    <button class="setting-toggle" id="optTournament" type="button">OFF</button>
+                  </div>
                 </div>
               </section>
             </div>
@@ -950,6 +964,19 @@
               <span class="choice-grace-hint">✦ Touches 1, 2, 3 pour acheter • Reprise sécurisée +1,2s</span>
               <button class="merchant-continue-btn" id="btnMerchantContinue" type="button">▶ Reprendre la course (Espace)</button>
             </div>
+          </div>
+        </div>
+
+        <div class="name-modal" id="profileModal" role="dialog" aria-modal="true">
+          <div class="name-card" style="max-width:480px;">
+            <div class="name-badge">👥 PROFILS PILOTES • MODE TV LOCAL</div>
+            <p class="name-prompt" style="margin-top:6px;">Choisissez votre profil ou créez-en un nouveau (chacun garde ses Skins, Upgrades, XP &amp; Pièces Secrètes) :</p>
+            <div class="profile-list" id="profileList"></div>
+            <form class="name-form" id="profileForm" autocomplete="off">
+              <input class="name-input" id="profileInput" type="text" maxlength="14" placeholder="Nouveau prénom..." aria-label="Nouveau prénom pilote" />
+              <button class="name-submit" type="submit">Créer / Jouer</button>
+            </form>
+            <button class="choice-reroll-btn" id="btnCloseProfile" type="button" style="margin-top:10px;">Fermer</button>
           </div>
         </div>
 
@@ -1318,7 +1345,86 @@
     }
     function loadUpgrades() { try { const r = localStorage.getItem('gt_logistics_25ans_upgrades'); return r ? JSON.parse(r) : { magnet: 0, fever: 0, armor: 0, score: 0 }; } catch { return { magnet: 0, fever: 0, armor: 0, score: 0 }; } }
     function saveUpgrades(u) { try { localStorage.setItem('gt_logistics_25ans_upgrades', JSON.stringify(u)); } catch {} }
-    function getUpgLv(id) { return Math.min(3, Math.max(0, Number(state.upgrades?.[id]) || 0)); }
+    function getUpgLv(id) {
+      if (state?.settings?.tournament) return 0; // Fair Tournament Mode: 100% equal footing for all TV players!
+      return Math.min(3, Math.max(0, Number(state.upgrades?.[id]) || 0));
+    }
+
+    // 100% LOCAL MULTI-PLAYER PROFILES ENGINE (FOR 20+ COLLEAGUES ON ONE TV!)
+    const profileModal = document.getElementById('profileModal');
+    const profileList = document.getElementById('profileList');
+    const profileForm = document.getElementById('profileForm');
+    const profileInput = document.getElementById('profileInput');
+    const btnCloseProfile = document.getElementById('btnCloseProfile');
+    const PROFILES_KEY = 'gt_logistics_25ans_profiles_v1';
+    function loadProfilesStore() {
+      try { const r = localStorage.getItem(PROFILES_KEY); if (r) return JSON.parse(r); } catch {}
+      return { active: 'Pilote GT', map: {} };
+    }
+    function saveProfilesStore(store) { try { localStorage.setItem(PROFILES_KEY, JSON.stringify(store)); } catch {} }
+    function snapshotCurrentProfile() {
+      return {
+        bankedTickets: state.bankedTickets, pilotXp: state.pilotXp,
+        unlockedSkins: state.unlockedSkins, skinId: state.skinId,
+        upgrades: state.upgrades, unlockedBadges: state.unlockedBadges,
+        levelProgress: state.levelProgress
+      };
+    }
+    function persistActiveProfile() {
+      if (!state || !state.activeProfile) return;
+      const store = loadProfilesStore();
+      store.active = state.activeProfile;
+      store.map[state.activeProfile] = snapshotCurrentProfile();
+      saveProfilesStore(store);
+    }
+    function switchActiveProfile(rawName) {
+      const clean = (rawName || '').trim().replace(/\s+/g, ' ').slice(0, 14) || 'Pilote GT';
+      persistActiveProfile();
+      const store = loadProfilesStore();
+      store.active = clean;
+      const p = store.map[clean] || {
+        bankedTickets: 0, pilotXp: 0, unlockedSkins: { classic: true }, skinId: 'classic',
+        upgrades: { magnet: 0, fever: 0, armor: 0, score: 0 }, unlockedBadges: {}, levelProgress: {}
+      };
+      store.map[clean] = p;
+      saveProfilesStore(store);
+      state.activeProfile = clean;
+      state.bankedTickets = Number(p.bankedTickets) || 0;
+      state.pilotXp = Number(p.pilotXp) || 0;
+      state.unlockedSkins = { classic: true, ...(p.unlockedSkins || {}) };
+      state.skinId = p.skinId || 'classic';
+      state.upgrades = { magnet: 0, fever: 0, armor: 0, score: 0, ...(p.upgrades || {}) };
+      state.unlockedBadges = { ...(p.unlockedBadges || {}) };
+      state.levelProgress = { ...(p.levelProgress || {}) };
+      try { localStorage.setItem('gt_logistics_last_player', clean); } catch {}
+      renderMenuGarage(); renderMenuLevelsGrid(); renderMenuBadges(); updateHUD();
+    }
+    function renderProfileModal() {
+      if (!profileList) return;
+      const store = loadProfilesStore();
+      if (!store.map[state.activeProfile]) store.map[state.activeProfile] = snapshotCurrentProfile();
+      profileList.innerHTML = Object.entries(store.map).map(([name, data]) => {
+        const gr = getPilotGrade(Number(data.pilotXp) || 0);
+        const isAct = name === state.activeProfile;
+        return `<button class="profile-chip${isAct ? ' active' : ''}" type="button" data-prof="${name.replace(/"/g, '&quot;')}">
+          <span>${isAct ? '✓' : '👤'} ${name.replace(/</g, '&lt;')}</span>
+          <span style="font-size:10px;opacity:0.8;">Niv.${gr.lv} • ★${Number(data.bankedTickets) || 0}</span>
+        </button>`;
+      }).join('');
+      profileList.querySelectorAll('button[data-prof]').forEach((b) => {
+        b.addEventListener('click', (e) => { e.stopPropagation(); switchActiveProfile(b.dataset.prof); closeProfileModal(); sfx.playClick(); });
+      });
+    }
+    function openProfileModal() {
+      if (!profileModal) return;
+      persistActiveProfile(); renderProfileModal();
+      profileModal.classList.add('visible');
+      if (profileInput) { profileInput.value = ''; setTimeout(() => profileInput.focus(), 40); }
+    }
+    function closeProfileModal() { if (profileModal) profileModal.classList.remove('visible'); }
+    if (menuVaultPill) menuVaultPill.addEventListener('click', (e) => { e.stopPropagation(); openProfileModal(); sfx.playClick(); });
+    if (btnCloseProfile) btnCloseProfile.addEventListener('click', (e) => { e.stopPropagation(); closeProfileModal(); });
+    if (profileForm) profileForm.addEventListener('submit', (e) => { e.preventDefault(); if (profileInput && profileInput.value.trim()) { switchActiveProfile(profileInput.value); sfx.playNewRecord(); } closeProfileModal(); });
     const SKINS = [
       { id: 'classic', name: 'GT 25 Ans Officiel', cost: 0, desc: 'Livrée sport bleu marine & rouge GT, double bande racing & jantes alliage.', body1: '#0c1e3a', body2: '#e11d48', stripe: '#ffffff', text: '#f5ca4c', cage: '#0f172a', trail: '34,211,238', wave: '#22d3ee', swatch: 'linear-gradient(135deg,#0c1e3a 42%,#ffffff 46%,#e11d48 52%)' },
       { id: 'cyber', name: 'Cyber Néon Tron', cost: 5, desc: 'Carbone noir + circuit néon cyan/magenta animé & pneus lumineux.', body1: '#090d16', body2: '#1e1b4b', stripe: '#22d3ee', text: '#e879f9', cage: '#22d3ee', trail: '232,121,249', wave: '#e879f9', swatch: 'repeating-linear-gradient(45deg,#090d16 0 8px,#1e1b4b 8px 14px,#22d3ee 14px 16px)' },
@@ -1362,6 +1468,7 @@
           }
           state.skinId = sk.id;
           saveEquippedSkin(sk.id);
+          persistActiveProfile();
           renderMenuGarage();
         });
       });
@@ -1388,6 +1495,7 @@
             if (lv >= 3 || state.bankedTickets < u.costs[lv]) return;
             state.bankedTickets -= u.costs[lv]; saveBankedTickets(state.bankedTickets);
             state.upgrades[u.id] = lv + 1; saveUpgrades(state.upgrades);
+            persistActiveProfile();
             sfx.playNewRecord(); renderMenuGarage(); updateHUD();
           });
         });
@@ -1443,7 +1551,7 @@
     function loadBestBossRush() { try { return parseFloat(localStorage.getItem('gt_logistics_25ans_bossrush_best') || '0') || 0; } catch { return 0; } }
     function saveBestBossRush(sec) { try { localStorage.setItem('gt_logistics_25ans_bossrush_best', sec.toFixed(2)); } catch {} }
     function loadSettings() {
-      const def = { musicVol: 100, sfxVol: 100, deterministic: true, shake: true, weather: true, showFps: false };
+      const def = { musicVol: 100, sfxVol: 100, deterministic: true, shake: true, weather: true, showFps: false, tournament: false };
       try { const r = localStorage.getItem('gt_logistics_25ans_settings'); return r ? { ...def, ...JSON.parse(r) } : def; } catch { return def; }
     }
     function saveSettings(s) { try { localStorage.setItem('gt_logistics_25ans_settings', JSON.stringify(s)); } catch {} }
@@ -1462,6 +1570,7 @@
     const optShake = document.getElementById('optShake');
     const optWeather = document.getElementById('optWeather');
     const optFps = document.getElementById('optFps');
+    const optTournament = document.getElementById('optTournament');
     function syncSettingsUI() {
       const s = state.settings;
       if (optMusicVol) { optMusicVol.value = String(s.musicVol); lblMusicVol.textContent = `${s.musicVol} %`; }
@@ -1470,6 +1579,7 @@
       if (optShake) { optShake.classList.toggle('on', s.shake); optShake.textContent = s.shake ? 'ON' : 'OFF'; }
       if (optWeather) { optWeather.classList.toggle('on', s.weather); optWeather.textContent = s.weather ? 'ON' : 'OFF'; }
       if (optFps) { optFps.classList.toggle('on', s.showFps); optFps.textContent = s.showFps ? 'ON' : 'OFF'; }
+      if (optTournament) { optTournament.classList.toggle('on', Boolean(s.tournament)); optTournament.textContent = s.tournament ? 'ACTIF' : 'OFF'; }
     }
     if (optMusicVol) optMusicVol.addEventListener('input', () => { state.settings.musicVol = parseInt(optMusicVol.value, 10); saveSettings(state.settings); syncSettingsUI(); });
     if (optSfxVol) optSfxVol.addEventListener('input', () => { state.settings.sfxVol = parseInt(optSfxVol.value, 10); saveSettings(state.settings); syncSettingsUI(); sfx.playClick(); });
@@ -1477,6 +1587,7 @@
     if (optShake) optShake.addEventListener('click', (e) => { e.stopPropagation(); state.settings.shake = !state.settings.shake; saveSettings(state.settings); syncSettingsUI(); sfx.playClick(); });
     if (optWeather) optWeather.addEventListener('click', (e) => { e.stopPropagation(); state.settings.weather = !state.settings.weather; saveSettings(state.settings); syncSettingsUI(); sfx.playClick(); });
     if (optFps) optFps.addEventListener('click', (e) => { e.stopPropagation(); state.settings.showFps = !state.settings.showFps; saveSettings(state.settings); syncSettingsUI(); sfx.playClick(); });
+    if (optTournament) optTournament.addEventListener('click', (e) => { e.stopPropagation(); state.settings.tournament = !state.settings.tournament; saveSettings(state.settings); syncSettingsUI(); sfx.playClick(); updateHUD(); });
     function progressMission(id, delta = 1) {
       if (state.demoMode || state.isPractice) return;
       const def = MISSION_DEFS.find((m) => m.id === id);
@@ -1777,6 +1888,7 @@
       fever: 0, feverTimer: 0, bossSlowMoTimer: 0, nearMissCooldown: 0,
       bankedTickets: loadBankedTickets(), unlockedSkins: loadUnlockedSkins(), skinId: loadEquippedSkin(),
       pilotXp: loadPilotXP(), upgrades: loadUpgrades(),
+      activeProfile: loadProfilesStore().active || 'Pilote GT',
       ticketRainTimer: 0, ticketRainSpawnAcc: 0, ticketRainTriggered: false, dashTimer: 0,
       championGhost: loadDailyGhost(), ghostRec: [], ghostSampleAcc: 0,
       missions: loadDailyMissions(),
@@ -1881,7 +1993,8 @@
         renderWelcomePodium(); syncMenuPills();
         if (menuVaultPill) {
           const gr = getPilotGrade(state.pilotXp);
-          const vTxt = `🎖 Niv.${gr.lv} ${gr.title}  •  ★ ${state.bankedTickets} Tickets`;
+          const tTag = state.settings.tournament ? ' • 🏆 TOURNOI' : '';
+          const vTxt = `👤 ${state.activeProfile} (Niv.${gr.lv}) • ★ ${state.bankedTickets}${tTag} ▾`;
           if (menuVaultPill.textContent !== vTxt) menuVaultPill.textContent = vTxt;
         }
       }
@@ -1950,6 +2063,7 @@
         demoLabel.textContent = state.demoMode ? 'Stop Démo' : 'Démo Auto';
       }
     }
+    switchActiveProfile(state.activeProfile);
     renderMenuLevelsGrid();
     syncSettingsUI();
     updateHUD();
@@ -2623,7 +2737,7 @@
       const rank = getProjectedRank(state.score);
       nameRankBadge.textContent = rank === 1 ? '🏆 1RE PLACE DU JOUR !' : `★ ${rank}E PLACE • TOP 5 DU JOUR ★`;
       nameScoreDisplay.textContent = `${Math.floor(state.score).toLocaleString('fr-FR')} PTS`;
-      try { nameInput.value = localStorage.getItem('gt_logistics_last_player') || ''; } catch { nameInput.value = ''; }
+      try { nameInput.value = state.activeProfile || localStorage.getItem('gt_logistics_last_player') || ''; } catch { nameInput.value = ''; }
       nameModal.classList.add('visible'); updateHUD();
       setTimeout(() => { nameInput.focus(); nameInput.select(); }, 40);
     }
@@ -2836,6 +2950,7 @@
     function triggerActionRelease() { player.held = false; }
 
     window.addEventListener('keydown', (e) => {
+      if (profileModal && profileModal.classList.contains('visible')) { if (e.code === 'Escape') closeProfileModal(); return; }
       if (state.awaitingName) { if (e.code === 'Escape') { insertTop5Entry(nameInput.value, state.score); closeNameModal(); } return; }
       if (state.mode === 'shopping') {
         if (e.key === '1') buyMerchantItem(0);
@@ -3669,6 +3784,7 @@
       if (state.isPractice && state.checkpoint && respawnAtCheckpoint()) return true;
       state.mode = 'gameover'; state.hitStopTimer = 0.09; state.gameOverLockTimer = 0.28; state.shakeTimer = 0.34; state.shakeIntensity = 10;
       addPilotXP(Math.max(15, Math.round(state.score / 25)));
+      persistActiveProfile();
       sfx.playGameOver(); spawnBurst(player.x, player.y, 28, COLORS.red, COLORS.goldBright);
       if (state.demoMode) {
         state.demoRestartTimer = 1.35;
