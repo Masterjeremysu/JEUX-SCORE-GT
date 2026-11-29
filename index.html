@@ -140,6 +140,95 @@
       font-size: 10.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
     }
     .fh-btn:hover { background: rgba(245, 202, 76, 0.24); border-color: var(--gt-gold-bright); color: var(--gt-gold-bright); }
+
+    /* AAA Video Game Welcome & Controls Presentation Overlay */
+    .welcome-overlay {
+      position: absolute; inset: 0; z-index: 20; display: none;
+      align-items: center; justify-content: center; padding: clamp(10px, 1.8vw, 22px);
+      background: radial-gradient(circle at 35% 30%, rgba(15, 38, 76, 0.72) 0%, rgba(4, 10, 24, 0.88) 100%);
+      backdrop-filter: blur(5px);
+    }
+    .welcome-overlay.visible { display: flex; animation: modalFadeIn 0.25s ease-out; }
+    .welcome-shell {
+      width: min(1060px, 98%); max-height: 98%; overflow-y: auto;
+      display: grid; grid-template-columns: 1.38fr 0.92fr; gap: 14px; align-items: stretch;
+    }
+    .welcome-hero, .welcome-side {
+      background: linear-gradient(165deg, rgba(14, 34, 68, 0.96) 0%, rgba(6, 15, 33, 0.98) 100%);
+      border: 1.8px solid rgba(245, 202, 76, 0.55); border-radius: 18px;
+      padding: clamp(14px, 1.8vw, 22px); box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 11px;
+    }
+    .welcome-top { display: flex; align-items: center; gap: 13px; }
+    .welcome-logo {
+      width: clamp(54px, 5.5vw, 72px); height: clamp(54px, 5.5vw, 72px); border-radius: 50%;
+      background: #ffffff; border: 3px solid var(--gt-gold-bright); padding: 2px; flex-shrink: 0;
+      box-shadow: 0 0 26px rgba(245, 202, 76, 0.5); overflow: hidden;
+    }
+    .welcome-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; display: block; }
+    .welcome-kicker {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+      background: rgba(245, 202, 76, 0.16); border: 1px solid rgba(245, 202, 76, 0.5);
+      color: var(--gt-gold-bright); font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .welcome-title {
+      font-size: clamp(22px, 2.8vw, 34px); font-weight: 900; letter-spacing: 0.03em; line-height: 1.05;
+      margin-top: 4px; background: linear-gradient(180deg, #ffffff 20%, #fde68a 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .welcome-pitch { font-size: clamp(11.5px, 1vw, 13px); color: #cbd5e1; line-height: 1.45; }
+    .welcome-pitch strong { color: var(--gt-gold-bright); }
+    .welcome-features { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wf-chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #e2e8f0; font-size: 11px; font-weight: 700;
+    }
+    .wf-chip b { color: #38bdf8; }
+    .welcome-controls-box {
+      background: rgba(4, 11, 26, 0.72); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px;
+    }
+    .wc-row { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #cbd5e1; }
+    .wc-row strong { color: var(--gt-white); }
+    .welcome-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    @keyframes ctaPulse { 0%, 100% { box-shadow: 0 8px 26px rgba(227, 6, 19, 0.52); } 50% { box-shadow: 0 10px 36px rgba(245, 202, 76, 0.55); } }
+    .welcome-play-btn {
+      flex: 1 1 220px; appearance: none; border: 2px solid var(--gt-gold-bright); border-radius: 13px;
+      background: linear-gradient(135deg, var(--gt-red) 0%, #b91c1c 100%);
+      color: var(--gt-white); padding: 12px 20px; font-size: clamp(13.5px, 1.3vw, 16px); font-weight: 900;
+      letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
+      animation: ctaPulse 2.2s infinite; transition: transform 0.14s ease;
+    }
+    .welcome-play-btn:hover { transform: translateY(-2px) scale(1.015); }
+    .welcome-demo-btn {
+      appearance: none; border: 1.6px solid rgba(34, 211, 238, 0.65); border-radius: 13px;
+      background: rgba(34, 211, 238, 0.12); color: #67e8f9; padding: 12px 15px;
+      font-size: 12px; font-weight: 800; text-transform: uppercase; cursor: pointer;
+    }
+    .welcome-demo-btn:hover { background: rgba(34, 211, 238, 0.24); }
+
+    .podium-title {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 900; color: var(--gt-gold-bright); text-transform: uppercase; letter-spacing: 0.06em;
+      padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .podium-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .podium-row {
+      display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.5px; font-weight: 700;
+    }
+    .podium-row.rank-1 { background: linear-gradient(90deg, rgba(245, 202, 76, 0.22), rgba(245, 202, 76, 0.05)); border-color: rgba(245, 202, 76, 0.6); color: var(--gt-gold-bright); }
+    .podium-row.rank-2 { border-color: rgba(203, 213, 225, 0.45); color: #e2e8f0; }
+    .podium-row.rank-3 { border-color: rgba(251, 146, 60, 0.45); color: #fed7aa; }
+    .podium-empty { font-size: 12px; color: var(--gt-slate); text-align: center; padding: 20px 8px; }
+    .podium-tip { font-size: 10.5px; color: #94a3b8; text-align: center; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+
+    @media (max-width: 820px) {
+      .welcome-shell { grid-template-columns: 1fr; }
+      .welcome-controls-box { grid-template-columns: 1fr; }
+    }
     canvas#gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
 
     /* Modals — Pro Game Card UI */
@@ -411,6 +500,47 @@
           <span class="fh-best" id="fhBest">★ 00000</span>
           <span class="fh-sep"></span>
           <button class="fh-btn" id="btnExpandHud" type="button" title="Afficher le bandeau complet">▼ Menu</button>
+        </div>
+
+        <div class="welcome-overlay visible" id="welcomeOverlay" role="dialog" aria-label="Présentation JEUX SCORE GT">
+          <div class="welcome-shell">
+            <div class="welcome-hero">
+              <div class="welcome-top">
+                <div class="welcome-logo"><img id="welcomeLogoImg" alt="GT Logistics 25 Ans" /></div>
+                <div>
+                  <div class="welcome-kicker">★ ÉDITION SPÉCIALE 25 ANS • ARCADE GEOMETRY DASH ★</div>
+                  <h1 class="welcome-title">JEUX SCORE GT</h1>
+                </div>
+              </div>
+              <p class="welcome-pitch">
+                Prenez les commandes du <strong>Fenwick GT-25</strong> et traversez <strong>25 niveaux sans coupure</strong> à travers 8 univers (Entrepôt, TGV, CEA Wafer, Défense, Cyber-Néon…) jusqu’au <strong>GRAAL 25 ANS GT</strong> ! Esquivez les obstacles aléatoires, battez les <strong>3 Boss</strong>, ouvrez les Caisses Mystères et croisez le <strong>Marchand Logistique</strong>.
+              </p>
+              <div class="welcome-features">
+                <span class="wf-chip"><b>5 Modes</b> Fenwick • Fusée • Envers • Flip • Onde</span>
+                <span class="wf-chip"><b>Technique</b> Plateformes Fragiles • Orbes • Scies • Drones</span>
+                <span class="wf-chip"><b>Boutique</b> Tickets d’Or &amp; Boost Mythique 1×/jour</span>
+              </div>
+              <div class="welcome-controls-box">
+                <div class="wc-row"><span class="kbd">ESPACE</span> / <span class="kbd">↑</span> / <strong>Clic</strong> : Sauter / Piloter</div>
+                <div class="wc-row"><span class="kbd">→</span> / <span class="kbd">ENTRÉE</span> : Lancer Colis (Boss)</div>
+                <div class="wc-row"><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> + <span class="kbd">R</span> : Bonus &amp; Marchand</div>
+                <div class="wc-row"><span class="kbd">P</span> Pause • <span class="kbd">M</span> Son • <span class="kbd">F</span> Plein écran</div>
+              </div>
+              <div class="welcome-actions">
+                <button class="welcome-play-btn" id="btnWelcomePlay" type="button">▶ JOUER MAINTENANT (ESPACE)</button>
+                <button class="welcome-demo-btn" id="btnWelcomeDemo" type="button">▶ Démo TV Auto</button>
+              </div>
+            </div>
+
+            <div class="welcome-side">
+              <div class="podium-title">
+                <span>🏆 Podium Top 5 du Jour</span>
+                <span style="font-size:10px;color:#94a3b8;font-weight:700;">LOCAL</span>
+              </div>
+              <div class="podium-list" id="welcomePodiumList"></div>
+              <div class="podium-tip">Astuce : choisissez votre Niveau, Défi ou Mode libre dans le bandeau en haut !</div>
+            </div>
+          </div>
         </div>
 
         <div class="choice-modal" id="choiceModal" role="dialog" aria-modal="true">
@@ -732,6 +862,12 @@
     const merchantWallet = document.getElementById('merchantWallet');
     const merchantGrid = document.getElementById('merchantGrid');
     const btnMerchantContinue = document.getElementById('btnMerchantContinue');
+    const welcomeOverlay = document.getElementById('welcomeOverlay');
+    const welcomeLogoImg = document.getElementById('welcomeLogoImg');
+    const welcomePodiumList = document.getElementById('welcomePodiumList');
+    const btnWelcomePlay = document.getElementById('btnWelcomePlay');
+    const btnWelcomeDemo = document.getElementById('btnWelcomeDemo');
+    if (welcomeLogoImg && brandLogoImg) welcomeLogoImg.src = brandLogoImg.src;
     const nameModal = document.getElementById('nameModal');
     const nameRankBadge = document.getElementById('nameRankBadge');
     const nameScoreDisplay = document.getElementById('nameScoreDisplay');
@@ -1012,9 +1148,28 @@
     function formatScore(n) { return String(Math.floor(n)).padStart(5, '0'); }
 
     // Dirty-checked HUD cache: eliminates 60 FPS DOM thrashing!
-    const _hudCache = { score: '', best: '', tickets: '', zone: '', touchLabel: '', showBoss: null, superReady: null, showReset: null, isPaused: null, demo: null, collapsed: null };
+    const _hudCache = { score: '', best: '', tickets: '', zone: '', touchLabel: '', showBoss: null, superReady: null, showReset: null, isPaused: null, demo: null, collapsed: null, welcome: null, podiumKey: '' };
+    function renderWelcomePodium() {
+      const key = JSON.stringify(state.top5);
+      if (key === _hudCache.podiumKey) return;
+      _hudCache.podiumKey = key;
+      if (!state.top5.length) {
+        welcomePodiumList.innerHTML = '<div class="podium-empty">Aucun record aujourd’hui.<br>Soyez le #1 du podium GT Logistics 25 Ans !</div>';
+        return;
+      }
+      const medals = ['🥇', '🥈', '🥉', '#4', '#5'];
+      welcomePodiumList.innerHTML = state.top5.map((e, i) =>
+        `<div class="podium-row rank-${i + 1}"><span>${medals[i] || '#' + (i + 1)}&nbsp; ${e.name.replace(/</g, '&lt;')}</span><span>${e.score.toLocaleString('fr-FR')} pts</span></div>`
+      ).join('');
+    }
     function updateHUD() {
       const lv = getCurrentLevel(), bm = getCurrentBiome(), pm = getPlayMode(), mm = MODE_META[pm];
+      const showWelcome = state.mode === 'idle';
+      if (showWelcome !== _hudCache.welcome) {
+        _hudCache.welcome = showWelcome;
+        welcomeOverlay.classList.toggle('visible', showWelcome);
+      }
+      if (showWelcome) renderWelcomePodium();
       const scStr = state.demoMode ? 'DÉMO' : formatScore(state.score);
       if (scStr !== _hudCache.score) { _hudCache.score = scStr; hudScore.textContent = scStr; fhScore.textContent = scStr; }
       const bestStr = formatScore(state.bestScore);
@@ -1652,6 +1807,8 @@
         updateHUD();
       }
     }
+    btnWelcomePlay.addEventListener('click', (e) => { e.stopPropagation(); const v = levelSelect.value; startLevel(v === 'endless' ? 'endless' : parseInt(v, 10), false); });
+    btnWelcomeDemo.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = false; toggleDemoMode(); });
     btnDemo.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = false; toggleDemoMode(); btnDemo.blur(); });
     btnCollapseHud.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = false; document.body.classList.add('hud-collapsed'); _hudCache.collapsed = true; setTimeout(resizeCanvas, 260); btnCollapseHud.blur(); });
     btnExpandHud.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = true; document.body.classList.remove('hud-collapsed'); _hudCache.collapsed = false; setTimeout(resizeCanvas, 260); btnExpandHud.blur(); });
@@ -2865,23 +3022,7 @@
       }
 
       if (state.mode === 'idle') {
-        ctx.save(); ctx.fillStyle = 'rgba(5, 13, 28, 0.65)'; ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-        const hasTop5 = state.top5.length > 0, cw = 570, ch = 286, pw = 320, gap = 22;
-        const totalW = hasTop5 ? cw + gap + pw : cw, cx = (LOGICAL_W - totalW) * 0.5, cy = (LOGICAL_H - ch) * 0.5 + 8, centerX = cx + cw * 0.5;
-        ctx.fillStyle = 'rgba(12, 30, 58, 0.95)'; roundRect(cx, cy, cw, ch, 18); ctx.fill();
-        ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2; ctx.stroke();
-        drawCircularLogo(centerX, cy - 6, 44, COLORS.goldBright, 1);
-        ctx.textAlign = 'center'; ctx.fillStyle = COLORS.goldBright; ctx.font = '800 13px "Segoe UI", sans-serif';
-        ctx.fillText('GT LOGISTICS  •  GEOMETRY DASH 25 ANS', centerX, cy + 58);
-        ctx.fillStyle = COLORS.white; ctx.font = '900 30px "Segoe UI", sans-serif'; ctx.fillText('25 NIVEAUX • 5 MODES DE JEU', centerX, cy + 96);
-        ctx.fillStyle = '#cbd5e1'; ctx.font = '500 13px "Segoe UI", sans-serif';
-        ctx.fillText('🚜 Fenwick • 🚀 Fusée • 🔄 Monde à l’Envers • ⚡ Flip-Gravité • 🌊 Onde Laser', centerX, cy + 132);
-        ctx.fillStyle = COLORS.goldBright; ctx.font = '700 13px "Segoe UI", sans-serif';
-        ctx.fillText('Enchaînez les 25 Niveaux sans coupure jusqu’au ★ GRAAL 25 ANS GT ★', centerX, cy + 160);
-        ctx.fillStyle = COLORS.red; roundRect(centerX - 165, cy + 194, 330, 48, 12); ctx.fill();
-        ctx.fillStyle = COLORS.white; ctx.font = '800 15px "Segoe UI", sans-serif'; ctx.fillText('ESPACE / CLIC / TAP POUR JOUER', centerX, cy + 223);
-        if (hasTop5) drawTop5Panel(cx + cw + gap, cy, pw, ch);
-        ctx.restore();
+        // Rendered via AAA HTML/CSS #welcomeOverlay over the live animated parallax canvas!
       } else if (state.mode === 'grail' && !state.awaitingName) {
         ctx.save(); ctx.fillStyle = 'rgba(5, 13, 28, 0.85)'; ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
         const cw = 620, ch = 340, cx = (LOGICAL_W - cw) * 0.5, cy = (LOGICAL_H - ch) * 0.5 + 10;
