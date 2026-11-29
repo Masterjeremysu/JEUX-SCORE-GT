@@ -223,6 +223,32 @@
     .choice-reroll-btn:hover:not(:disabled) { background: rgba(245, 202, 76, 0.28); transform: scale(1.03); }
     .choice-reroll-btn:disabled { opacity: 0.42; cursor: not-allowed; border-color: rgba(255, 255, 255, 0.18); color: #94a3b8; }
 
+    /* Logistics Merchant Shop Modal */
+    .merchant-wallet {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px;
+      background: linear-gradient(135deg, rgba(212, 160, 23, 0.26), rgba(245, 202, 76, 0.14));
+      border: 1.5px solid var(--gt-gold-bright); color: var(--gt-gold-bright);
+      font-size: 13px; font-weight: 900; margin-bottom: 11px;
+    }
+    .merchant-price {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px; border-radius: 999px;
+      background: linear-gradient(135deg, #d4a017, #f5ca4c); color: #050d1c;
+      font-size: 11.5px; font-weight: 900;
+    }
+    .choice-card.unaffordable { opacity: 0.48; cursor: not-allowed; filter: grayscale(0.45); }
+    .choice-card.unaffordable:hover { transform: none; box-shadow: none; }
+    .choice-card.unaffordable .merchant-price { background: rgba(148, 163, 184, 0.22); color: #94a3b8; }
+    .choice-card.bought { opacity: 0.65; cursor: default; border-color: #22c55e !important; }
+    .choice-card.bought .merchant-price { background: #22c55e; color: #050d1c; }
+    .merchant-continue-btn {
+      appearance: none; padding: 8px 18px; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, var(--gt-red) 0%, #b91c1c 100%);
+      color: var(--gt-white); font-size: 12px; font-weight: 900; text-transform: uppercase;
+      letter-spacing: 0.04em; cursor: pointer; box-shadow: 0 6px 18px rgba(227, 6, 19, 0.42);
+    }
+    .merchant-continue-btn:hover { transform: scale(1.03); }
+    .fh-tickets { font-size: 12px; font-weight: 900; color: #fde047; }
+
     .name-card { width: min(490px, 94%); background: rgba(12, 30, 58, 0.98); border: 2px solid var(--gt-gold-bright); border-radius: 18px; padding: 22px 24px; text-align: center; }
     .name-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(212, 160, 23, 0.2); border: 1px solid rgba(245, 202, 76, 0.6); color: var(--gt-gold-bright); font-size: 12px; font-weight: 800; margin-bottom: 10px; }
     .name-score { font-size: clamp(26px, 4vw, 36px); font-weight: 900; margin-bottom: 6px; }
@@ -334,6 +360,8 @@
 
       <div class="hud-right">
         <div class="score-panel">
+          <div class="score-box"><span class="score-label">Tickets</span><span class="score-value" id="hudTickets" style="color:#fde047">🎟 0</span></div>
+          <div class="hud-divider"></div>
           <div class="score-box"><span class="score-label">Score</span><span class="score-value" id="hudScore">00000</span></div>
           <div class="hud-divider"></div>
           <div class="score-box best"><span class="score-label">Record du jour</span><span class="score-value" id="hudBest">00000</span></div>
@@ -372,6 +400,8 @@
         <canvas id="gameCanvas" aria-label="GT Logistics 25 Ans — Geometry Dash"></canvas>
 
         <div class="floating-hud" id="floatingHud">
+          <span class="fh-tickets" id="fhTickets">🎟 0</span>
+          <span class="fh-sep"></span>
           <span class="fh-score" id="fhScore">00000</span>
           <span class="fh-sep"></span>
           <span class="fh-best" id="fhBest">★ 00000</span>
@@ -390,6 +420,22 @@
             <div class="choice-footer">
               <span class="choice-grace-hint">✦ Reprise sécurisée : +1,2s d'invincibilité offerte après votre choix</span>
               <button class="choice-reroll-btn" id="btnRerollChoices" type="button">↻ Relancer le tirage (R)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="choice-modal" id="merchantModal" role="dialog" aria-modal="true">
+          <div class="choice-panel">
+            <div class="choice-header">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="1" y="3" width="15" height="13" rx="2"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+              <span>MARCHAND LOGISTIQUE GT • FOURGON BOUTIQUE</span>
+            </div>
+            <div class="choice-sub">Dépensez vos Tickets d'Or gagnés sur la piste pour des équipements exclusifs !</div>
+            <div class="merchant-wallet" id="merchantWallet">🎟 0 Tickets d'Or disponibles</div>
+            <div class="choice-grid" id="merchantGrid"></div>
+            <div class="choice-footer">
+              <span class="choice-grace-hint">✦ Touches 1, 2, 3 pour acheter • Reprise sécurisée +1,2s</span>
+              <button class="merchant-continue-btn" id="btnMerchantContinue" type="button">▶ Reprendre la course (Espace)</button>
             </div>
           </div>
         </div>
@@ -586,6 +632,49 @@
       }
     ];
 
+    const MERCHANT_ITEMS = [
+      {
+        id: 'double_shield', cost: 2, rarity: 'epic', rarityLabel: 'EXCLUSIF MARCHAND', color: '#38bdf8',
+        title: 'Double Bouclier EPI', desc: 'Active un Bouclier EPI + 1 bouclier de réserve automatique en cas de choc !',
+        svg: '<svg viewBox="0 0 24 24" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="2.1"><path d="M12 2l8 4v6c0 5.2-3.4 9.7-8 11-4.6-1.3-8-5.8-8-11V6l8-4z"></path><path d="M12 6l4 2v3c0 2.6-1.7 4.8-4 5.5-2.3-.7-4-2.9-4-5.5V8l4-2z"></path></svg>'
+      },
+      {
+        id: 'perm_mult', cost: 3, rarity: 'legendary', rarityLabel: '★ PERMANENT', color: '#f5ca4c',
+        title: 'Turbo Score +25 %', desc: 'Augmente définitivement votre multiplicateur de points (+25 %) pour toute la partie !',
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#f5ca4c" stroke-width="2.2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>'
+      },
+      {
+        id: 'bulldozer_pro', cost: 2, rarity: 'epic', rarityLabel: 'VERSION PRO', color: '#e879f9',
+        title: 'Bulldozer Pro (9s)', desc: 'Éclate tous les obstacles pendant 9 secondes (+25 pts par obstacle détruit) !',
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#e879f9" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>'
+      },
+      {
+        id: 'drone_pro', cost: 2, rarity: 'epic', rarityLabel: 'VERSION PRO', color: '#c084fc',
+        title: 'Drone Escorte Pro (18s)', desc: 'Aspire les Tickets d’Or et mitraille les Boss pendant 18 secondes !',
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.1"><rect x="8" y="9" width="8" height="6" rx="2"></rect><path d="M3 7h5M16 7h5M5.5 7v2M18.5 7v2M9 15l-2 4M15 15l2 4"></path></svg>'
+      },
+      {
+        id: 'warp_mega', cost: 3, rarity: 'rare', rarityLabel: 'EXPRESS', color: '#60a5fa',
+        title: 'Saut de Niveau (+50 %)', desc: 'Propulse immédiatement +50 % de la jauge du niveau (ou -3 PV au Boss) !',
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2"><polygon points="5 4 15 12 5 20 5 4"></polygon><polygon points="13 4 22 12 13 20 13 4"></polygon></svg>'
+      },
+      {
+        id: 'magnet_express', cost: 1, rarity: 'standard', rarityLabel: 'ABORDABLE', color: '#22d3ee',
+        title: 'Aimant Or (15s)', desc: 'Attire automatiquement tous les Tickets d’Or de la piste pendant 15s !',
+        svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2"><path d="M6 15v-5a6 6 0 1 1 12 0v5"></path><path d="M6 15h3v4H6zM15 15h3v4h-3z"></path></svg>'
+      },
+      {
+        id: 'super_parcel_4', cost: 1, rarity: 'standard', rarityLabel: 'ABORDABLE', color: '#f87171',
+        title: 'Super-Colis ×4', desc: 'Charge 4 Super-Colis Dorés ×2 dégâts (+200 pts bonus hors Boss) !',
+        svg: '<svg viewBox="0 0 24 24" fill="rgba(248,113,113,0.2)" stroke="#f87171" stroke-width="2.1"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>'
+      },
+      {
+        id: 'pack_prestige', cost: 4, rarity: 'legendary', rarityLabel: '★ LÉGENDAIRE 25 ANS', color: '#f5ca4c',
+        title: 'PACK PRESTIGE 25 ANS', desc: '+800 PTS + Double Bouclier EPI + Overdrive ×3 (12s) + confettis !',
+        svg: '<svg viewBox="0 0 24 24" fill="rgba(245,202,76,0.25)" stroke="#f5ca4c" stroke-width="2.1"><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"></path><path d="M4 22h16M10 15v7M14 15v7"></path></svg>'
+      }
+    ];
+
     const BADGE_DEFS = {
       iso4:     { icon: '🧪', title: 'Accès ISO 4',     desc: 'Atteindre CEA Grenoble • Wafer' },
       rocket:   { icon: '🚀', title: 'Pilote Fusée',    desc: 'Piloter la Fusée en mode Gravité' },
@@ -608,8 +697,10 @@
     const levelSelect = document.getElementById('levelSelect');
     const diffSelect = document.getElementById('diffSelect');
     const modeSelect = document.getElementById('modeSelect');
+    const hudTickets = document.getElementById('hudTickets');
     const hudScore = document.getElementById('hudScore');
     const hudBest = document.getElementById('hudBest');
+    const fhTickets = document.getElementById('fhTickets');
 
     const btnDemo = document.getElementById('btnDemo');
     const demoLabel = document.getElementById('demoLabel');
@@ -633,6 +724,10 @@
     const choiceModal = document.getElementById('choiceModal');
     const choiceGrid = document.getElementById('choiceGrid');
     const btnRerollChoices = document.getElementById('btnRerollChoices');
+    const merchantModal = document.getElementById('merchantModal');
+    const merchantWallet = document.getElementById('merchantWallet');
+    const merchantGrid = document.getElementById('merchantGrid');
+    const btnMerchantContinue = document.getElementById('btnMerchantContinue');
     const nameModal = document.getElementById('nameModal');
     const nameRankBadge = document.getElementById('nameRankBadge');
     const nameScoreDisplay = document.getElementById('nameScoreDisplay');
@@ -852,6 +947,7 @@
       rocketBoostTimer: 0, jetpackTimer: 0, superParcelCharges: 0, rerollUsed: false,
       startGraceInput: 0, skipNextDt: false,
       demoMode: false, demoChooseTimer: 0, idleAttractTimer: 0, hudPinnedOpen: false,
+      tickets: 0, merchantTimer: 18, merchantOffers: [], extraShields: 0, permScoreMult: 1.0, demoShopTimer: 0,
       bgOffset: 0, midOffset: 0, fgOffset: 0,
       craneX: 280, craneDir: 1, ohtOffset: 0, cloudOffset: 0, tgvX: -400,
       chunkCooldown: 0.7, bonusTimer: 3.4, lastChunkId: -1,
@@ -909,13 +1005,15 @@
     function formatScore(n) { return String(Math.floor(n)).padStart(5, '0'); }
 
     // Dirty-checked HUD cache: eliminates 60 FPS DOM thrashing!
-    const _hudCache = { score: '', best: '', zone: '', touchLabel: '', showBoss: null, superReady: null, showReset: null, isPaused: null, demo: null, collapsed: null };
+    const _hudCache = { score: '', best: '', tickets: '', zone: '', touchLabel: '', showBoss: null, superReady: null, showReset: null, isPaused: null, demo: null, collapsed: null };
     function updateHUD() {
       const lv = getCurrentLevel(), bm = getCurrentBiome(), pm = getPlayMode(), mm = MODE_META[pm];
       const scStr = formatScore(state.score);
       if (scStr !== _hudCache.score) { _hudCache.score = scStr; hudScore.textContent = scStr; fhScore.textContent = scStr; }
       const bestStr = formatScore(state.bestScore);
       if (bestStr !== _hudCache.best) { _hudCache.best = bestStr; hudBest.textContent = bestStr; fhBest.textContent = `★ ${bestStr}`; }
+      const tkStr = `🎟 ${state.tickets}`;
+      if (tkStr !== _hudCache.tickets) { _hudCache.tickets = tkStr; hudTickets.textContent = tkStr; fhTickets.textContent = tkStr; }
 
       // Auto-fold top HUD bar during active gameplay for a bigger, cleaner game stage!
       const shouldCollapse = (state.mode === 'playing') && !state.hudPinnedOpen;
@@ -994,11 +1092,12 @@
       state.chunkCooldown = 0.75; state.bonusTimer = 3.5;
       state.obstacles.length = 0; state.orbs.length = 0; state.bonuses.length = 0; state.projectiles.length = 0; state.trail.length = 0;
       state.superCharge = 0;
-      choiceModal.classList.remove('visible'); closeNameModal();
+      choiceModal.classList.remove('visible'); merchantModal.classList.remove('visible'); closeNameModal();
 
       if (!keepScore) {
         state.distance = 0; state.bonusPoints = 0; state.score = 0; state.bestBeatenThisRun = false;
-        state.ticketCombo = 0; state.magnetTimer = 0; state.doubleParcelTimer = 0; state.slowMoTimer = 0;
+        state.ticketCombo = 0; state.tickets = 0; state.merchantTimer = 18; state.extraShields = 0; state.permScoreMult = 1.0;
+        state.magnetTimer = 0; state.doubleParcelTimer = 0; state.slowMoTimer = 0;
         state.bulldozerTimer = 0; state.overdriveTimer = 0; state.droneTimer = 0; state.droneFireCooldown = 0;
         state.rocketBoostTimer = 0; state.jetpackTimer = 0; state.superParcelCharges = 0; state.shockwaves.length = 0;
         player.hasShield = false;
@@ -1414,6 +1513,103 @@
       updateHUD();
     }
 
+    // =========================================================================
+    // MARCHAND LOGISTIQUE GT • FOURGON BOUTIQUE (DÉPENSE DE TICKETS D'OR!)
+    // =========================================================================
+    function openMerchantShop() {
+      state.mode = 'shopping';
+      state.demoShopTimer = 0;
+      player.held = false;
+      sfx.playMystery();
+      // Pick 3 distinct offers: always include at least 1 affordable (cost <= 2) + 2 varied items!
+      const affordable = MERCHANT_ITEMS.filter((it) => it.cost <= 2 && !(it.id === 'warp_mega' && state.isEndless));
+      const others = MERCHANT_ITEMS.filter((it) => !(it.id === 'warp_mega' && state.isEndless));
+      const picked = [];
+      if (affordable.length > 0) picked.push({ ...affordable[Math.floor(Math.random() * affordable.length)], bought: false });
+      const rest = others.filter((o) => !picked.some((p) => p.id === o.id)).sort(() => Math.random() - 0.5);
+      while (picked.length < 3 && rest.length > 0) picked.push({ ...rest.shift(), bought: false });
+      state.merchantOffers = picked;
+      renderMerchantShop();
+      merchantModal.classList.add('visible');
+    }
+
+    function renderMerchantShop() {
+      merchantWallet.textContent = `🎟 ${state.tickets} Ticket${state.tickets > 1 ? 's' : ''} d'Or disponible${state.tickets > 1 ? 's' : ''}`;
+      merchantGrid.innerHTML = '';
+      state.merchantOffers.forEach((opt, idx) => {
+        const canAfford = !opt.bought && state.tickets >= opt.cost;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `choice-card rarity-${opt.rarity}${opt.bought ? ' bought' : (!canAfford ? ' unaffordable' : '')}`;
+        btn.disabled = opt.bought || !canAfford;
+        const priceLabel = opt.bought ? '✓ ACHETÉ' : `🎟 ${opt.cost} Ticket${opt.cost > 1 ? 's' : ''} • Touche ${idx + 1}`;
+        btn.innerHTML = `
+          <div class="choice-rarity">${opt.rarityLabel}</div>
+          <div class="choice-icon-wrap" style="color:${opt.color};border-color:${opt.color}55">${opt.svg}</div>
+          <div>
+            <div class="choice-title">${opt.title}</div>
+            <div class="choice-desc">${opt.desc}</div>
+          </div>
+          <div class="merchant-price">${priceLabel}</div>
+        `;
+        btn.addEventListener('click', (e) => { e.stopPropagation(); buyMerchantItem(idx); });
+        merchantGrid.appendChild(btn);
+      });
+    }
+
+    function buyMerchantItem(idx) {
+      if (state.mode !== 'shopping') return;
+      const opt = state.merchantOffers[idx];
+      if (!opt || opt.bought || state.tickets < opt.cost) return;
+      state.tickets -= opt.cost;
+      opt.bought = true;
+      const sm = getDiff().scoreMult * state.permScoreMult * (state.overdriveTimer > 0 ? 3 : 1);
+      if (opt.id === 'double_shield') {
+        player.hasShield = true; state.extraShields += 1; state.shieldFlash = 0.6; sfx.playShieldPickup();
+        addPopup(player.x + 65, player.y - 54, '🛡 DOUBLE BOUCLIER EPI !', COLORS.cyan);
+      } else if (opt.id === 'perm_mult') {
+        state.permScoreMult = Math.round((state.permScoreMult + 0.25) * 100) / 100; state.goldFlash = 0.6; sfx.playNewRecord();
+        addPopup(player.x + 65, player.y - 54, `📈 SCORE PERMANENT ×${state.permScoreMult.toFixed(2)} !`, COLORS.goldBright);
+      } else if (opt.id === 'bulldozer_pro') {
+        state.bulldozerTimer = Math.max(state.bulldozerTimer, 9); sfx.playBonus(3);
+        addPopup(player.x + 65, player.y - 54, '⚡ BULLDOZER PRO (9s) !', '#e879f9');
+      } else if (opt.id === 'drone_pro') {
+        state.droneTimer = Math.max(state.droneTimer, 18); state.droneFireCooldown = 0.4; sfx.playBonus(2);
+        addPopup(player.x + 65, player.y - 54, '🛸 DRONE ESCORTE PRO (18s) !', '#c084fc');
+      } else if (opt.id === 'warp_mega') {
+        if (boss.active) { boss.hp = Math.max(1, boss.hp - 3); boss.hitFlash = 1.0; sfx.playBossHit(true); addPopup(boss.x, boss.y - 56, '⏩ WARP -3 PV BOSS !', '#60a5fa'); }
+        else { const lv = getCurrentLevel(); state.levelTimer = Math.min(lv.dur - 0.35, state.levelTimer + lv.dur * 0.5); sfx.playBonus(3); addPopup(player.x + 65, player.y - 54, '⏩ SAUT DE NIVEAU +50% !', '#60a5fa'); }
+      } else if (opt.id === 'magnet_express') {
+        state.magnetTimer = Math.max(state.magnetTimer, 15); sfx.playBonus(2);
+        addPopup(player.x + 65, player.y - 54, '🧲 AIMANT OR (15s) !', COLORS.cyan);
+      } else if (opt.id === 'super_parcel_4') {
+        state.superParcelCharges += 4;
+        if (!boss.active) { const pts = Math.round(200 * sm); state.bonusPoints += pts; addPopup(player.x + 65, player.y - 54, `📦 4 SUPER-COLIS + ${pts} PTS !`, '#f87171'); }
+        else addPopup(player.x + 65, player.y - 54, '📦 4 SUPER-COLIS ×2 PRÊTS !', '#f87171');
+        sfx.playBonus(2);
+      } else if (opt.id === 'pack_prestige') {
+        const pts = Math.round(800 * sm); state.bonusPoints += pts; player.hasShield = true; state.extraShields += 1;
+        state.overdriveTimer = Math.max(state.overdriveTimer, 12); state.goldFlash = 0.85;
+        spawnRecordConfetti(55); sfx.playNewRecord();
+        addPopup(player.x + 70, player.y - 58, `🏆 PACK PRESTIGE ! +${pts} PTS !`, COLORS.goldBright);
+      }
+      renderMerchantShop();
+      updateHUD();
+    }
+
+    function closeMerchantShop() {
+      if (state.mode !== 'shopping') return;
+      merchantModal.classList.remove('visible');
+      state.mode = 'playing';
+      state.skipNextDt = true;
+      player.held = false;
+      player.invulnTimer = Math.max(player.invulnTimer, 1.25);
+      state.shockwaves.push({ x: player.x, y: player.y, r: 22, maxR: 150, life: 0.45, maxLife: 0.45, color: COLORS.goldBright });
+      sfx.playClick();
+      updateHUD();
+    }
+    btnMerchantContinue.addEventListener('click', (e) => { e.stopPropagation(); closeMerchantShop(); });
+
     function openNameModal() {
       state.awaitingName = true;
       const rank = getProjectedRank(state.score);
@@ -1486,7 +1682,7 @@
         sfx.playClick();
         return;
       }
-      if (state.awaitingName || state.mode === 'choosing') return;
+      if (state.awaitingName || state.mode === 'choosing' || state.mode === 'shopping') return;
       if (state.mode === 'paused') { togglePause(); return; }
       if (state.mode === 'grail') { startLevel(0, false); return; }
       if (state.mode === 'idle') { const v = levelSelect.value; startLevel(v === 'endless' ? 'endless' : parseInt(v, 10), false); return; }
@@ -1549,6 +1745,13 @@
 
     window.addEventListener('keydown', (e) => {
       if (state.awaitingName) { if (e.code === 'Escape') { insertTop5Entry(nameInput.value, state.score); closeNameModal(); } return; }
+      if (state.mode === 'shopping') {
+        if (e.key === '1') buyMerchantItem(0);
+        else if (e.key === '2') buyMerchantItem(1);
+        else if (e.key === '3') buyMerchantItem(2);
+        else if (e.code === 'Space' || e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); closeMerchantShop(); }
+        return;
+      }
       if (state.mode === 'choosing') {
         if (e.key === '1') applyMysteryChoice(0);
         else if (e.key === '2') applyMysteryChoice(1);
@@ -1603,6 +1806,18 @@
       const lv = getCurrentLevel(), pm = getPlayMode(), bm = getCurrentBiome();
       sfx.tickMusic(dt, state.mode === 'playing', lv.biome, boss.active, Boolean(lv.isGrail));
 
+      if (state.mode === 'shopping') {
+        if (state.demoMode) {
+          state.demoShopTimer += dt;
+          if (state.demoShopTimer >= 1.6) {
+            state.demoShopTimer = 0;
+            const idx = state.merchantOffers.findIndex((o) => !o.bought && state.tickets >= o.cost);
+            if (idx >= 0) buyMerchantItem(idx);
+            closeMerchantShop();
+          }
+        }
+        return;
+      }
       if (state.mode === 'choosing') {
         if (state.demoMode) {
           state.demoChooseTimer += dt;
@@ -1675,7 +1890,7 @@
       state.runTime += dt; state.levelTimer += dt;
       let spd = lv.speed * d.speedMult; if (state.slowMoTimer > 0) spd *= 0.65;
       state.speed = spd; const dx = state.speed * dt;
-      const overdriveMult = state.overdriveTimer > 0 ? 3 : 1;
+      const overdriveMult = (state.overdriveTimer > 0 ? 3 : 1) * state.permScoreMult;
       state.distance += dx * overdriveMult;
       state.score = Math.floor(state.distance * 0.042 * d.scoreMult) + state.bonusPoints;
 
@@ -1796,6 +2011,15 @@
       }
 
       state.bonusTimer -= dt; if (state.bonusTimer <= 0) { spawnRandomBonus(); state.bonusTimer = 4.5 + Math.random() * 4.5; }
+      if (!boss.active) {
+        state.merchantTimer -= dt;
+        if (state.merchantTimer <= 0) {
+          state.merchantTimer = 22 + Math.random() * 10;
+          const my = GROUND_Y - 76;
+          state.bonuses.push({ kind: 'merchant', x: LOGICAL_W + 110, y: my, baseY: my, w: 82, h: 52, phase: 0, collected: false });
+          addPopup(LOGICAL_W - 220, 118, '🚚 MARCHAND LOGISTIQUE EN APPROCHE !', COLORS.goldBright);
+        }
+      }
 
       // Obstacles & Orbs update & collision
       const pBox = { x: player.x - player.halfW + 8, y: player.y - player.halfH + 8, w: player.halfW * 2 - 16, h: player.halfH * 2 - 16 };
@@ -1850,10 +2074,11 @@
         }
         if (!b.collected && rectsOverlap(pBox, { x: b.x - 6, y: b.y - 6, w: b.w + 12, h: b.h + 12 })) {
           b.collected = true; state.bonuses.splice(i, 1);
+          if (b.kind === 'merchant') { spawnBurst(b.x + 40, b.y + 26, 26, COLORS.goldBright, COLORS.white); openMerchantShop(); return; }
           if (b.kind === 'mystery') { spawnBurst(b.x + 23, b.y + 23, 22, COLORS.goldBright, COLORS.cyan); openMysteryChoices(); return; }
           if (b.kind === 'ticket') {
-            state.ticketCombo = Math.min(3, state.ticketCombo + 1); if (boss.active) state.superCharge = 3;
-            const pts = Math.round(state.ticketCombo * 100 * d.scoreMult * (state.overdriveTimer > 0 ? 3 : 1));
+            state.ticketCombo = Math.min(3, state.ticketCombo + 1); state.tickets += 1; if (boss.active) state.superCharge = 3;
+            const pts = Math.round(state.ticketCombo * 100 * d.scoreMult * state.permScoreMult * (state.overdriveTimer > 0 ? 3 : 1));
             state.bonusPoints += pts; state.goldFlash = 0.4; sfx.playBonus(state.ticketCombo);
             spawnBurst(b.x + 25, b.y + 15, 16, COLORS.goldBright, COLORS.white);
             addPopup(b.x + 15, b.y - 8, state.overdriveTimer > 0 ? `+${pts} ★ ×3 OVERDRIVE` : `+${pts} ★ TICKET D'OR`, COLORS.goldBright);
@@ -1931,7 +2156,9 @@
         return true;
       }
       if (player.hasShield) {
-        player.hasShield = false; player.invulnTimer = 1.3; state.hitStopTimer = 0.08; state.shakeTimer = 0.26; state.shakeIntensity = 8; state.shieldFlash = 0.75;
+        if (state.extraShields > 0) { state.extraShields--; player.hasShield = true; }
+        else player.hasShield = false;
+        player.invulnTimer = 1.3; state.hitStopTimer = 0.08; state.shakeTimer = 0.26; state.shakeIntensity = 8; state.shieldFlash = 0.75;
         sfx.playShieldBreak(); spawnBurst(obs.x + obs.w * 0.5, obs.y - obs.h * 0.5, 24, COLORS.cyan, COLORS.white);
         state.shockwaves.push({ x: player.x, y: player.y, r: 24, maxR: 420, life: 0.52, maxLife: 0.52, color: COLORS.cyan });
         addPopup(player.x + 58, player.y - 54, '🛡 ONDE DE CHOC EPI !', COLORS.cyan);
@@ -2422,6 +2649,20 @@
           ctx.fillStyle = COLORS.goldBright; roundRect(-25, -14, 50, 28, 6); ctx.fill();
           ctx.strokeStyle = COLORS.navy; ctx.lineWidth = 1.8; ctx.stroke();
           ctx.fillStyle = COLORS.navy; ctx.font = '900 10.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★ 25 ANS', 0, 1);
+        } else if (b.kind === 'merchant') {
+          // 🚚 MARCHAND LOGISTIQUE GT — FOURGON BOUTIQUE DORÉ!
+          ctx.fillStyle = 'rgba(245, 202, 76, 0.22)'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = COLORS.navy; roundRect(-36, -18, 52, 32, 6); ctx.fill();
+          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2.4; ctx.stroke();
+          ctx.fillStyle = COLORS.red; ctx.fillRect(-35, -3, 50, 6);
+          ctx.fillStyle = '#1e293b'; roundRect(16, -8, 22, 22, 5); ctx.fill();
+          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 1.8; ctx.stroke();
+          ctx.fillStyle = '#38bdf8'; roundRect(24, -4, 11, 9, 2); ctx.fill();
+          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(-20, 15, 7, 0, Math.PI * 2); ctx.arc(24, 15, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = COLORS.goldBright; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('SHOP GT', -10, -10);
+          ctx.fillStyle = COLORS.goldBright; roundRect(-32, -36, 64, 15, 7); ctx.fill();
+          ctx.fillStyle = COLORS.navy; ctx.font = '900 8.5px sans-serif'; ctx.fillText('🎟 MARCHAND', 0, -28);
         } else if (b.kind === 'mystery') {
           ctx.fillStyle = COLORS.navy; roundRect(-20, -20, 40, 40, 8); ctx.fill();
           ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2.4; ctx.stroke();
@@ -2476,7 +2717,8 @@
         if (state.rocketBoostTimer > 0) pills.push({ label: `FUSÉE EXPRESS ${state.rocketBoostTimer.toFixed(1)}s`, color: '#fb923c' });
         if (state.jetpackTimer > 0) pills.push({ label: `JET-PACK ${state.jetpackTimer.toFixed(1)}s`, color: '#34d399' });
         if (state.superParcelCharges > 0) pills.push({ label: `SUPER-COLIS ×${state.superParcelCharges}`, color: '#f87171' });
-        if (player.hasShield) pills.push({ label: 'BOUCLIER EPI', color: '#38bdf8' });
+        if (state.permScoreMult > 1) pills.push({ label: `SCORE ×${state.permScoreMult.toFixed(2)}`, color: COLORS.goldBright });
+        if (player.hasShield) pills.push({ label: state.extraShields > 0 ? `BOUCLIER EPI ×${1 + state.extraShields}` : 'BOUCLIER EPI', color: '#38bdf8' });
         let px = 16;
         ctx.save(); ctx.font = '800 11px "Segoe UI", sans-serif'; ctx.textBaseline = 'middle';
         for (const pl of pills) {
