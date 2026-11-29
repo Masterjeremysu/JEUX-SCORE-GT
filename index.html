@@ -1485,22 +1485,26 @@
       const bonus = Math.round((lv.isGrail ? 2500 : 250) * getDiff().scoreMult);
       state.bonusPoints += bonus;
       state.score = Math.floor(state.distance * 0.042 * getDiff().scoreMult) + state.bonusPoints;
-      if (state.score > state.bestScore) state.bestScore = state.score;
+      if (!state.demoMode && state.score > state.bestScore) state.bestScore = state.score;
 
       if (lv.isGrail || state.levelIdx >= LEVELS.length - 1) {
         if (state.demoMode) { startLevel(0, false); return; } // Loop seamlessly in TV Demo mode!
-        state.mode = 'grail'; state.goldFlash = 1.0; spawnRecordConfetti(110); sfx.playGrailFanfare(); unlockBadge('grail25');
+        state.mode = 'grail'; state.goldFlash = 1.0; state.projectiles.length = 0;
+        spawnRecordConfetti(110); sfx.playGrailFanfare(); unlockBadge('grail25');
         if (qualifiesForTop5(state.score)) openNameModal();
         updateHUD(); return;
       }
 
-      // 100% SEAMLESS TRANSITION INTO NEXT LEVEL (ZERO CUT!)
+      // 100% SEAMLESS & COHERENT TRANSITION INTO NEXT LEVEL (ZERO STALE OBJECTS!)
       state.levelIdx++;
       levelSelect.value = String(state.levelIdx);
+      state.rocketBoostTimer = 0; // Never carry temporary rocket boost into next level
       const nextLv = getCurrentLevel(), nextPm = getPlayMode();
-      state.levelTimer = 0; state.chunkCooldown = 1.0;
-      state.obstacles.length = 0; state.orbs.length = 0;
-      state.goldFlash = 0.65; player.invulnTimer = 0.9;
+      state.levelTimer = 0; state.chunkCooldown = 1.0; state.lastChunkId = -1;
+      state.obstacles.length = 0; state.orbs.length = 0; state.projectiles.length = 0;
+      state.trail.length = 0; state.shockwaves.length = 0;
+      if (nextLv.boss) state.bonuses.length = 0;
+      state.goldFlash = 0.65; player.invulnTimer = 1.0;
       applyPlayModeSetup(nextPm);
       if (nextLv.biome === 'cea_wafer') unlockBadge('iso4');
       spawnRecordConfetti(26); sfx.playLevelClear();
@@ -1749,11 +1753,21 @@
     }
 
     function spawnRandomBonus() {
-      const y = CEIL_Y + 90 + Math.random() * (GROUND_Y - CEIL_Y - 180);
+      const bx = LOGICAL_W + 90;
+      let y = CEIL_Y + 90 + Math.random() * (GROUND_Y - CEIL_Y - 180);
+      // Anti-overlap guard: never spawn a bonus buried inside an existing obstacle!
+      for (const obs of state.obstacles) {
+        if (obs.x + obs.w > bx - 20 && obs.x < bx + 70) {
+          const oTop = obs.y - obs.h, oBot = obs.y;
+          if (y + 46 > oTop - 10 && y < oBot + 10) {
+            y = oTop > CEIL_Y + 95 ? oTop - 62 : Math.min(GROUND_Y - 62, oBot + 24);
+          }
+        }
+      }
       const roll = Math.random();
-      if (roll < 0.44) state.bonuses.push({ kind: 'mystery', x: LOGICAL_W + 90, y, baseY: y, w: 46, h: 46, phase: Math.random() * 6, collected: false });
-      else if (roll < 0.50 && !player.hasShield) state.bonuses.push({ kind: 'shield', x: LOGICAL_W + 90, y, baseY: y, w: 44, h: 44, phase: Math.random() * 6, collected: false });
-      else state.bonuses.push({ kind: 'ticket', x: LOGICAL_W + 90, y, baseY: y, w: 50, h: 30, phase: Math.random() * 6, collected: false });
+      if (roll < 0.44) state.bonuses.push({ kind: 'mystery', x: bx, y, baseY: y, w: 46, h: 46, phase: Math.random() * 6, collected: false });
+      else if (roll < 0.50 && !player.hasShield) state.bonuses.push({ kind: 'shield', x: bx, y, baseY: y, w: 44, h: 44, phase: Math.random() * 6, collected: false });
+      else state.bonuses.push({ kind: 'ticket', x: bx, y, baseY: y, w: 50, h: 30, phase: Math.random() * 6, collected: false });
     }
 
     // =========================================================================
@@ -2000,7 +2014,11 @@
     diffSelect.addEventListener('change', () => { state.diffId = diffSelect.value; updateHUD(); diffSelect.blur(); });
     modeSelect.addEventListener('change', () => {
       state.modeOverride = modeSelect.value;
-      if (state.mode === 'playing') { applyPlayModeSetup(getPlayMode()); state.obstacles.length = 0; state.orbs.length = 0; }
+      if (state.mode === 'playing') {
+        state.rocketBoostTimer = 0; state.lastChunkId = -1;
+        state.obstacles.length = 0; state.orbs.length = 0; state.projectiles.length = 0; state.trail.length = 0;
+        applyPlayModeSetup(getPlayMode());
+      }
       sfx.playClick(); updateHUD(); modeSelect.blur();
     });
 
@@ -2398,9 +2416,11 @@
         if (boss.attackTimer <= 0.62 && boss.telegraphTimer <= 0) {
           boss.telegraphTimer = 0.62;
           boss.dashOffset = -32;
-          // Alternate fair attacks: ground hazard drop vs telegraphed plasma bolt (low jumpable OR high duckable!)
+          // Alternate fair attacks: ground hazard drop vs telegraphed plasma bolt (adapts cleanly to player mode!)
           boss.nextAttack = boss.nextAttack === 'bolt' ? 'ground' : 'bolt';
-          boss.aimY = Math.random() < 0.6 ? (GROUND_Y - 34) : (GROUND_Y - 102);
+          if (pm === 'inverted') boss.aimY = Math.random() < 0.6 ? (CEIL_Y + 34) : (CEIL_Y + 102);
+          else if (pm === 'rocket' || pm === 'wave') boss.aimY = Math.max(CEIL_Y + 55, Math.min(GROUND_Y - 55, player.y));
+          else boss.aimY = Math.random() < 0.6 ? (GROUND_Y - 34) : (GROUND_Y - 102);
         }
         if (boss.telegraphTimer > 0) boss.telegraphTimer = Math.max(0, boss.telegraphTimer - dt);
 
@@ -2441,6 +2461,7 @@
           if (pr.x > LOGICAL_W + 60 || pr.y > GROUND_Y + 20) state.projectiles.splice(i, 1);
         }
       } else {
+        if (state.projectiles.length > 0) state.projectiles.length = 0; // Never leave frozen Boss parcels!
         state.chunkCooldown -= dt;
         if (state.chunkCooldown <= 0) state.chunkCooldown = spawnGeometryDashChunk();
       }
@@ -3356,8 +3377,14 @@
       }
       for (const pr of state.projectiles) {
         ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(pr.rot);
-        ctx.fillStyle = pr.isSuper ? COLORS.goldBright : '#d4a373'; roundRect(-pr.w * 0.5, -pr.h * 0.5, pr.w, pr.h, 4); ctx.fill();
-        ctx.strokeStyle = pr.isSuper ? COLORS.white : '#7c5530'; ctx.lineWidth = 2; ctx.stroke();
+        if (pr.isDroneShot) {
+          ctx.fillStyle = '#c084fc'; roundRect(-pr.w * 0.5, -pr.h * 0.5, pr.w, pr.h, 5); ctx.fill();
+          ctx.fillStyle = COLORS.white; roundRect(-pr.w * 0.3, -2, pr.w * 0.6, 4, 2); ctx.fill();
+        } else {
+          ctx.fillStyle = pr.isSuper ? COLORS.goldBright : '#d4a373'; roundRect(-pr.w * 0.5, -pr.h * 0.5, pr.w, pr.h, 4); ctx.fill();
+          ctx.fillStyle = pr.isSuper ? COLORS.white : COLORS.red; ctx.fillRect(-pr.w * 0.5 + 2, -2.5, pr.w - 4, 5);
+          ctx.strokeStyle = pr.isSuper ? COLORS.white : '#7c5530'; ctx.lineWidth = 1.8; roundRect(-pr.w * 0.5, -pr.h * 0.5, pr.w, pr.h, 4); ctx.stroke();
+        }
         ctx.restore();
       }
     }
