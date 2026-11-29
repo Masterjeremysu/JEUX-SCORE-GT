@@ -1964,7 +1964,10 @@
       if (lv.isGrail || state.levelIdx >= LEVELS.length - 1) {
         if (state.demoMode) { startLevel(0, false); return; } // Loop seamlessly in TV Demo mode!
         state.mode = 'grail'; state.goldFlash = 1.0; state.projectiles.length = 0;
-        spawnRecordConfetti(110); sfx.playGrailFanfare(); unlockBadge('grail25');
+        state.bossSlowMoTimer = 0.75; state.camZoom = 1.04;
+        if (!state.isPractice) { state.bankedTickets += 15; saveBankedTickets(state.bankedTickets); }
+        state.shockwaves.push({ x: player.x, y: player.y, r: 30, maxR: 540, life: 0.7, maxLife: 0.7, color: COLORS.goldBright });
+        spawnRecordConfetti(160); sfx.playGrailFanfare(); unlockBadge('grail25'); triggerHaptic(90, 0.8);
         if (qualifiesForTop5(state.score)) openNameModal();
         updateHUD(); return;
       }
@@ -3849,13 +3852,70 @@
         }
         drawConcreteFloor(0.2);
       } else if (b === 'prestige') {
+        // ★ GRAND FINAL NIVEAU 25 : GALA 25 ANS GT LOGISTICS (PROJECTEURS, FEUX D'ARTIFICE & TAPIS ROYAL!) ★
         ctx.fillStyle = _G.skyPrestige; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
-        for (let x = -state.bgOffset; x < LOGICAL_W + 640; x += 640) {
-          ctx.strokeStyle = 'rgba(245,202,76,0.58)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x + 320, GROUND_Y, 270, Math.PI, 0); ctx.stroke();
-          drawCircularLogo(x + 320, 290, 74, 'rgba(245,202,76,0.85)', 0.38);
+        const t = state.time;
+        // 1. Sweeping Golden Gala Searchlights across the sky!
+        ctx.save();
+        for (let s = 0; s < 4; s++) {
+          const sx = 160 + s * 320;
+          const ang = Math.sin(t * (1.1 + s * 0.25) + s * 1.7) * 0.42;
+          ctx.fillStyle = s % 2 === 0 ? 'rgba(245, 202, 76, 0.11)' : 'rgba(56, 189, 248, 0.09)';
+          ctx.beginPath();
+          ctx.moveTo(sx - 18, GROUND_Y); ctx.lineTo(sx + 18, GROUND_Y);
+          ctx.lineTo(sx + Math.sin(ang) * 420 + 75, CEIL_Y); ctx.lineTo(sx + Math.sin(ang) * 420 - 75, CEIL_Y);
+          ctx.closePath(); ctx.fill();
         }
+        // 2. Continuous Celebratory Fireworks Starbursts!
+        const fwCols = ['#f5ca4c', '#38bdf8', '#ef4444', '#e879f9', '#fef08a'];
+        for (let f = 0; f < 5; f++) {
+          const cyc = (t * 0.65 + f * 0.23) % 1;
+          const fx = 140 + ((f * 247) % (LOGICAL_W - 280));
+          const fy = CEIL_Y + 55 + ((f * 67) % 150);
+          const rad = cyc * 72;
+          ctx.globalAlpha = Math.max(0, 1 - cyc * 1.15);
+          ctx.strokeStyle = fwCols[f % fwCols.length]; ctx.lineWidth = 2.2;
+          for (let r = 0; r < 10; r++) {
+            const a = (r * Math.PI * 2) / 10 + f * 0.3;
+            ctx.beginPath();
+            ctx.moveTo(fx + Math.cos(a) * (rad * 0.45), fy + Math.sin(a) * (rad * 0.45));
+            ctx.lineTo(fx + Math.cos(a) * rad, fy + Math.sin(a) * rad);
+            ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
+        // 3. Illuminated Triumphal Golden Arches & Radiating GT 25 Ans Crests!
+        for (let x = -state.bgOffset; x < LOGICAL_W + 640; x += 640) {
+          ctx.strokeStyle = 'rgba(245,202,76,0.22)'; ctx.lineWidth = 14;
+          ctx.beginPath(); ctx.arc(x + 320, GROUND_Y, 276, Math.PI, 0); ctx.stroke();
+          ctx.strokeStyle = 'rgba(245,202,76,0.78)'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(x + 320, GROUND_Y, 276, Math.PI, 0); ctx.stroke();
+          // Golden pillars
+          ctx.fillStyle = 'rgba(245, 202, 76, 0.15)';
+          ctx.fillRect(x + 38, GROUND_Y - 220, 18, 220); ctx.fillRect(x + 584, GROUND_Y - 220, 18, 220);
+          drawCircularLogo(x + 320, 270, 78, COLORS.goldBright, 0.55 + pulse * 0.25);
+        }
+        // 4. Grand Finish Arch approaching during final 16% of Level 25!
+        const lvCur = getCurrentLevel();
+        if (lvCur.isGrail && state.mode === 'playing' && state.levelTimer / lvCur.dur >= 0.84) {
+          const rem = Math.max(0, 1 - (state.levelTimer / lvCur.dur - 0.84) / 0.16);
+          const ax = player.x + 120 + rem * (LOGICAL_W - player.x);
+          ctx.fillStyle = 'rgba(245, 202, 76, 0.22)'; ctx.fillRect(ax - 24, CEIL_Y, 48, GROUND_Y - CEIL_Y);
+          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 5; ctx.strokeRect(ax - 24, CEIL_Y, 48, GROUND_Y - CEIL_Y);
+          ctx.fillStyle = '#050d1c'; roundRect(ax - 95, CEIL_Y + 18, 190, 32, 8); ctx.fill();
+          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.fillStyle = COLORS.goldBright; ctx.font = '900 13px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('★ ARRIVÉE 25 ANS GT ★', ax, CEIL_Y + 38);
+        }
+        ctx.restore();
+        // 5. Royal Crimson & Gold Prestige Red-Carpet Runway!
         ctx.fillStyle = _G.floorPrestige; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
-        ctx.fillStyle = COLORS.goldBright; ctx.fillRect(0, GROUND_Y, LOGICAL_W, 3);
+        ctx.fillStyle = '#7f1d1d'; ctx.fillRect(0, GROUND_Y + 6, LOGICAL_W, 38);
+        ctx.fillStyle = COLORS.goldBright; ctx.fillRect(0, GROUND_Y, LOGICAL_W, 4); ctx.fillRect(0, GROUND_Y + 44, LOGICAL_W, 3);
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.55)';
+        for (let x = -state.fgOffset; x < LOGICAL_W + 80; x += 80) {
+          ctx.beginPath(); ctx.moveTo(x, GROUND_Y + 25); ctx.lineTo(x + 16, GROUND_Y + 16); ctx.lineTo(x + 26, GROUND_Y + 16); ctx.lineTo(x + 10, GROUND_Y + 25); ctx.lineTo(x + 26, GROUND_Y + 34); ctx.lineTo(x + 16, GROUND_Y + 34); ctx.closePath(); ctx.fill();
+        }
       } else {
         // Warehouse, Aero, Night Industry (Multi-Layer Realistic Industrial Depth!)
         const isNight = b === 'night_indus', isAero = b === 'aero';
@@ -4520,81 +4580,128 @@
 
       ctx.save(); ctx.translate(boss.x, boss.y);
 
+      const enraged = boss.hp <= Math.ceil(boss.maxHp * 0.5);
       if (cfg.id === 'oht_arm') {
-        // 1. HD REALISTIC CLEANROOM OHT ROBOTIC ARM (ISO-4)
-        // Telescopic overhead steel rail + hydraulic piston rings + optical fiber conduits
-        ctx.fillStyle = '#1e293b'; ctx.fillRect(-16, -boss.y + CEIL_Y, 32, boss.y - CEIL_Y - 40);
-        ctx.fillStyle = '#475569'; ctx.fillRect(-10, -boss.y + CEIL_Y, 10, boss.y - CEIL_Y - 40);
-        ctx.fillStyle = '#94a3b8';
-        for (let py = -55; py > -boss.y + CEIL_Y + 20; py -= 28) ctx.fillRect(-18, py, 36, 5);
-        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(-20, -boss.y + CEIL_Y + 12); ctx.lineTo(-20, -40); ctx.moveTo(20, -boss.y + CEIL_Y + 12); ctx.lineTo(20, -40); ctx.stroke();
-        // Articulated steel wafer pincers underneath
-        const grip = Math.sin(state.time * 4) * 5;
-        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        // 1. ULTRA-REALISTIC INDUSTRIAL ISO-4 OHT ROBOTIC GANTRY BOSS
+        const topDist = boss.y - CEIL_Y;
+        // Heavy ceiling gantry carriage & dual chrome hydraulic pistons
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(-34, -topDist, 68, 16);
+        ctx.fillStyle = '#334155'; ctx.fillRect(-20, -topDist + 14, 14, topDist - 54); ctx.fillRect(6, -topDist + 14, 14, topDist - 54);
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-16, -topDist + 16, 5, topDist - 58); ctx.fillRect(10, -topDist + 16, 5, topDist - 58);
+        // Coiled flexible hydraulic & fiber-optic hoses
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-26, -topDist + 16); ctx.quadraticCurveTo(-40, -topDist * 0.5, -24, -40); ctx.stroke();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.beginPath(); ctx.moveTo(26, -topDist + 16); ctx.quadraticCurveTo(40, -topDist * 0.5, 24, -40); ctx.stroke();
+        // Articulated 3-joint mechanical wafer clamps underneath with glowing servo knuckles
+        const grip = Math.sin(state.time * 4.5) * 6;
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(-30, 38); ctx.lineTo(-42 - grip, 56); ctx.lineTo(-24 - grip, 66);
-        ctx.moveTo(30, 38); ctx.lineTo(42 + grip, 56); ctx.lineTo(24 + grip, 66);
+        ctx.moveTo(-32, 36); ctx.lineTo(-46 - grip, 54); ctx.lineTo(-26 - grip, 68);
+        ctx.moveTo(32, 36); ctx.lineTo(46 + grip, 54); ctx.lineTo(26 + grip, 68);
         ctx.stroke();
-        // Main brushed-white ISO-4 pod chassis
-        ctx.fillStyle = hit ? _G.bossHit : _G.bossOht; roundRect(-76, -42, 152, 82, 14); ctx.fill();
-        ctx.fillStyle = '#0284c7'; ctx.fillRect(-74, -26, 148, 7);
-        ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(-70, 28, 140, 6);
-        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6; roundRect(-76, -42, 152, 82, 14); ctx.stroke();
-        // Lidar Optical Eye with depth & glint
-        ctx.fillStyle = '#071326'; ctx.beginPath(); ctx.arc(-34, 0, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5; ctx.stroke();
-        ctx.fillStyle = boss.telegraphTimer > 0 ? '#ef4444' : '#38bdf8';
-        ctx.beginPath(); ctx.arc(-34, 0, 13, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-39, -5, 4, 0, Math.PI * 2); ctx.fill();
-        // Telemetry LCD panel
-        ctx.fillStyle = '#0f172a'; roundRect(2, -14, 62, 32, 5); ctx.fill();
-        ctx.fillStyle = '#38bdf8'; ctx.font = '900 11px monospace'; ctx.textAlign = 'center'; ctx.fillText(cfg.tag, 33, 0);
-        ctx.fillStyle = '#22c55e'; ctx.font = '700 8.5px monospace'; ctx.fillText('ISO-4 ACTIVE', 33, 12);
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(-46 - grip, 54, 4.5, 0, Math.PI * 2); ctx.arc(46 + grip, 54, 4.5, 0, Math.PI * 2); ctx.fill();
+        // Sweeping LiDAR optical scanner cone in front of lens
+        const scanA = Math.sin(state.time * 3.2) * 0.25;
+        ctx.fillStyle = boss.telegraphTimer > 0 ? 'rgba(239, 68, 68, 0.22)' : 'rgba(56, 189, 248, 0.14)';
+        ctx.beginPath(); ctx.moveTo(-54, 0); ctx.lineTo(-190, -42 + scanA * 110); ctx.lineTo(-190, 42 + scanA * 110); ctx.closePath(); ctx.fill();
+        // Beveled brushed-white ISO-4 armored pod chassis + vents + rivets
+        ctx.fillStyle = hit ? _G.bossHit : _G.bossOht; roundRect(-78, -44, 156, 86, 14); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(-70, -40, 140, 12);
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(-76, -24, 152, 7);
+        ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(-72, 30, 144, 6);
+        ctx.strokeStyle = enraged ? '#ef4444' : '#38bdf8'; ctx.lineWidth = 2.6; roundRect(-78, -44, 156, 86, 14); ctx.stroke();
+        // Multi-ring LiDAR Optical Core Eye
+        ctx.fillStyle = '#050d1c'; ctx.beginPath(); ctx.arc(-36, 2, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = boss.telegraphTimer > 0 ? '#ef4444' : '#38bdf8'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(-36, 2, 18, state.time * 3, state.time * 3 + 4.4); ctx.stroke();
+        ctx.fillStyle = boss.telegraphTimer > 0 ? '#ef4444' : '#38bdf8'; ctx.beginPath(); ctx.arc(-36, 2, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-40, -3, 3.8, 0, Math.PI * 2); ctx.fill();
+        // Telemetry LCD Console + Cooling Grills
+        ctx.fillStyle = '#091122'; roundRect(2, -14, 64, 36, 5); ctx.fill();
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#38bdf8'; ctx.font = '900 10.5px monospace'; ctx.textAlign = 'center'; ctx.fillText(cfg.tag, 34, -1);
+        ctx.fillStyle = enraged ? '#ef4444' : '#22c55e'; ctx.font = '800 8.5px monospace'; ctx.fillText(enraged ? 'OVERLOAD !' : 'ISO-4 ACTIVE', 34, 13);
       } else if (cfg.id === 'mega_drone') {
-        // 2. HD REALISTIC QUAD-ROTOR INDUSTRIAL CARGO MEGA-DRONE
-        const rw = 42 + Math.sin(state.time * 52) * 14;
-        // Carbon-fiber rotor struts + coaxial twin turbines
-        ctx.strokeStyle = '#334155'; ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.moveTo(-84, -36); ctx.lineTo(84, -36); ctx.moveTo(-66, -36); ctx.lineTo(-66, -54); ctx.moveTo(66, -36); ctx.lineTo(66, -54); ctx.stroke();
-        ctx.fillStyle = '#475569'; roundRect(-76, -58, 20, 8, 3); ctx.fill(); roundRect(56, -58, 20, 8, 3); ctx.fill();
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.85)'; ctx.fillRect(-66 - rw, -62, rw * 2, 4); ctx.fillRect(66 - rw, -62, rw * 2, 4);
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.35)'; ctx.fillRect(-66 - rw * 0.7, -58, rw * 1.4, 2); ctx.fillRect(66 - rw * 0.7, -58, rw * 1.4, 2);
-        // Underside cargo cannon turret
-        ctx.fillStyle = '#1e293b'; roundRect(-56, 36, 46, 16, 4); ctx.fill();
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(-64, 41, 12, 6);
-        // Armored GT Navy & Red Drone Hull
-        ctx.fillStyle = hit ? _G.bossHit : _G.bossDrone; roundRect(-78, -38, 156, 76, 16); ctx.fill();
-        ctx.fillStyle = COLORS.red; ctx.fillRect(-76, -12, 152, 10);
-        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.6; roundRect(-78, -38, 156, 76, 16); ctx.stroke();
-        // Cooling vents & rivets
-        ctx.fillStyle = '#0f172a';
-        for (let vx = 18; vx <= 54; vx += 12) ctx.fillRect(vx, 8, 7, 18);
-        // Glowing red targeting optic
-        ctx.fillStyle = '#050d1c'; ctx.beginPath(); ctx.arc(-36, 2, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = boss.telegraphTimer > 0 ? '#fef08a' : '#ef4444'; ctx.beginPath(); ctx.arc(-36, 2, 13, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-41, -3, 4, 0, Math.PI * 2); ctx.fill();
+        // 2. ULTRA-REALISTIC ARMORED QUAD-TURBINE MILITARY CARGO MEGA-DRONE
+        const rw = 44 + Math.sin(state.time * 58) * 12;
+        // Heavy carbon-fiber cantilevered arms + ducted turbine housings
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-88, -36); ctx.lineTo(88, -36); ctx.moveTo(-70, -36); ctx.lineTo(-70, -56); ctx.moveTo(70, -36); ctx.lineTo(70, -56); ctx.stroke();
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 3; ctx.stroke();
+        for (const tx of [-70, 70]) {
+          // Ducted turbine nacelle + high-speed blurred rotor disc + downwash streaks
+          ctx.fillStyle = '#334155'; roundRect(tx - 16, -60, 32, 12, 4); ctx.fill();
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.88)'; ctx.fillRect(tx - rw, -64, rw * 2, 3.5);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.32)'; ctx.fillRect(tx - rw * 0.6, -59, rw * 1.2, 2.5);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(tx - 10, -46, 4, 24); ctx.fillRect(tx + 6, -46, 4, 20);
+        }
+        // Underside articulated rotary laser cannon turret + red muzzle glow
+        ctx.fillStyle = '#0f172a'; roundRect(-58, 34, 52, 18, 5); ctx.fill();
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = '#334155'; ctx.fillRect(-74, 39, 20, 8);
+        ctx.fillStyle = boss.telegraphTimer > 0 ? '#fef08a' : '#ef4444'; ctx.fillRect(-78, 40, 6, 6);
+        // Sculpted Stealth Armored Hull (beveled titanium/navy plates + crimson tactical stripe)
+        ctx.fillStyle = hit ? _G.bossHit : _G.bossDrone;
+        ctx.beginPath(); ctx.moveTo(-80, -24); ctx.lineTo(-64, -40); ctx.lineTo(68, -40); ctx.lineTo(82, -22);
+        ctx.lineTo(82, 24); ctx.lineTo(64, 38); ctx.lineTo(-66, 38); ctx.lineTo(-80, 22); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = enraged ? '#f59e0b' : '#ef4444'; ctx.lineWidth = 2.6; ctx.stroke();
+        ctx.fillStyle = COLORS.red; ctx.fillRect(-76, -12, 152, 9);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(-60, -36, 120, 8);
+        // Engine exhaust louver grills & side rivets
+        ctx.fillStyle = '#050d1c';
+        for (let vx = 16; vx <= 58; vx += 10) ctx.fillRect(vx, 8, 6, 18);
+        // Tactical Multi-Ring Targeting Optic Eye
+        ctx.fillStyle = '#050d1c'; ctx.beginPath(); ctx.arc(-38, 2, 23, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.6; ctx.stroke();
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(-38, 2, 17, -state.time * 4, -state.time * 4 + 4.5); ctx.stroke();
+        ctx.fillStyle = boss.telegraphTimer > 0 ? '#fef08a' : '#ef4444'; ctx.beginPath(); ctx.arc(-38, 2, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-42, -2, 3.6, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = COLORS.goldBright; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(cfg.tag, 6, -16);
       } else {
-        // 3. HD REALISTIC TITAN AUTOMATISÉ GT-25 (FINAL MECH JUGGERNAUT!)
-        // Rear exhaust thrusters
-        const fl = 22 + Math.random() * 14;
-        ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.moveTo(78, -20); ctx.lineTo(78 + fl, -12); ctx.lineTo(78, -4); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(78, 8); ctx.lineTo(78 + fl, 16); ctx.lineTo(78, 24); ctx.closePath(); ctx.fill();
-        // Shoulder missile/crate pods
-        ctx.fillStyle = '#1e293b'; roundRect(-56, -58, 48, 20, 5); ctx.fill(); roundRect(12, -58, 48, 20, 5); ctx.fill();
-        ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2; ctx.strokeRect(-55, -57, 46, 18); ctx.strokeRect(13, -57, 46, 18);
-        // Heavy Dark-Titanium Layered Hull with Gold 25 Ans Trim
-        ctx.fillStyle = hit ? _G.bossHit : _G.bossTitan; roundRect(-82, -44, 164, 88, 14); ctx.fill();
-        ctx.fillStyle = 'rgba(245, 202, 76, 0.14)'; ctx.fillRect(-76, -38, 152, 18);
-        ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 3; roundRect(-82, -44, 164, 88, 14); ctx.stroke();
-        // Spinning Plasma Reactor Core!
-        ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(-36, 0, 25, 0, Math.PI * 2); ctx.fill();
+        // 3. ULTRA-REALISTIC IMPERIAL DREADNOUGHT MECH: TITAN-25 (FINAL BOSS!)
+        const fl = 28 + Math.random() * 18;
+        // Triple dorsal plasma rocket thrusters
+        for (const ty of [-24, 0, 24]) {
+          ctx.fillStyle = '#334155'; ctx.fillRect(76, ty - 7, 10, 14);
+          ctx.fillStyle = enraged ? '#ef4444' : '#f59e0b';
+          ctx.beginPath(); ctx.moveTo(86, ty - 6); ctx.lineTo(86 + fl, ty); ctx.lineTo(86, ty + 6); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.moveTo(86, ty - 3); ctx.lineTo(86 + fl * 0.55, ty); ctx.lineTo(86, ty + 3); ctx.closePath(); ctx.fill();
+        }
+        // Heavy Shoulder Plasma Railgun Cannons with golden induction coils
+        ctx.fillStyle = '#0f172a'; roundRect(-64, -62, 58, 20, 5); ctx.fill(); roundRect(10, -62, 52, 20, 5); ctx.fill();
+        ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2; ctx.strokeRect(-63, -61, 56, 18); ctx.strokeRect(11, -61, 50, 18);
+        ctx.fillStyle = '#334155'; ctx.fillRect(-86, -56, 24, 8);
+        ctx.fillStyle = boss.telegraphTimer > 0 ? '#ef4444' : COLORS.goldBright; ctx.fillRect(-82, -55, 6, 6); ctx.fillRect(-72, -55, 6, 6);
+        // Sculpted Armored Obsidian & Gold Dreadnought Chassis
+        ctx.fillStyle = hit ? _G.bossHit : _G.bossTitan;
+        ctx.beginPath(); ctx.moveTo(-86, -28); ctx.lineTo(-68, -46); ctx.lineTo(68, -46); ctx.lineTo(84, -28);
+        ctx.lineTo(84, 28); ctx.lineTo(68, 46); ctx.lineTo(-68, 46); ctx.lineTo(-86, 28); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(245, 202, 76, 0.14)'; ctx.fillRect(-74, -40, 148, 16);
+        ctx.strokeStyle = enraged ? '#ef4444' : COLORS.goldBright; ctx.lineWidth = 3.2; ctx.stroke();
+        // Enraged glowing magma armor fissures (< 50% HP!)
+        if (enraged) {
+          ctx.strokeStyle = `rgba(239, 68, 68, ${0.55 + Math.sin(state.time * 16) * 0.35})`; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(-8, -44); ctx.lineTo(6, -12); ctx.lineTo(-4, 14); ctx.lineTo(14, 44); ctx.stroke();
+        }
+        // Rotating Triple-Ring Plasma Reactor Core!
+        ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(-38, 0, 27, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = boss.telegraphTimer > 0 ? '#ef4444' : COLORS.goldBright; ctx.lineWidth = 3; ctx.stroke();
-        ctx.fillStyle = boss.telegraphTimer > 0 ? '#ef4444' : '#f5ca4c'; ctx.beginPath(); ctx.arc(-36, 0, 14 + Math.sin(state.time * 12) * 2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-36, 0, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = COLORS.goldBright; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('TITAN-25', 2, -6);
-        ctx.fillStyle = '#94a3b8'; ctx.font = '800 9.5px monospace'; ctx.fillText('GT LOGISTICS', 2, 14);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+        for (let r = 0; r < 3; r++) {
+          const a0 = state.time * 3.8 + (r * Math.PI * 2) / 3;
+          ctx.beginPath(); ctx.arc(-38, 0, 21, a0, a0 + 1.1); ctx.stroke();
+        }
+        ctx.fillStyle = boss.telegraphTimer > 0 ? '#ef4444' : '#f5ca4c'; ctx.beginPath(); ctx.arc(-38, 0, 13 + Math.sin(state.time * 14) * 2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-38, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = COLORS.goldBright; ctx.font = '900 15.5px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('TITAN-25', 4, -8);
+        ctx.fillStyle = enraged ? '#fca5a5' : '#94a3b8'; ctx.font = '800 9.5px monospace'; ctx.fillText(enraged ? 'MODE FURIE !' : 'GT LOGISTICS', 4, 12);
       }
 
       if (boss.shieldUp) {
@@ -4930,17 +5037,26 @@
         ctx.fillStyle = COLORS.white; ctx.font = '800 15px "Segoe UI", sans-serif'; ctx.fillText('ESPACE / CLIC POUR REJOUER', LOGICAL_W * 0.5, cy + 245);
         ctx.restore();
       } else if (state.mode === 'grail' && !state.awaitingName) {
-        ctx.save(); ctx.fillStyle = 'rgba(5, 13, 28, 0.85)'; ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-        const cw = 620, ch = 340, cx = (LOGICAL_W - cw) * 0.5, cy = (LOGICAL_H - ch) * 0.5 + 10;
-        ctx.fillStyle = 'rgba(12, 30, 58, 0.98)'; roundRect(cx, cy, cw, ch, 22); ctx.fill();
-        ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 3; ctx.stroke();
-        drawCircularLogo(LOGICAL_W * 0.5, cy - 10, 54, COLORS.goldBright, 1);
+        ctx.save(); ctx.fillStyle = 'rgba(5, 13, 28, 0.84)'; ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        // Rotating Golden Gala Sunburst Rays behind the Grail Victory Card!
+        ctx.save(); ctx.translate(LOGICAL_W * 0.5, LOGICAL_H * 0.5); ctx.rotate(state.time * 0.22);
+        ctx.fillStyle = 'rgba(245, 202, 76, 0.08)';
+        for (let r = 0; r < 12; r++) {
+          ctx.rotate(Math.PI / 6);
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-28, -560); ctx.lineTo(28, -560); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        const cw = 640, ch = 352, cx = (LOGICAL_W - cw) * 0.5, cy = (LOGICAL_H - ch) * 0.5 + 8;
+        ctx.fillStyle = 'rgba(10, 25, 52, 0.97)'; roundRect(cx, cy, cw, ch, 22); ctx.fill();
+        ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 3.5; ctx.stroke();
+        drawCircularLogo(LOGICAL_W * 0.5, cy - 10, 56, COLORS.goldBright, 1);
         ctx.textAlign = 'center'; ctx.fillStyle = COLORS.goldBright; ctx.font = '900 16px "Segoe UI", sans-serif';
         ctx.fillText('🏆 FÉLICITATIONS • LES 25 NIVEAUX SONT COMPLÉTÉS ! 🏆', LOGICAL_W * 0.5, cy + 72);
         ctx.fillStyle = COLORS.white; ctx.font = '900 34px "Segoe UI", sans-serif'; ctx.fillText('LE GRAAL : 25 ANS GT LOGISTICS !', LOGICAL_W * 0.5, cy + 120);
-        ctx.fillStyle = COLORS.goldBright; ctx.font = '900 38px "Segoe UI", sans-serif'; ctx.fillText(`${Math.floor(state.score).toLocaleString('fr-FR')} PTS`, LOGICAL_W * 0.5, cy + 178);
-        ctx.fillStyle = COLORS.red; roundRect(LOGICAL_W * 0.5 - 155, cy + 256, 310, 48, 12); ctx.fill();
-        ctx.fillStyle = COLORS.white; ctx.font = '800 15px "Segoe UI", sans-serif'; ctx.fillText('ESPACE / CLIC POUR REJOUER', LOGICAL_W * 0.5, cy + 286);
+        ctx.fillStyle = COLORS.goldBright; ctx.font = '900 40px "Segoe UI", sans-serif'; ctx.fillText(`${Math.floor(state.score).toLocaleString('fr-FR')} PTS`, LOGICAL_W * 0.5, cy + 176);
+        ctx.fillStyle = '#38bdf8'; ctx.font = '800 14px "Segoe UI", sans-serif'; ctx.fillText('★ RÉCOMPENSE FINALE : +15 TICKETS D’OR AJOUTÉS AU GARAGE ! ★', LOGICAL_W * 0.5, cy + 216);
+        ctx.fillStyle = COLORS.red; roundRect(LOGICAL_W * 0.5 - 155, cy + 252, 310, 48, 12); ctx.fill();
+        ctx.fillStyle = COLORS.white; ctx.font = '800 15px "Segoe UI", sans-serif'; ctx.fillText('ESPACE / CLIC POUR REJOUER', LOGICAL_W * 0.5, cy + 282);
         ctx.restore();
       } else if (state.mode === 'paused') {
         ctx.save(); ctx.fillStyle = 'rgba(5, 13, 28, 0.72)'; ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
