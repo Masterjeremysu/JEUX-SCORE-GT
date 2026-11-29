@@ -581,96 +581,96 @@
 
     const MYSTERY_CHOICES = [
       {
-        id: 'bulldozer', rarity: 'epic', rarityLabel: 'ÉPIQUE', weight: 14, color: '#e879f9',
-        title: 'Mode Bulldozer (6s)', desc: 'Éclate tous les pics et obstacles en éclats néon (+25 pts chacun) !',
+        id: 'bulldozer', rarity: 'epic', rarityLabel: 'ÉPIQUE', weight: 11, color: '#e879f9',
+        title: 'Mode Bulldozer (3,5s)', desc: 'Éclate les pics et obstacles sur votre passage (+25 pts chacun) !',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#e879f9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>'
       },
       {
         id: 'slowmo', rarity: 'rare', rarityLabel: 'RARE', weight: 18, color: '#22d3ee',
-        title: 'Chrono-Frein (8s)', desc: 'Ralentit la piste de 35 % (Bullet Time) tout en gardant un score plein',
+        title: 'Chrono-Frein (6s)', desc: 'Ralentit la piste de 25 % pour passer les sections techniques avec précision',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2.5"></path><path d="M9 2h6"></path></svg>'
       },
       {
-        id: 'overdrive', rarity: 'rare', rarityLabel: 'RARE', weight: 18, color: '#f5ca4c',
-        title: 'Overdrive ×3 (10s)', desc: 'Triple tous vos points, Tickets d’Or et combos avec aura dorée',
+        id: 'overdrive', rarity: 'rare', rarityLabel: 'RARE', weight: 17, color: '#f5ca4c',
+        title: 'Overdrive ×2 (7s)', desc: 'Double tous vos points, Tickets d’Or et combos avec aura dorée',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#f5ca4c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"></polygon></svg>'
       },
       {
         id: 'shield', rarity: 'standard', rarityLabel: 'STANDARD', weight: 22, color: '#38bdf8',
-        title: 'Bouclier EPI + Choc', desc: 'Absorbe une collision et nettoie les obstacles devant vous par onde de choc',
+        title: 'Bouclier EPI + Choc', desc: 'Absorbe une collision et nettoie les obstacles juste devant vous',
         svg: '<svg viewBox="0 0 24 24" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5.2-3.4 9.7-8 11-4.6-1.3-8-5.8-8-11V6l8-4z"></path><path d="M9 12l2 2 4-4"></path></svg>'
       },
       {
-        id: 'drone', rarity: 'epic', rarityLabel: 'ÉPIQUE', weight: 14, color: '#c084fc',
-        title: 'Drone Escorte GT (12s)', desc: 'Vole devant vous, aspire les Tickets d’Or et tire en rafale sur les Boss',
+        id: 'drone', rarity: 'epic', rarityLabel: 'ÉPIQUE', weight: 13, color: '#c084fc',
+        title: 'Drone Escorte GT (10s)', desc: 'Vole devant vous, aspire les Tickets d’Or et tire sur les Boss',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="9" width="8" height="6" rx="2"></rect><path d="M3 7h5M16 7h5M5.5 7v2M18.5 7v2M9 15l-2 4M15 15l2 4"></path><circle cx="12" cy="12" r="1.2" fill="#38bdf8"></circle></svg>'
       },
       {
-        id: 'rocket_boost', rarity: 'epic', rarityLabel: 'ÉPIQUE', weight: 13, color: '#fb923c',
-        title: 'Fusée Express (8s)', desc: 'Passe en Fusée invincible temporaire pour survoler toute la zone',
+        id: 'rocket_boost', rarity: 'epic', rarityLabel: 'ÉPIQUE', weight: 11, color: '#fb923c',
+        title: 'Fusée Express (4,5s)', desc: 'Passe en Fusée temporaire pour survoler la zone (pilotage requis !)',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path></svg>'
       },
       {
-        id: 'jetpack', rarity: 'rare', rarityLabel: 'RARE', weight: 17, color: '#34d399',
-        title: 'Jet-Pack Infini (10s)', desc: 'Enchaînez les sauts illimités en plein air (Cube & Monde à l’Envers)',
+        id: 'jetpack', rarity: 'rare', rarityLabel: 'RARE', weight: 16, color: '#34d399',
+        title: 'Jet-Pack Tactique (6s)', desc: 'Jusqu’à 4 sauts enchaînés en plein air (idéal sur plateformes fragiles)',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path><path d="M8 21h8"></path></svg>'
       },
       {
-        id: 'level_warp', rarity: 'rare', rarityLabel: 'RARE', weight: 15, color: '#60a5fa',
-        title: 'Saut de Niveau (+35 %)', desc: 'Propulse immédiatement la progression vers le prochain portail (ou -2 PV Boss)',
+        id: 'level_warp', rarity: 'rare', rarityLabel: 'RARE', weight: 14, color: '#60a5fa',
+        title: 'Saut de Niveau (+20 %)', desc: 'Fait avancer la jauge du niveau de +20 % (ou -1 PV sur le Boss)',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"></polygon><polygon points="13 4 22 12 13 20 13 4"></polygon></svg>'
       },
       {
-        id: 'jackpot25', rarity: 'legendary', rarityLabel: '★ LÉGENDAIRE 25 ANS', weight: 8, color: '#f5ca4c',
-        title: 'JACKPOT 25 ANS GT', desc: '+500 PTS + Bouclier EPI + 5s Bulldozer doré invincible !',
+        id: 'jackpot25', rarity: 'legendary', rarityLabel: '★ MYTHIQUE 1×/JOUR', weight: 4, dailyMythic: true, color: '#f5ca4c',
+        title: 'JACKPOT 25 ANS GT', desc: 'UNIQUE AUJOURD’HUI : +450 PTS + Bouclier EPI + 4s Bulldozer doré !',
         svg: '<svg viewBox="0 0 24 24" fill="rgba(245,202,76,0.24)" stroke="#f5ca4c" stroke-width="2.1" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"></path></svg>'
       },
       {
-        id: 'super_parcel', rarity: 'standard', rarityLabel: 'STANDARD', weight: 16, color: '#f87171',
-        title: 'Colis Super-Charge ×3', desc: 'Vos 3 prochains colis infligent ×2 dégâts aux Boss (+250 pts hors Boss)',
+        id: 'super_parcel', rarity: 'standard', rarityLabel: 'STANDARD', weight: 18, color: '#f87171',
+        title: 'Colis Super-Charge ×3', desc: 'Vos 3 prochains colis infligent ×2 dégâts aux Boss (+150 pts hors Boss)',
         svg: '<svg viewBox="0 0 24 24" fill="rgba(248,113,113,0.18)" stroke="#f87171" stroke-width="2.1" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>'
       }
     ];
 
     const MERCHANT_ITEMS = [
       {
-        id: 'double_shield', cost: 2, rarity: 'epic', rarityLabel: 'EXCLUSIF MARCHAND', color: '#38bdf8',
+        id: 'double_shield', cost: 3, rarity: 'epic', rarityLabel: 'EXCLUSIF MARCHAND', color: '#38bdf8',
         title: 'Double Bouclier EPI', desc: 'Active un Bouclier EPI + 1 bouclier de réserve automatique en cas de choc !',
         svg: '<svg viewBox="0 0 24 24" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="2.1"><path d="M12 2l8 4v6c0 5.2-3.4 9.7-8 11-4.6-1.3-8-5.8-8-11V6l8-4z"></path><path d="M12 6l4 2v3c0 2.6-1.7 4.8-4 5.5-2.3-.7-4-2.9-4-5.5V8l4-2z"></path></svg>'
       },
       {
-        id: 'perm_mult', cost: 3, rarity: 'legendary', rarityLabel: '★ PERMANENT', color: '#f5ca4c',
-        title: 'Turbo Score +25 %', desc: 'Augmente définitivement votre multiplicateur de points (+25 %) pour toute la partie !',
+        id: 'perm_mult', cost: 4, rarity: 'rare', rarityLabel: '★ BONUS RUN', color: '#f5ca4c',
+        title: 'Turbo Score +10 %', desc: 'Augmente votre multiplicateur de points (+10 %, max ×1,30) sur cette partie !',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#f5ca4c" stroke-width="2.2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>'
       },
       {
-        id: 'bulldozer_pro', cost: 2, rarity: 'epic', rarityLabel: 'VERSION PRO', color: '#e879f9',
-        title: 'Bulldozer Pro (9s)', desc: 'Éclate tous les obstacles pendant 9 secondes (+25 pts par obstacle détruit) !',
+        id: 'bulldozer_pro', cost: 3, rarity: 'epic', rarityLabel: 'VERSION PRO', color: '#e879f9',
+        title: 'Bulldozer Pro (5s)', desc: 'Éclate tous les obstacles devant vous pendant 5 secondes (+25 pts chacun) !',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#e879f9" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>'
       },
       {
-        id: 'drone_pro', cost: 2, rarity: 'epic', rarityLabel: 'VERSION PRO', color: '#c084fc',
-        title: 'Drone Escorte Pro (18s)', desc: 'Aspire les Tickets d’Or et mitraille les Boss pendant 18 secondes !',
+        id: 'drone_pro', cost: 3, rarity: 'epic', rarityLabel: 'VERSION PRO', color: '#c084fc',
+        title: 'Drone Escorte Pro (13s)', desc: 'Aspire les Tickets d’Or et mitraille les Boss pendant 13 secondes !',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.1"><rect x="8" y="9" width="8" height="6" rx="2"></rect><path d="M3 7h5M16 7h5M5.5 7v2M18.5 7v2M9 15l-2 4M15 15l2 4"></path></svg>'
       },
       {
         id: 'warp_mega', cost: 3, rarity: 'rare', rarityLabel: 'EXPRESS', color: '#60a5fa',
-        title: 'Saut de Niveau (+50 %)', desc: 'Propulse immédiatement +50 % de la jauge du niveau (ou -3 PV au Boss) !',
+        title: 'Saut de Niveau (+30 %)', desc: 'Propulse immédiatement +30 % de la jauge du niveau (ou -2 PV au Boss) !',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2"><polygon points="5 4 15 12 5 20 5 4"></polygon><polygon points="13 4 22 12 13 20 13 4"></polygon></svg>'
       },
       {
-        id: 'magnet_express', cost: 1, rarity: 'standard', rarityLabel: 'ABORDABLE', color: '#22d3ee',
-        title: 'Aimant Or (15s)', desc: 'Attire automatiquement tous les Tickets d’Or de la piste pendant 15s !',
+        id: 'magnet_express', cost: 2, rarity: 'standard', rarityLabel: 'TACTIQUE', color: '#22d3ee',
+        title: 'Aimant Or (12s)', desc: 'Attire automatiquement tous les Tickets d’Or de la piste pendant 12s !',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2"><path d="M6 15v-5a6 6 0 1 1 12 0v5"></path><path d="M6 15h3v4H6zM15 15h3v4h-3z"></path></svg>'
       },
       {
-        id: 'super_parcel_4', cost: 1, rarity: 'standard', rarityLabel: 'ABORDABLE', color: '#f87171',
-        title: 'Super-Colis ×4', desc: 'Charge 4 Super-Colis Dorés ×2 dégâts (+200 pts bonus hors Boss) !',
+        id: 'super_parcel_4', cost: 2, rarity: 'standard', rarityLabel: 'TACTIQUE', color: '#f87171',
+        title: 'Super-Colis ×3', desc: 'Charge 3 Super-Colis Dorés ×2 dégâts (+150 pts bonus hors Boss) !',
         svg: '<svg viewBox="0 0 24 24" fill="rgba(248,113,113,0.2)" stroke="#f87171" stroke-width="2.1"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>'
       },
       {
-        id: 'pack_prestige', cost: 4, rarity: 'legendary', rarityLabel: '★ LÉGENDAIRE 25 ANS', color: '#f5ca4c',
-        title: 'PACK PRESTIGE 25 ANS', desc: '+800 PTS + Double Bouclier EPI + Overdrive ×3 (12s) + confettis !',
+        id: 'pack_prestige', cost: 5, rarity: 'legendary', rarityLabel: '★ MYTHIQUE 1×/JOUR', dailyMythic: true, color: '#f5ca4c',
+        title: 'PACK PRESTIGE 25 ANS', desc: 'UNIQUE AUJOURD’HUI : +500 PTS + Double Bouclier + Overdrive ×2 (8s) !',
         svg: '<svg viewBox="0 0 24 24" fill="rgba(245,202,76,0.25)" stroke="#f5ca4c" stroke-width="2.1"><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"></path><path d="M4 22h16M10 15v7M14 15v7"></path></svg>'
       }
     ];
@@ -770,6 +770,8 @@
     function saveBadges(map) { try { localStorage.setItem('gt_logistics_25ans_badges', JSON.stringify(map)); } catch { /* ignore */ } }
     function loadSoundPref() { try { return localStorage.getItem('gt_logistics_25ans_sound') !== 'off'; } catch { return true; } }
     function saveSoundPref(e) { try { localStorage.setItem('gt_logistics_25ans_sound', e ? 'on' : 'off'); } catch { /* ignore */ } }
+    function isDailyMythicUsed() { try { return localStorage.getItem(`gt_logistics_25ans_mythic_${getDateStamp()}`) === '1'; } catch { return false; } }
+    function markDailyMythicUsed() { try { localStorage.setItem(`gt_logistics_25ans_mythic_${getDateStamp()}`, '1'); } catch { /* ignore */ } }
 
     function unlockBadge(id) {
       if (!BADGE_DEFS[id] || state.unlockedBadges[id]) return;
@@ -923,6 +925,7 @@
       playBadge() { this.playTone(659.25, 659.25, 0.10, 'sine', 0.10, 0); this.playTone(880, 880, 0.16, 'triangle', 0.11, 0.08); }
       playShieldPickup() { this.playTone(340, 680, 0.16, 'sine', 0.11, 0); this.playTone(510, 1020, 0.22, 'triangle', 0.10, 0.08); }
       playShieldBreak() { this.playTone(620, 180, 0.22, 'sawtooth', 0.10, 0); }
+      playCrumble() { this.playTone(190, 75, 0.16, 'sawtooth', 0.08, 0); this.playHat(0.03, 0.05); }
       playNewRecord() { [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.playTone(n, n, 0.16, 'triangle', 0.12, i * 0.08)); }
       playGameOver() { this.playTone(240, 95, 0.24, 'sawtooth', 0.11, 0); this.playTone(150, 62, 0.34, 'triangle', 0.13, 0.08); }
     }
@@ -947,7 +950,7 @@
       rocketBoostTimer: 0, jetpackTimer: 0, superParcelCharges: 0, rerollUsed: false,
       startGraceInput: 0, skipNextDt: false,
       demoMode: false, demoChooseTimer: 0, idleAttractTimer: 0, hudPinnedOpen: false,
-      tickets: 0, merchantTimer: 18, merchantOffers: [], extraShields: 0, permScoreMult: 1.0, demoShopTimer: 0,
+      tickets: 0, merchantTimer: 48, merchantOffers: [], extraShields: 0, permScoreMult: 1.0, demoShopTimer: 0,
       bgOffset: 0, midOffset: 0, fgOffset: 0,
       craneX: 280, craneDir: 1, ohtOffset: 0, cloudOffset: 0, tgvX: -400,
       chunkCooldown: 0.7, bonusTimer: 3.4, lastChunkId: -1,
@@ -1096,7 +1099,7 @@
 
       if (!keepScore) {
         state.distance = 0; state.bonusPoints = 0; state.score = 0; state.bestBeatenThisRun = false;
-        state.ticketCombo = 0; state.tickets = 0; state.merchantTimer = 18; state.extraShields = 0; state.permScoreMult = 1.0;
+        state.ticketCombo = 0; state.tickets = 0; state.merchantTimer = 46 + Math.random() * 28; state.extraShields = 0; state.permScoreMult = 1.0;
         state.magnetTimer = 0; state.doubleParcelTimer = 0; state.slowMoTimer = 0;
         state.bulldozerTimer = 0; state.overdriveTimer = 0; state.droneTimer = 0; state.droneFireCooldown = 0;
         state.rocketBoostTimer = 0; state.jetpackTimer = 0; state.superParcelCharges = 0; state.shockwaves.length = 0;
@@ -1279,9 +1282,17 @@
         return 1.38;
       }
 
-      // 3. INVERTED (UPSIDE-DOWN CEILING) MODE: 4 Distinct Ceiling Patterns
+      // 3. INVERTED (UPSIDE-DOWN CEILING) MODE: 5 Distinct Ceiling Patterns
       if (pm === 'inverted') {
-        const pat = pickPattern(4);
+        const pat = pickPattern(5);
+        if (pat === 4) {
+          // Fragile Crumbling Ceiling Platforms + Spike Pit!
+          state.obstacles.push({ kind: 'block', type: 'block', fragile: true, invFragile: true, crumbling: false, crumbleTimer: 0.38, falling: false, fallVy: 0, biome: bId, x: sx, y: CEIL_Y + 56, w: 125, h: 36 });
+          state.obstacles.push({ kind: 'hazard', type: 'spike_down', biome: bId, x: sx + 135, y: CEIL_Y + 44, w: 68, h: 44 });
+          state.obstacles.push({ kind: 'block', type: 'block', fragile: true, invFragile: true, crumbling: false, crumbleTimer: 0.38, falling: false, fallVy: 0, biome: bId, x: sx + 220, y: CEIL_Y + 72, w: 125, h: 36 });
+          state.bonuses.push({ kind: 'ticket', x: sx + 260, y: CEIL_Y + 95, baseY: CEIL_Y + 95, w: 50, h: 30, phase: 0, collected: false });
+          return 1.44;
+        }
         if (pat === 0) {
           state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx, y: CEIL_Y + 56, w: 155, h: 56 });
           state.obstacles.push({ kind: 'hazard', type: 'spike_down', biome: bId, x: sx + 185, y: CEIL_Y + 44, w: 68, h: 44 });
@@ -1313,8 +1324,28 @@
         return 1.38;
       }
 
-      // 4. CUBE / FENWICK MODE: 8 RICH NON-REPETITIVE PATTERNS!
-      const pat = pickPattern(8);
+      // 4. CUBE / FENWICK MODE: 10 RICH TECHNICAL PATTERNS (WITH CRUMBLING PLATFORMS!)
+      const pat = pickPattern(10);
+      if (pat === 8) {
+        // Pattern 9: Technical Crumbling Bridge Chain over Spike Pit!
+        state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx, y: GROUND_Y, w: 54, h: 42 });
+        state.obstacles.push({ kind: 'block', type: 'block', fragile: true, crumbling: false, crumbleTimer: 0.38, falling: false, fallVy: 0, biome: bId, x: sx + 78, y: GROUND_Y - 46, w: 118, h: 34 });
+        state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx + 92, y: GROUND_Y, w: 90, h: 42 });
+        state.obstacles.push({ kind: 'block', type: 'block', fragile: true, crumbling: false, crumbleTimer: 0.38, falling: false, fallVy: 0, biome: bId, x: sx + 235, y: GROUND_Y - 82, w: 118, h: 34 });
+        state.bonuses.push({ kind: 'ticket', x: sx + 270, y: GROUND_Y - 154, baseY: GROUND_Y - 154, w: 50, h: 30, phase: 0, collected: false });
+        state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: bId, x: sx + 245, y: GROUND_Y, w: 96, h: 42 });
+        state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 392, y: GROUND_Y, w: 120, h: 52 });
+        return 1.56;
+      }
+      if (pat === 9) {
+        // Pattern 10: Fragile Deck -> Mid-Air Boost Orb -> High Safe Bridge!
+        state.obstacles.push({ kind: 'block', type: 'block', fragile: true, crumbling: false, crumbleTimer: 0.38, falling: false, fallVy: 0, biome: bId, x: sx + 10, y: GROUND_Y - 48, w: 125, h: 34 });
+        state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: sx + 145, y: GROUND_Y + 8, w: 64, h: 64 });
+        state.orbs.push({ kind: 'orb_jump', x: sx + 225, y: GROUND_Y - 146, r: 24, used: false });
+        state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx + 295, y: GROUND_Y - 84, w: 165, h: 36 });
+        state.bonuses.push({ kind: 'ticket', x: sx + 350, y: GROUND_Y - 166, baseY: GROUND_Y - 166, w: 50, h: 30, phase: 0, collected: false });
+        return 1.52;
+      }
       if (pat === 0) {
         // Pattern 1: Iconic GD Staircase Climb + Spike Pit + Tickets
         state.obstacles.push({ kind: 'block', type: 'block', biome: bId, x: sx, y: GROUND_Y, w: 120, h: 54 });
@@ -1396,8 +1427,10 @@
     // INPUTS & MODALS
     // =========================================================================
     function pickWeightedChoices(count = 3) {
+      const mythicSpent = isDailyMythicUsed();
       const pool = MYSTERY_CHOICES.filter((c) => {
         if (c.id === 'level_warp' && state.isEndless) return false;
+        if (c.dailyMythic && (mythicSpent || state.demoMode)) return false;
         return true;
       });
       const picked = [];
@@ -1464,46 +1497,47 @@
       player.invulnTimer = Math.max(player.invulnTimer, 1.25);
       state.shockwaves.push({ x: player.x, y: player.y, r: 22, maxR: 150, life: 0.45, maxLife: 0.45, color: picked.color || COLORS.cyan });
 
-      const sm = getDiff().scoreMult * (state.overdriveTimer > 0 ? 3 : 1);
+      const sm = getDiff().scoreMult * state.permScoreMult * (state.overdriveTimer > 0 ? 2 : 1);
       if (picked.id === 'bulldozer') {
-        state.bulldozerTimer = 6; state.goldFlash = 0.45; sfx.playBonus(3);
-        addPopup(player.x + 65, player.y - 52, '⚡ MODE BULLDOZER (6s) !', '#e879f9');
+        state.bulldozerTimer = 3.5; state.goldFlash = 0.4; sfx.playBonus(3);
+        addPopup(player.x + 65, player.y - 52, '⚡ MODE BULLDOZER (3,5s) !', '#e879f9');
       } else if (picked.id === 'slowmo') {
-        state.slowMoTimer = 8; sfx.playClick();
-        addPopup(player.x + 65, player.y - 52, '⏱ CHRONO-FREIN -35% (8s) !', COLORS.cyan);
+        state.slowMoTimer = 6; sfx.playClick();
+        addPopup(player.x + 65, player.y - 52, '⏱ CHRONO-FREIN -25% (6s) !', COLORS.cyan);
       } else if (picked.id === 'overdrive') {
-        state.overdriveTimer = 10; state.goldFlash = 0.55; sfx.playBonus(3);
-        addPopup(player.x + 65, player.y - 52, '★ OVERDRIVE ×3 (10s) !', COLORS.goldBright);
+        state.overdriveTimer = 7; state.goldFlash = 0.5; sfx.playBonus(3);
+        addPopup(player.x + 65, player.y - 52, '★ OVERDRIVE ×2 (7s) !', COLORS.goldBright);
       } else if (picked.id === 'shield') {
         player.hasShield = true; state.shieldFlash = 0.6; sfx.playShieldPickup();
         addPopup(player.x + 65, player.y - 52, '🛡 BOUCLIER EPI + CHOC !', COLORS.cyan);
       } else if (picked.id === 'drone') {
-        state.droneTimer = 12; state.droneFireCooldown = 0.4; sfx.playBonus(2);
-        addPopup(player.x + 65, player.y - 52, '🛸 DRONE ESCORTE GT (12s) !', '#c084fc');
+        state.droneTimer = 10; state.droneFireCooldown = 0.5; sfx.playBonus(2);
+        addPopup(player.x + 65, player.y - 52, '🛸 DRONE ESCORTE GT (10s) !', '#c084fc');
       } else if (picked.id === 'rocket_boost') {
-        state.rocketBoostTimer = 8; player.vy = 0; player.grounded = false; sfx.playBonus(3);
-        addPopup(player.x + 65, player.y - 52, '🚀 FUSÉE EXPRESS INVINCIBLE (8s) !', '#fb923c');
+        state.rocketBoostTimer = 4.5; player.vy = 0; player.grounded = false; sfx.playBonus(3);
+        addPopup(player.x + 65, player.y - 52, '🚀 FUSÉE EXPRESS (4,5s) !', '#fb923c');
       } else if (picked.id === 'jetpack') {
-        state.jetpackTimer = 10; sfx.playBonus(2);
-        addPopup(player.x + 65, player.y - 52, '⬆ JET-PACK INFINI (10s) !', '#34d399');
+        state.jetpackTimer = 6; sfx.playBonus(2);
+        addPopup(player.x + 65, player.y - 52, '⬆ JET-PACK TACTIQUE (6s) !', '#34d399');
       } else if (picked.id === 'level_warp') {
         if (boss.active) {
-          boss.hp = Math.max(1, boss.hp - 2); boss.hitFlash = 1.0; sfx.playBossHit(true);
-          addPopup(boss.x, boss.y - 56, '⏩ WARP LASER : -2 PV BOSS !', '#60a5fa');
+          boss.hp = Math.max(1, boss.hp - 1); boss.hitFlash = 1.0; sfx.playBossHit(true);
+          addPopup(boss.x, boss.y - 56, '⏩ WARP LASER : -1 PV BOSS !', '#60a5fa');
         } else {
-          const lv = getCurrentLevel(); state.levelTimer = Math.min(lv.dur - 0.35, state.levelTimer + lv.dur * 0.35);
-          state.goldFlash = 0.5; sfx.playBonus(3);
-          addPopup(player.x + 65, player.y - 52, '⏩ SAUT DE NIVEAU +35% !', '#60a5fa');
+          const lv = getCurrentLevel(); state.levelTimer = Math.min(lv.dur - 0.5, state.levelTimer + lv.dur * 0.20);
+          state.goldFlash = 0.45; sfx.playBonus(3);
+          addPopup(player.x + 65, player.y - 52, '⏩ SAUT DE NIVEAU +20% !', '#60a5fa');
         }
       } else if (picked.id === 'jackpot25') {
-        const pts = Math.round(500 * sm); state.bonusPoints += pts; player.hasShield = true;
-        state.bulldozerTimer = Math.max(state.bulldozerTimer, 5); state.goldFlash = 0.85;
+        markDailyMythicUsed();
+        const pts = Math.round(450 * sm); state.bonusPoints += pts; player.hasShield = true;
+        state.bulldozerTimer = Math.max(state.bulldozerTimer, 4); state.goldFlash = 0.85;
         spawnRecordConfetti(48); sfx.playNewRecord();
-        addPopup(player.x + 70, player.y - 56, `🏆 JACKPOT 25 ANS ! +${pts} PTS !`, COLORS.goldBright);
+        addPopup(player.x + 70, player.y - 56, `🏆 MYTHIQUE DU JOUR ! +${pts} PTS !`, COLORS.goldBright);
       } else if (picked.id === 'super_parcel') {
         state.superParcelCharges += 3;
         if (!boss.active) {
-          const pts = Math.round(250 * sm); state.bonusPoints += pts;
+          const pts = Math.round(150 * sm); state.bonusPoints += pts;
           addPopup(player.x + 65, player.y - 52, `📦 3 SUPER-COLIS + ${pts} PTS !`, '#f87171');
         } else {
           addPopup(player.x + 65, player.y - 52, '📦 3 SUPER-COLIS ×2 PRÊTS !', '#f87171');
@@ -1521,12 +1555,18 @@
       state.demoShopTimer = 0;
       player.held = false;
       sfx.playMystery();
-      // Pick 3 distinct offers: always include at least 1 affordable (cost <= 2) + 2 varied items!
-      const affordable = MERCHANT_ITEMS.filter((it) => it.cost <= 2 && !(it.id === 'warp_mega' && state.isEndless));
-      const others = MERCHANT_ITEMS.filter((it) => !(it.id === 'warp_mega' && state.isEndless));
+      // Pick 3 distinct offers (Daily Mythic only once per day!)
+      const mythicSpent = isDailyMythicUsed();
+      const valid = MERCHANT_ITEMS.filter((it) => {
+        if (it.id === 'warp_mega' && state.isEndless) return false;
+        if (it.id === 'perm_mult' && state.permScoreMult >= 1.3) return false;
+        if (it.dailyMythic && (mythicSpent || state.demoMode)) return false;
+        return true;
+      });
+      const affordable = valid.filter((it) => it.cost <= 2);
       const picked = [];
       if (affordable.length > 0) picked.push({ ...affordable[Math.floor(Math.random() * affordable.length)], bought: false });
-      const rest = others.filter((o) => !picked.some((p) => p.id === o.id)).sort(() => Math.random() - 0.5);
+      const rest = valid.filter((o) => !picked.some((p) => p.id === o.id)).sort(() => Math.random() - 0.5);
       while (picked.length < 3 && rest.length > 0) picked.push({ ...rest.shift(), bought: false });
       state.merchantOffers = picked;
       renderMerchantShop();
@@ -1563,35 +1603,36 @@
       if (!opt || opt.bought || state.tickets < opt.cost) return;
       state.tickets -= opt.cost;
       opt.bought = true;
-      const sm = getDiff().scoreMult * state.permScoreMult * (state.overdriveTimer > 0 ? 3 : 1);
+      const sm = getDiff().scoreMult * state.permScoreMult * (state.overdriveTimer > 0 ? 2 : 1);
       if (opt.id === 'double_shield') {
-        player.hasShield = true; state.extraShields += 1; state.shieldFlash = 0.6; sfx.playShieldPickup();
+        player.hasShield = true; state.extraShields = Math.min(2, state.extraShields + 1); state.shieldFlash = 0.6; sfx.playShieldPickup();
         addPopup(player.x + 65, player.y - 54, '🛡 DOUBLE BOUCLIER EPI !', COLORS.cyan);
       } else if (opt.id === 'perm_mult') {
-        state.permScoreMult = Math.round((state.permScoreMult + 0.25) * 100) / 100; state.goldFlash = 0.6; sfx.playNewRecord();
-        addPopup(player.x + 65, player.y - 54, `📈 SCORE PERMANENT ×${state.permScoreMult.toFixed(2)} !`, COLORS.goldBright);
+        state.permScoreMult = Math.min(1.3, Math.round((state.permScoreMult + 0.10) * 100) / 100); state.goldFlash = 0.55; sfx.playNewRecord();
+        addPopup(player.x + 65, player.y - 54, `📈 SCORE RUN ×${state.permScoreMult.toFixed(2)} !`, COLORS.goldBright);
       } else if (opt.id === 'bulldozer_pro') {
-        state.bulldozerTimer = Math.max(state.bulldozerTimer, 9); sfx.playBonus(3);
-        addPopup(player.x + 65, player.y - 54, '⚡ BULLDOZER PRO (9s) !', '#e879f9');
+        state.bulldozerTimer = Math.max(state.bulldozerTimer, 5); sfx.playBonus(3);
+        addPopup(player.x + 65, player.y - 54, '⚡ BULLDOZER PRO (5s) !', '#e879f9');
       } else if (opt.id === 'drone_pro') {
-        state.droneTimer = Math.max(state.droneTimer, 18); state.droneFireCooldown = 0.4; sfx.playBonus(2);
-        addPopup(player.x + 65, player.y - 54, '🛸 DRONE ESCORTE PRO (18s) !', '#c084fc');
+        state.droneTimer = Math.max(state.droneTimer, 13); state.droneFireCooldown = 0.5; sfx.playBonus(2);
+        addPopup(player.x + 65, player.y - 54, '🛸 DRONE ESCORTE PRO (13s) !', '#c084fc');
       } else if (opt.id === 'warp_mega') {
-        if (boss.active) { boss.hp = Math.max(1, boss.hp - 3); boss.hitFlash = 1.0; sfx.playBossHit(true); addPopup(boss.x, boss.y - 56, '⏩ WARP -3 PV BOSS !', '#60a5fa'); }
-        else { const lv = getCurrentLevel(); state.levelTimer = Math.min(lv.dur - 0.35, state.levelTimer + lv.dur * 0.5); sfx.playBonus(3); addPopup(player.x + 65, player.y - 54, '⏩ SAUT DE NIVEAU +50% !', '#60a5fa'); }
+        if (boss.active) { boss.hp = Math.max(1, boss.hp - 2); boss.hitFlash = 1.0; sfx.playBossHit(true); addPopup(boss.x, boss.y - 56, '⏩ WARP -2 PV BOSS !', '#60a5fa'); }
+        else { const lv = getCurrentLevel(); state.levelTimer = Math.min(lv.dur - 0.5, state.levelTimer + lv.dur * 0.30); sfx.playBonus(3); addPopup(player.x + 65, player.y - 54, '⏩ SAUT DE NIVEAU +30% !', '#60a5fa'); }
       } else if (opt.id === 'magnet_express') {
-        state.magnetTimer = Math.max(state.magnetTimer, 15); sfx.playBonus(2);
-        addPopup(player.x + 65, player.y - 54, '🧲 AIMANT OR (15s) !', COLORS.cyan);
+        state.magnetTimer = Math.max(state.magnetTimer, 12); sfx.playBonus(2);
+        addPopup(player.x + 65, player.y - 54, '🧲 AIMANT OR (12s) !', COLORS.cyan);
       } else if (opt.id === 'super_parcel_4') {
-        state.superParcelCharges += 4;
-        if (!boss.active) { const pts = Math.round(200 * sm); state.bonusPoints += pts; addPopup(player.x + 65, player.y - 54, `📦 4 SUPER-COLIS + ${pts} PTS !`, '#f87171'); }
-        else addPopup(player.x + 65, player.y - 54, '📦 4 SUPER-COLIS ×2 PRÊTS !', '#f87171');
+        state.superParcelCharges += 3;
+        if (!boss.active) { const pts = Math.round(150 * sm); state.bonusPoints += pts; addPopup(player.x + 65, player.y - 54, `📦 3 SUPER-COLIS + ${pts} PTS !`, '#f87171'); }
+        else addPopup(player.x + 65, player.y - 54, '📦 3 SUPER-COLIS ×2 PRÊTS !', '#f87171');
         sfx.playBonus(2);
       } else if (opt.id === 'pack_prestige') {
-        const pts = Math.round(800 * sm); state.bonusPoints += pts; player.hasShield = true; state.extraShields += 1;
-        state.overdriveTimer = Math.max(state.overdriveTimer, 12); state.goldFlash = 0.85;
+        markDailyMythicUsed();
+        const pts = Math.round(500 * sm); state.bonusPoints += pts; player.hasShield = true; state.extraShields = Math.min(2, state.extraShields + 1);
+        state.overdriveTimer = Math.max(state.overdriveTimer, 8); state.goldFlash = 0.85;
         spawnRecordConfetti(55); sfx.playNewRecord();
-        addPopup(player.x + 70, player.y - 58, `🏆 PACK PRESTIGE ! +${pts} PTS !`, COLORS.goldBright);
+        addPopup(player.x + 70, player.y - 58, `🏆 MYTHIQUE DU JOUR ! +${pts} PTS !`, COLORS.goldBright);
       }
       renderMerchantShop();
       updateHUD();
@@ -1732,9 +1773,9 @@
         player.squashX = 0.85; player.squashY = 1.18;
         sfx.playJump(false);
         spawnDust(player.x, player.y + player.halfH * player.gravDir, 7, getCurrentBiome().accent);
-      } else if (player.jumpCount < 2 || state.jetpackTimer > 0) {
+      } else if (player.jumpCount < (state.jetpackTimer > 0 ? 4 : 2)) {
         player.vy = -730 * player.gravDir;
-        player.jumpCount = Math.min(2, player.jumpCount + 1);
+        player.jumpCount += 1;
         player.squashX = 0.88; player.squashY = 1.14;
         sfx.playJump(true);
         spawnBurst(player.x, player.y, 10, state.jetpackTimer > 0 ? '#34d399' : getCurrentBiome().accent, COLORS.white);
@@ -1853,9 +1894,8 @@
       }
       if (state.rocketBoostTimer > 0) {
         state.rocketBoostTimer = Math.max(0, state.rocketBoostTimer - dt);
-        player.invulnTimer = Math.max(player.invulnTimer, 0.25);
         if (state.rocketBoostTimer === 0) {
-          player.invulnTimer = Math.max(player.invulnTimer, 1.0);
+          player.invulnTimer = Math.max(player.invulnTimer, 0.9);
           applyPlayModeSetup(getPlayMode());
         }
       }
@@ -1888,9 +1928,9 @@
 
       const d = getDiff();
       state.runTime += dt; state.levelTimer += dt;
-      let spd = lv.speed * d.speedMult; if (state.slowMoTimer > 0) spd *= 0.65;
+      let spd = lv.speed * d.speedMult; if (state.slowMoTimer > 0) spd *= 0.75;
       state.speed = spd; const dx = state.speed * dt;
-      const overdriveMult = (state.overdriveTimer > 0 ? 3 : 1) * state.permScoreMult;
+      const overdriveMult = (state.overdriveTimer > 0 ? 2 : 1) * state.permScoreMult;
       state.distance += dx * overdriveMult;
       state.score = Math.floor(state.distance * 0.042 * d.scoreMult) + state.bonusPoints;
 
@@ -1946,17 +1986,21 @@
           player.y = CEIL_Y + player.halfH; player.vy = 0; player.grounded = true; player.jumpCount = 0; landed = true;
         }
 
-        // Solid Rideable GD Blocks (works for BOTH normal gravity and inverted ceiling gravity!)
+        // Solid Rideable GD Blocks + Technical Crumbling Platforms!
         const pL = player.x - player.halfW + 6, pR = player.x + player.halfW - 6;
         for (const obs of state.obstacles) {
-          if (obs.kind !== 'block') continue;
+          if (obs.kind !== 'block' || obs.falling) continue;
           const bTop = obs.y - obs.h, bBot = obs.y;
           if (pR > obs.x + 4 && pL < obs.x + obs.w - 4) {
             if (player.gravDir === 1 && player.vy >= 0 && (player.prevY + player.halfH) <= bTop + 18 && (player.y + player.halfH) >= bTop) {
-              player.y = bTop - player.halfH; player.vy = 0; player.grounded = true; player.jumpCount = 0; landed = true; break;
+              player.y = bTop - player.halfH; player.vy = 0; player.grounded = true; player.jumpCount = 0; landed = true;
+              if (obs.fragile && !obs.crumbling) { obs.crumbling = true; sfx.playCrumble(); spawnDust(player.x, bTop + 4, 8, '#f59e0b'); }
+              break;
             }
             if (player.gravDir === -1 && player.vy <= 0 && (player.prevY - player.halfH) >= bBot - 18 && (player.y - player.halfH) <= bBot) {
-              player.y = bBot + player.halfH; player.vy = 0; player.grounded = true; player.jumpCount = 0; landed = true; break;
+              player.y = bBot + player.halfH; player.vy = 0; player.grounded = true; player.jumpCount = 0; landed = true;
+              if (obs.fragile && !obs.crumbling) { obs.crumbling = true; sfx.playCrumble(); spawnDust(player.x, bBot - 4, 8, '#f59e0b'); }
+              break;
             }
           }
         }
@@ -2014,10 +2058,13 @@
       if (!boss.active) {
         state.merchantTimer -= dt;
         if (state.merchantTimer <= 0) {
-          state.merchantTimer = 22 + Math.random() * 10;
-          const my = GROUND_Y - 76;
-          state.bonuses.push({ kind: 'merchant', x: LOGICAL_W + 110, y: my, baseY: my, w: 82, h: 52, phase: 0, collected: false });
-          addPopup(LOGICAL_W - 220, 118, '🚚 MARCHAND LOGISTIQUE EN APPROCHE !', COLORS.goldBright);
+          // Rare & unpredictable Merchant encounter (every 55-95s, 65% roll, needs >= 2 tickets!)
+          state.merchantTimer = 55 + Math.random() * 40;
+          if (state.tickets >= 2 && Math.random() < 0.65) {
+            const my = GROUND_Y - 76;
+            state.bonuses.push({ kind: 'merchant', x: LOGICAL_W + 110, y: my, baseY: my, w: 82, h: 52, phase: 0, collected: false });
+            addPopup(LOGICAL_W - 220, 118, '🚚 MARCHAND LOGISTIQUE EN APPROCHE !', COLORS.goldBright);
+          }
         }
       }
 
@@ -2031,12 +2078,22 @@
       for (let i = state.obstacles.length - 1; i >= 0; i--) {
         const obs = state.obstacles[i]; obs.x -= dx;
         if (obs.moveAmp) obs.y = obs.baseY + Math.sin(state.time * obs.moveFreq + obs.movePhase) * obs.moveAmp;
+        if (obs.fragile && obs.crumbling) {
+          if (!obs.falling) {
+            obs.crumbleTimer -= dt;
+            if (obs.crumbleTimer <= 0) { obs.falling = true; obs.fallVy = 90; spawnBurst(obs.x + obs.w * 0.5, obs.y - obs.h * 0.5, 10, '#f59e0b', '#fbbf24'); }
+          } else {
+            obs.fallVy += 1450 * dt;
+            obs.y += obs.fallVy * dt * (obs.invFragile ? -1 : 1);
+          }
+        }
         if (obs.kind === 'pad') {
           if (!obs.triggered && rectsOverlap(pBox, { x: obs.x, y: obs.y - obs.h, w: obs.w, h: obs.h })) {
             obs.triggered = true; player.vy = -1020 * player.gravDir; player.grounded = false; player.jumpCount = 1;
             sfx.playPad(); spawnBurst(obs.x + obs.w * 0.5, obs.y - 10, 14, COLORS.goldBright, COLORS.white);
           }
         } else if (obs.kind === 'block') {
+          if (obs.falling) { if (obs.x + obs.w < -160 || obs.y > LOGICAL_H + 120 || obs.y < -120) state.obstacles.splice(i, 1); continue; }
           // Only lethal on front vertical wall collision!
           const sideBox = { x: obs.x + 2, y: obs.y - obs.h + 12, w: 16, h: Math.max(4, obs.h - 24) };
           if (rectsOverlap(pBox, sideBox)) {
@@ -2133,8 +2190,11 @@
         }
         return;
       }
-      // Cube & Inverted AI: jump cleanly over spikes, walls & low hazards!
+      // Cube & Inverted AI: jump off crumbling platforms & over spikes/walls!
       for (const obs of state.obstacles) {
+        if (obs.fragile && obs.crumbling && !obs.falling && player.grounded && Math.abs(player.x - (obs.x + obs.w * 0.5)) < obs.w * 0.55) {
+          handleTapAction(); return;
+        }
         const dist = obs.x - player.x;
         if (dist > 20 && dist < 145) {
           const onFloor = player.gravDir === 1 && obs.y > GROUND_Y - 80;
@@ -2526,14 +2586,25 @@
       for (const obs of state.obstacles) {
         const { x, y, w, h, type } = obs;
         if (type === 'block') {
-          ctx.fillStyle = '#0f2746'; roundRect(x, y - h, w, h, 5); ctx.fill();
-          ctx.strokeStyle = obs.moveAmp ? '#38bdf8' : 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.6; ctx.stroke();
-          // Glowing safe top & bottom runway strips!
-          ctx.fillStyle = '#22c55e'; ctx.fillRect(x + 2, y - h, w - 4, 5);
-          ctx.fillStyle = '#22d3ee'; ctx.fillRect(x + 2, y - 5, w - 4, 5);
-          if (obs.moveAmp) {
+          const jx = (obs.fragile && obs.crumbling && !obs.falling) ? (Math.random() - 0.5) * 6 : 0;
+          const bx = x + jx;
+          ctx.fillStyle = obs.fragile ? '#451a03' : '#0f2746'; roundRect(bx, y - h, w, h, 5); ctx.fill();
+          ctx.strokeStyle = obs.fragile ? '#f59e0b' : (obs.moveAmp ? '#38bdf8' : 'rgba(255,255,255,0.22)'); ctx.lineWidth = 1.8; ctx.stroke();
+          // Glowing safe top & bottom runway strips (Amber cracked deck for fragile platforms!)
+          ctx.fillStyle = obs.fragile ? '#f59e0b' : '#22c55e'; ctx.fillRect(bx + 2, y - h, w - 4, 5);
+          ctx.fillStyle = obs.fragile ? '#fbbf24' : '#22d3ee'; ctx.fillRect(bx + 2, y - 5, w - 4, 5);
+          if (obs.fragile) {
+            // Crack lines + warning indicator
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(bx + w * 0.3, y - h + 5); ctx.lineTo(bx + w * 0.38, y - h * 0.5); ctx.lineTo(bx + w * 0.32, y - 5);
+            ctx.moveTo(bx + w * 0.72, y - h + 5); ctx.lineTo(bx + w * 0.64, y - h * 0.45); ctx.lineTo(bx + w * 0.7, y - 5);
+            ctx.stroke();
+            ctx.fillStyle = '#fde68a'; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('⚠ FRAGILE', bx + w * 0.5, y - h * 0.5);
+          } else if (obs.moveAmp) {
             ctx.fillStyle = 'rgba(56,189,248,0.85)'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText('▲ ▼', x + w * 0.5, y - h * 0.5);
+            ctx.fillText('▲ ▼', bx + w * 0.5, y - h * 0.5);
           }
         } else if (type === 'pad') {
           ctx.fillStyle = '#1e293b'; ctx.fillRect(x, y - 6, w, 6);
@@ -2711,7 +2782,7 @@
       if (state.mode === 'playing') {
         const pills = [];
         if (state.bulldozerTimer > 0) pills.push({ label: `BULLDOZER ${state.bulldozerTimer.toFixed(1)}s`, color: '#e879f9' });
-        if (state.overdriveTimer > 0) pills.push({ label: `OVERDRIVE ×3 ${state.overdriveTimer.toFixed(1)}s`, color: COLORS.goldBright });
+        if (state.overdriveTimer > 0) pills.push({ label: `OVERDRIVE ×2 ${state.overdriveTimer.toFixed(1)}s`, color: COLORS.goldBright });
         if (state.slowMoTimer > 0) pills.push({ label: `CHRONO-FREIN ${state.slowMoTimer.toFixed(1)}s`, color: COLORS.cyan });
         if (state.droneTimer > 0) pills.push({ label: `DRONE GT ${state.droneTimer.toFixed(1)}s`, color: '#c084fc' });
         if (state.rocketBoostTimer > 0) pills.push({ label: `FUSÉE EXPRESS ${state.rocketBoostTimer.toFixed(1)}s`, color: '#fb923c' });
