@@ -2090,6 +2090,7 @@
     function getBasePlayMode() {
       if (state.modeOverride !== 'auto') return state.modeOverride;
       if (state.activePortalMode) return state.activePortalMode;
+      if (state.isEndless) return 'cube';
       return getCurrentLevel().mode;
     }
     function getPlayMode() {
@@ -2291,6 +2292,7 @@
       }
 
       applyPlayModeSetup(pm);
+      state.lastPlayMode = pm;
       player.held = false; player.justPressed = false;
       state.startGraceInput = 0.16; // Prevents startup click/Space from causing an unintended hop!
       state.skipNextDt = true;      // Prevents first-frame dt spike / stutter!
@@ -3265,6 +3267,12 @@
       state.time += dt; player.beaconPhase += dt * 7.5;
       if (state.startGraceInput > 0) state.startGraceInput = Math.max(0, state.startGraceInput - dt);
       const lv = getCurrentLevel(), pm = getPlayMode(), bm = getCurrentBiome();
+      if (state.mode === 'playing' && state.lastPlayMode && pm !== state.lastPlayMode) {
+        purgeIncompatibleObstacles(pm, player.x - 40);
+        applyPlayModeSetup(pm);
+        player.invulnTimer = Math.max(player.invulnTimer, 0.85);
+      }
+      state.lastPlayMode = pm;
       sfx.tickMusic(dt, state.mode === 'playing', lv.biome, boss.active, Boolean(lv.isGrail));
 
       if (state.mode === 'shopping') {
@@ -3346,7 +3354,7 @@
       state.tgvX += 460 * dt; if (state.tgvX > LOGICAL_W + 420) state.tgvX = -520;
 
       if (state.mode === 'idle') {
-        const s = 120; state.bgOffset = (state.bgOffset + s * 0.16 * dt) % 640; state.midOffset = (state.midOffset + s * 0.45 * dt) % 420; state.fgOffset = (state.fgOffset + s * dt) % 160;
+        const s = 120; state.bgOffset += s * 0.16 * dt; state.midOffset += s * 0.45 * dt; state.fgOffset += s * dt;
         player.wheelAngle += (s * dt) / 14; updateParticlesAndPopups(dt);
         // Auto-start TV Attract Demo after 30s of idle inactivity!
         if (!state.awaitingName) {
@@ -3385,6 +3393,17 @@
       }
       // Well-Spaced Geometry Dash Portals (max 2 per level, >= 5.2s breathing room, NEVER 2 portals back-to-back!)
       if (state.portalCooldown > 0) state.portalCooldown = Math.max(0, state.portalCooldown - dt);
+      if (state.isEndless && !boss.active && state.modeOverride === 'auto' && state.portals.length === 0 && state.portalCooldown <= 0 && state.levelTimer >= 16) {
+        state.levelTimer = 0;
+        const pCycle = ['cube', 'rocket', 'wave', 'ball', 'inverted'];
+        let targetM = pCycle[Math.floor(Math.random() * pCycle.length)];
+        if (targetM === pm) targetM = pCycle[(pCycle.indexOf(pm) + 1) % pCycle.length];
+        let maxObsX = LOGICAL_W + 120;
+        for (const o of state.obstacles) maxObsX = Math.max(maxObsX, o.x + o.w + 185);
+        state.portals.push({ x: maxObsX, used: false, targetMode: targetM });
+        state.chunkCooldown = Math.max(state.chunkCooldown, 0.85);
+        state.portalCooldown = 6.0;
+      }
       if (!state.isEndless && !boss.active && lv.num >= 3 && state.modeOverride === 'auto' && state.portals.length === 0 && state.portalCooldown <= 0) {
         const lvPct = state.levelTimer / lv.dur;
         const pCycle = ['rocket', 'wave', 'ball', 'inverted', 'cube'];
@@ -3469,7 +3488,7 @@
       if (state.demoMode) runDemoAI(pm);
 
       updateHUD();
-      state.bgOffset = (state.bgOffset + dx * 0.16) % 640; state.midOffset = (state.midOffset + dx * 0.45) % 420; state.fgOffset = (state.fgOffset + dx) % 160;
+      state.bgOffset += dx * 0.16; state.midOffset += dx * 0.45; state.fgOffset += dx;
 
       // Kinetic trail for Wave, Rocket, Ball & Cyber-Geometry (capped for 60 FPS)!
       state.trail.push({ x: player.x, y: player.y, life: pm === 'wave' ? 0.55 : 0.25 });
@@ -4080,7 +4099,7 @@
       ctx.fillStyle = _G.ceil; ctx.fillRect(0, 0, LOGICAL_W, CEIL_Y);
       ctx.fillStyle = accent; ctx.fillRect(0, CEIL_Y - 3, LOGICAL_W, 3);
       ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      for (let x = -state.fgOffset; x < LOGICAL_W + 80; x += 80) ctx.fillRect(x, CEIL_Y - 14, 38, 4);
+      for (let x = -(state.fgOffset % 80); x < LOGICAL_W + 80; x += 80) ctx.fillRect(x, CEIL_Y - 14, 38, 4);
     }
 
     function drawBiome() {
@@ -4121,7 +4140,7 @@
 
         // Layered city / logistics hub skyline silhouette
         ctx.fillStyle = 'rgba(12, 24, 48, 0.78)';
-        for (let x = -state.bgOffset; x < LOGICAL_W + 640; x += 640) {
+        for (let x = -(state.bgOffset % 640); x < LOGICAL_W + 640; x += 640) {
           ctx.fillRect(x + 20, 240, 80, 208); ctx.fillRect(x + 115, 200, 65, 248); ctx.fillRect(x + 200, 260, 110, 188);
           ctx.fillRect(x + 340, 210, 90, 238); ctx.fillRect(x + 455, 250, 140, 198);
           // Rooftop warning beacons & lit office windows
@@ -4136,7 +4155,7 @@
         ctx.fillStyle = '#334155'; ctx.fillRect(0, 284, LOGICAL_W, 3);
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(0, 244); ctx.lineTo(LOGICAL_W, 244); ctx.stroke();
-        for (let x = -state.midOffset; x < LOGICAL_W + 210; x += 210) {
+        for (let x = -(state.midOffset % 210); x < LOGICAL_W + 210; x += 210) {
           ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 90, 300, 22, GROUND_Y - 300);
           ctx.fillStyle = '#1e293b'; ctx.fillRect(x + 93, 300, 5, GROUND_Y - 300);
           // Concrete viaduct bridge arch between piers
@@ -4164,7 +4183,7 @@
         ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(tx + 280, 276, 3.8, 0, Math.PI * 2); ctx.fill();
 
         // ULTRA-REALISTIC EUROPEAN GT LOGISTICS 25 ANS SEMI-TRUCKS (Volvo/Renault T-High Style!)
-        for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
+        for (let x = -(state.midOffset % 420); x < LOGICAL_W + 420; x += 420) {
           const tx0 = x + 18;
           // Ground contact shadow + warm LED headlight beam cone on highway
           ctx.fillStyle = 'rgba(2, 6, 18, 0.5)'; ctx.fillRect(tx0 + 4, 428, 274, 8);
@@ -4218,7 +4237,7 @@
         drawConcreteFloor(0.08);
       } else if (b === 'cea_wafer') {
         ctx.fillStyle = _G.skyCea; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
-        for (let x = -state.bgOffset; x < LOGICAL_W + 640; x += 640) {
+        for (let x = -(state.bgOffset % 640); x < LOGICAL_W + 640; x += 640) {
           const wx = x + 32, wy = 74, ww = 576, wh = 134;
           ctx.save(); ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
           ctx.fillStyle = _G.winCea; ctx.fillRect(wx, wy, ww, wh);
@@ -4228,7 +4247,7 @@
           ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.strokeRect(wx, wy, ww, wh);
         }
         let bi = 0;
-        for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
+        for (let x = -(state.midOffset % 420); x < LOGICAL_W + 420; x += 420) {
           bi++; const isY = bi % 2 === 0, bx = x + 32, bw = 262, by = 224;
           ctx.fillStyle = _G.machCea; roundRect(bx, by, bw, GROUND_Y - by, 7); ctx.fill();
           ctx.fillStyle = isY ? '#eab308' : '#0284c7'; ctx.fillRect(bx + 2, by + 16, bw - 4, 8);
@@ -4261,7 +4280,7 @@
           ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(x + 168, CEIL_Y + 16, 2.5, 0, Math.PI * 2); ctx.fill();
         }
         ctx.fillStyle = _G.floorCea; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
-        ctx.fillStyle = '#0284c7'; for (let x = -state.fgOffset; x < LOGICAL_W + 160; x += 80) ctx.fillRect(x, GROUND_Y + 20, 44, 5);
+        ctx.fillStyle = '#0284c7'; for (let x = -(state.fgOffset % 80); x < LOGICAL_W + 160; x += 80) ctx.fillRect(x, GROUND_Y + 20, 44, 5);
       } else if (b === 'space') {
         // ULTRA-REALISTIC LOW-EARTH ORBIT, GLOWING EARTH CURVATURE & ISS SPACE STATION!
         ctx.fillStyle = _G.skySpace; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
@@ -4319,7 +4338,7 @@
         ctx.fillStyle = '#0f172a'; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
         ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, GROUND_Y, LOGICAL_W, 3.5);
         ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
-        for (let x = -state.fgOffset; x < LOGICAL_W + 160; x += 80) ctx.fillRect(x, GROUND_Y + 16, 48, 4);
+        for (let x = -(state.fgOffset % 80); x < LOGICAL_W + 160; x += 80) ctx.fillRect(x, GROUND_Y + 16, 48, 4);
       } else if (b === 'geometry') {
         // ×10,000 GEOMETRY DASH CYBER VISUAL OVERHAUL (BEAT-SYNCED, 60 FPS!)
         const isSpace = false;
@@ -4365,7 +4384,7 @@
         ctx.lineWidth = 1.3;
         for (let x = -(state.bgOffset % 80); x < LOGICAL_W + 80; x += 80) { ctx.beginPath(); ctx.moveTo(x, CEIL_Y); ctx.lineTo(x, GROUND_Y); ctx.stroke(); }
         for (let y = CEIL_Y; y < GROUND_Y; y += 80) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LOGICAL_W, y); ctx.stroke(); }
-        for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
+        for (let x = -(state.midOffset % 420); x < LOGICAL_W + 420; x += 420) {
           for (let eq = 0; eq < 5; eq++) {
             const bx = x + 36 + eq * 68, bh = 74 + ((eq * 47) % 120) + pulse * 42;
             const isCyan = eq % 2 === 0;
@@ -4386,7 +4405,7 @@
         // Horizontal perspective depth lines
         for (const dy of [12, 28, 48, 72]) { ctx.beginPath(); ctx.moveTo(0, GROUND_Y + dy); ctx.lineTo(LOGICAL_W, GROUND_Y + dy); ctx.stroke(); }
         // Slanted perspective rails scrolling with foreground
-        for (let x = -state.fgOffset - 160; x < LOGICAL_W + 240; x += 80) {
+        for (let x = -(state.fgOffset % 80) - 160; x < LOGICAL_W + 240; x += 80) {
           const slant = (x - LOGICAL_W * 0.5) * 0.38;
           ctx.beginPath(); ctx.moveTo(x, GROUND_Y + 4); ctx.lineTo(x + slant, LOGICAL_H); ctx.stroke();
         }
@@ -4396,7 +4415,7 @@
         const t = state.time;
 
         // 1. Far Reinforced Concrete Bunker Arches + Ribbed Steel Girders + Tactical Hangar Floodlights
-        for (let x = -state.bgOffset; x < LOGICAL_W + 640; x += 640) {
+        for (let x = -(state.bgOffset % 640); x < LOGICAL_W + 640; x += 640) {
           // Ribbed hardened arch vault
           ctx.strokeStyle = 'rgba(71, 85, 105, 0.38)'; ctx.lineWidth = 18;
           ctx.beginPath(); ctx.arc(x + 320, GROUND_Y, 300, Math.PI, 0); ctx.stroke();
@@ -4497,7 +4516,7 @@
         ctx.restore();
 
         // 4. Mid-Ground Armored Military Crates & Blast Doors (GT-DEF // 25)
-        for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
+        for (let x = -(state.midOffset % 420); x < LOGICAL_W + 420; x += 420) {
           ctx.fillStyle = '#18261d'; roundRect(x + 36, 294, 182, GROUND_Y - 294, 5); ctx.fill();
           ctx.fillStyle = 'rgba(255, 255, 255, 0.06)'; ctx.fillRect(x + 40, 298, 174, 14);
           ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 52, 336, 150, 4); ctx.fillRect(x + 52, 366, 150, 4);
@@ -4542,7 +4561,7 @@
         }
         ctx.globalAlpha = 1;
         // 3. Illuminated Triumphal Golden Arches & Radiating GT 25 Ans Crests!
-        for (let x = -state.bgOffset; x < LOGICAL_W + 640; x += 640) {
+        for (let x = -(state.bgOffset % 640); x < LOGICAL_W + 640; x += 640) {
           ctx.strokeStyle = 'rgba(245,202,76,0.22)'; ctx.lineWidth = 14;
           ctx.beginPath(); ctx.arc(x + 320, GROUND_Y, 276, Math.PI, 0); ctx.stroke();
           ctx.strokeStyle = 'rgba(245,202,76,0.78)'; ctx.lineWidth = 3.5;
@@ -4570,7 +4589,7 @@
         ctx.fillStyle = '#7f1d1d'; ctx.fillRect(0, GROUND_Y + 6, LOGICAL_W, 38);
         ctx.fillStyle = COLORS.goldBright; ctx.fillRect(0, GROUND_Y, LOGICAL_W, 4); ctx.fillRect(0, GROUND_Y + 44, LOGICAL_W, 3);
         ctx.fillStyle = 'rgba(254, 240, 138, 0.55)';
-        for (let x = -state.fgOffset; x < LOGICAL_W + 80; x += 80) {
+        for (let x = -(state.fgOffset % 80); x < LOGICAL_W + 80; x += 80) {
           ctx.beginPath(); ctx.moveTo(x, GROUND_Y + 25); ctx.lineTo(x + 16, GROUND_Y + 16); ctx.lineTo(x + 26, GROUND_Y + 16); ctx.lineTo(x + 10, GROUND_Y + 25); ctx.lineTo(x + 26, GROUND_Y + 34); ctx.lineTo(x + 16, GROUND_Y + 34); ctx.closePath(); ctx.fill();
         }
       } else if (b === 'aero') {
@@ -4578,7 +4597,7 @@
         ctx.fillStyle = _G.skyAero; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
         const t = state.time;
         // 1. Panoramic Sunset Airport Glass Windows + Commercial Airliner Taking Off Outside!
-        for (let x = -state.bgOffset; x < LOGICAL_W + 640; x += 640) {
+        for (let x = -(state.bgOffset % 640); x < LOGICAL_W + 640; x += 640) {
           ctx.fillStyle = 'rgba(255, 237, 213, 0.14)'; ctx.fillRect(x + 28, CEIL_Y + 20, 584, 150);
           ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.strokeRect(x + 28, CEIL_Y + 20, 584, 150);
           for (let mx = x + 174; mx < x + 600; mx += 146) { ctx.beginPath(); ctx.moveTo(mx, CEIL_Y + 20); ctx.lineTo(mx, CEIL_Y + 170); ctx.stroke(); }
@@ -4595,7 +4614,7 @@
         ctx.restore();
 
         // 2. Giant A350 Widebody Airliner Fuselage on Yellow Industrial Assembly Cradles + Spinning Jet Turbine Stands!
-        for (let x = -state.midOffset; x < LOGICAL_W + 520; x += 520) {
+        for (let x = -(state.midOffset % 520); x < LOGICAL_W + 520; x += 520) {
           const fx = x + 30;
           // Volumetric warm hangar spotlight
           ctx.fillStyle = _G.coneAero;
@@ -4658,7 +4677,7 @@
 
         // Mid Layer 2: Volumetric High-Bay LED Fixtures, Loading Docks & Detailed Multi-Bay Pallet Racks
         let bayIdx = 0;
-        for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
+        for (let x = -(state.midOffset % 420); x < LOGICAL_W + 420; x += 420) {
           bayIdx++;
           const lx = x + 210;
           ctx.fillStyle = _G.coneStd;
@@ -4765,11 +4784,11 @@
       ctx.fillStyle = _G.floorConcrete; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
       if (dark > 0) { ctx.fillStyle = `rgba(5,13,28,${dark})`; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y); }
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, GROUND_Y, LOGICAL_W, 3);
-      ctx.fillStyle = COLORS.hazardYellow; for (let x = -state.fgOffset; x < LOGICAL_W + 160; x += 80) ctx.fillRect(x, GROUND_Y + 20, 44, 5);
+      ctx.fillStyle = COLORS.hazardYellow; for (let x = -(state.fgOffset % 80); x < LOGICAL_W + 160; x += 80) ctx.fillRect(x, GROUND_Y + 20, 44, 5);
       const bandY = GROUND_Y + 48;
       ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(0, bandY, LOGICAL_W, 18);
       ctx.fillStyle = COLORS.hazardBlack;
-      for (let x = -state.fgOffset - 64; x < LOGICAL_W + 64; x += 32) { ctx.beginPath(); ctx.moveTo(x, bandY + 18); ctx.lineTo(x + 12, bandY); ctx.lineTo(x + 24, bandY); ctx.lineTo(x + 12, bandY + 18); ctx.closePath(); ctx.fill(); }
+      for (let x = -(state.fgOffset % 32) - 64; x < LOGICAL_W + 64; x += 32) { ctx.beginPath(); ctx.moveTo(x, bandY + 18); ctx.lineTo(x + 12, bandY); ctx.lineTo(x + 24, bandY); ctx.lineTo(x + 12, bandY + 18); ctx.closePath(); ctx.fill(); }
       ctx.fillStyle = COLORS.navy; ctx.fillRect(0, bandY + 18, LOGICAL_W, LOGICAL_H - (bandY + 18));
     }
 
