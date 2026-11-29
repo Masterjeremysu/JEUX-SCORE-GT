@@ -1365,170 +1365,194 @@
       return arr[idx];
     }
 
-    function makeRandomBlock(bId, x, y, w, h, inverted = false) {
+    function makeRandomBlock(bId, x, y, w, h, inverted = false, lvNum = 1) {
+      // Progressive block mechanics: Levels 1-4 = 100% solid, 5-9 = occasional lift, 10+ = fragile & lift!
+      const fragileChance = lvNum < 8 ? 0 : (lvNum < 15 ? 0.16 : 0.28);
+      const liftChance = lvNum < 5 ? 0 : (lvNum < 12 ? 0.14 : 0.22);
       const roll = Math.random();
-      if (roll < 0.28) {
-        return { kind: 'block', type: 'block', fragile: true, invFragile: inverted, crumbling: false, crumbleTimer: 0.38, falling: false, fallVy: 0, biome: bId, x, y, w, h };
+      if (roll < fragileChance) {
+        return { kind: 'block', type: 'block', fragile: true, invFragile: inverted, crumbling: false, crumbleTimer: 0.42, falling: false, fallVy: 0, biome: bId, x, y, w, h };
       }
-      if (roll < 0.48) {
-        const amp = Math.round(rand(18, 32));
-        return { kind: 'block', type: 'block', biome: bId, x, y, baseY: y, w, h, moveAmp: amp, moveFreq: rand(2.0, 2.9), movePhase: Math.random() * 6.28 };
+      if (roll < fragileChance + liftChance) {
+        const amp = Math.round(rand(16, 28));
+        return { kind: 'block', type: 'block', biome: bId, x, y, baseY: y, w, h, moveAmp: amp, moveFreq: rand(1.9, 2.6), movePhase: Math.random() * 6.28 };
       }
       return { kind: 'block', type: 'block', biome: bId, x, y, w, h };
     }
 
     function spawnGeometryDashChunk() {
-      const pm = getPlayMode(), bId = getCurrentLevel().biome;
-      let cursorX = LOGICAL_W + Math.round(rand(60, 140));
-      const spdFactor = Math.max(0.85, Math.min(1.25, state.speed / 500));
+      const lv = getCurrentLevel(), lvNum = state.isEndless ? Math.min(25, 1 + Math.floor(state.score / 350)) : lv.num;
+      const pm = getPlayMode(), bId = lv.biome;
+      // Progressive Difficulty Curve (0.0 on Lv.1 -> 1.0 on Lv.25): generous spacing early, tighter later!
+      const prog = Math.max(0, Math.min(1, (lvNum - 1) / 24));
+      const easeMult = 1.48 - prog * 0.48; // 1.48x generous spacing on Lv.1 -> 1.00x on Lv.25
+      const spdFactor = Math.max(0.92, state.speed / 470);
 
-      // 1. ROCKET & WAVE MODES: Fully Procedural Aerial Elements (Zero Metronome!)
+      // Anti-overlap safety: NEVER spawn closer than minSafeLead from the rightmost existing obstacle!
+      let rightmostX = LOGICAL_W;
+      for (const o of state.obstacles) rightmostX = Math.max(rightmostX, o.x + o.w);
+      const minSafeLead = Math.round(175 * easeMult * spdFactor);
+      let cursorX = Math.max(LOGICAL_W + Math.round(rand(60, 120)), rightmostX + minSafeLead);
+
+      // 1. ROCKET & WAVE MODES: Progressive Aerial Corridors (Wider & Calmer early!)
       if (pm === 'rocket' || pm === 'wave') {
-        const count = Math.random() < 0.45 ? 2 : 3;
-        let lastCenter = rand(150, 340);
+        const count = lvNum <= 7 ? 2 : (Math.random() < 0.5 ? 2 : 3);
+        const pool = lvNum <= 7 ? ['gate', 'saw'] : (lvNum <= 14 ? ['gate', 'saw', 'laser', 'crate'] : ['gate', 'saw', 'drone', 'laser', 'crate']);
+        let lastCenter = rand(165, 325);
         for (let i = 0; i < count; i++) {
-          const elem = pickNoRepeat(['gate', 'saw', 'drone', 'laser', 'crate']);
-          const gapH = (pm === 'wave' ? 168 : 158) + rand(-8, 18);
-          const center = Math.max(145, Math.min(345, lastCenter + rand(-115, 115)));
+          const elem = pickNoRepeat(pool);
+          const gapH = (pm === 'wave' ? 182 : 174) - prog * 18 + rand(-4, 14);
+          const center = Math.max(150, Math.min(340, lastCenter + rand(-95, 95)));
           lastCenter = center;
 
           if (elem === 'gate') {
-            const topH = Math.max(30, center - gapH * 0.5 - CEIL_Y);
-            const botTop = center + gapH * 0.5, botH = Math.max(30, GROUND_Y - botTop);
-            state.obstacles.push({ kind: 'hazard', type: 'pillar_top', biome: bId, x: cursorX, y: CEIL_Y + topH, w: Math.round(rand(52, 72)), h: topH });
-            state.obstacles.push({ kind: 'hazard', type: 'pillar_bot', biome: bId, x: cursorX, y: GROUND_Y, w: Math.round(rand(52, 72)), h: botH });
+            const gw = Math.round(rand(52, 68));
+            const topH = Math.max(28, center - gapH * 0.5 - CEIL_Y);
+            const botTop = center + gapH * 0.5, botH = Math.max(28, GROUND_Y - botTop);
+            state.obstacles.push({ kind: 'hazard', type: 'pillar_top', biome: bId, x: cursorX, y: CEIL_Y + topH, w: gw, h: topH });
+            state.obstacles.push({ kind: 'hazard', type: 'pillar_bot', biome: bId, x: cursorX, y: GROUND_Y, w: gw, h: botH });
             if (Math.random() < 0.65) state.bonuses.push({ kind: 'ticket', x: cursorX + 6, y: center - 15, baseY: center - 15, w: 50, h: 30, phase: Math.random() * 6, collected: false });
+            cursorX += gw + Math.round(rand(235, 315) * easeMult * spdFactor);
           } else if (elem === 'saw') {
-            const sz = Math.round(rand(66, 92));
-            const sy = Math.random() < 0.5 ? CEIL_Y + sz + rand(12, 65) : GROUND_Y - rand(10, 70);
+            const sz = Math.round(rand(62, 82));
+            const sy = Math.random() < 0.5 ? CEIL_Y + sz + rand(14, 58) : GROUND_Y - rand(12, 62);
             state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: cursorX, y: sy, w: sz, h: sz });
+            cursorX += sz + Math.round(rand(220, 295) * easeMult * spdFactor);
           } else if (elem === 'drone') {
-            const dy = rand(165, 330);
-            state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: cursorX, y: dy, baseY: dy, w: 62, h: 40, moveAmp: Math.round(rand(42, 72)), moveFreq: rand(2.2, 3.2), movePhase: Math.random() * 6.28 });
+            const dy = rand(175, 320);
+            state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: cursorX, y: dy, baseY: dy, w: 62, h: 40, moveAmp: Math.round(rand(38, 62)), moveFreq: rand(2.1, 2.9), movePhase: Math.random() * 6.28 });
+            cursorX += 62 + Math.round(rand(230, 305) * easeMult * spdFactor);
           } else if (elem === 'laser') {
             const fromTop = Math.random() < 0.5;
-            const lh = Math.round(rand(110, 165));
+            const lh = Math.round(rand(105, 148));
             state.obstacles.push({ kind: 'hazard', type: 'laser_gate', biome: bId, x: cursorX, y: fromTop ? CEIL_Y + lh : GROUND_Y, w: 26, h: lh });
+            cursorX += 26 + Math.round(rand(235, 305) * easeMult * spdFactor);
           } else {
-            const ch = Math.round(rand(58, 74));
-            const cy = CEIL_Y + ch + rand(40, 120);
-            state.obstacles.push({ kind: 'hazard', type: 'crane_crate', biome: bId, x: cursorX, y: cy, baseY: cy, w: Math.round(rand(70, 88)), h: ch, moveAmp: 12, moveFreq: rand(2.0, 2.8), movePhase: Math.random() * 6.28 });
+            const cw = Math.round(rand(70, 84)), ch = Math.round(rand(56, 70));
+            const cy = CEIL_Y + ch + rand(40, 110);
+            state.obstacles.push({ kind: 'hazard', type: 'crane_crate', biome: bId, x: cursorX, y: cy, baseY: cy, w: cw, h: ch, moveAmp: 10, moveFreq: rand(1.9, 2.5), movePhase: Math.random() * 6.28 });
+            cursorX += cw + Math.round(rand(230, 300) * easeMult * spdFactor);
           }
-          cursorX += Math.round(rand(210, 325) * spdFactor);
         }
-        return rand(0.95, 1.48);
+        return Math.max(0.95, ((cursorX - LOGICAL_W) / Math.max(360, state.speed)) + rand(0.05, 0.32));
       }
 
-      // 2. BALL (FLIP-GRAVITY) MODE: Procedural Floor/Ceiling Hazards & Random Blocks
+      // 2. BALL (FLIP-GRAVITY) MODE: Progressive Floor/Ceiling Hazards
       if (pm === 'ball') {
-        const steps = Math.random() < 0.5 ? 2 : 3;
+        const steps = lvNum <= 7 ? 2 : (Math.random() < 0.55 ? 2 : 3);
+        const pool = lvNum <= 7 ? ['spike', 'block', 'saw'] : ['spike', 'saw', 'laser', 'block', 'drone'];
         let onTop = Math.random() < 0.5;
         for (let i = 0; i < steps; i++) {
-          const kind = pickNoRepeat(['spike', 'saw', 'laser', 'block', 'drone']);
+          const kind = pickNoRepeat(pool);
           if (kind === 'block') {
-            const bw = Math.round(rand(115, 195)), bh = Math.round(rand(38, 56));
+            const bw = Math.round(rand(120, 195)), bh = Math.round(rand(38, 54));
             const by = onTop ? CEIL_Y + bh : GROUND_Y;
-            state.obstacles.push(makeRandomBlock(bId, cursorX, by, bw, bh, onTop));
+            state.obstacles.push(makeRandomBlock(bId, cursorX, by, bw, bh, onTop, lvNum));
             if (Math.random() < 0.6) state.bonuses.push({ kind: 'ticket', x: cursorX + bw * 0.4, y: onTop ? by + 18 : by - bh - 44, baseY: onTop ? by + 18 : by - bh - 44, w: 50, h: 30, phase: 0, collected: false });
-            cursorX += bw + Math.round(rand(85, 165) * spdFactor);
+            cursorX += bw + Math.round(rand(145, 215) * easeMult * spdFactor);
           } else if (kind === 'saw') {
-            const sz = Math.round(rand(58, 74));
+            const sz = Math.round(rand(56, 70));
             state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: cursorX, y: onTop ? CEIL_Y + sz - 4 : GROUND_Y + 6, w: sz, h: sz });
-            cursorX += Math.round(rand(165, 255) * spdFactor);
+            cursorX += sz + Math.round(rand(190, 260) * easeMult * spdFactor);
           } else if (kind === 'laser') {
-            const lh = Math.round(rand(88, 125));
+            const lh = Math.round(rand(84, 116));
             state.obstacles.push({ kind: 'hazard', type: 'laser_gate', biome: bId, x: cursorX, y: onTop ? CEIL_Y + lh : GROUND_Y, w: 24, h: lh });
-            cursorX += Math.round(rand(165, 245) * spdFactor);
+            cursorX += 24 + Math.round(rand(200, 265) * easeMult * spdFactor);
           } else if (kind === 'drone') {
-            const dy = rand(180, 310);
-            state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: cursorX, y: dy, baseY: dy, w: 62, h: 40, moveAmp: Math.round(rand(35, 55)), moveFreq: rand(2.3, 3.1), movePhase: Math.random() * 6.28 });
-            cursorX += Math.round(rand(175, 255) * spdFactor);
+            const dy = rand(185, 305);
+            state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: cursorX, y: dy, baseY: dy, w: 62, h: 40, moveAmp: Math.round(rand(30, 48)), moveFreq: rand(2.2, 2.9), movePhase: Math.random() * 6.28 });
+            cursorX += 62 + Math.round(rand(200, 265) * easeMult * spdFactor);
           } else {
-            const sw = Math.random() < 0.5 ? 46 : 74;
-            state.obstacles.push({ kind: 'hazard', type: onTop ? 'spike_down' : 'spike_up', biome: bId, x: cursorX, y: onTop ? CEIL_Y + 44 : GROUND_Y, w: sw, h: 44 });
-            cursorX += Math.round(rand(165, 245) * spdFactor);
+            const sw = (lvNum <= 5 || Math.random() < 0.55) ? 44 : 70;
+            state.obstacles.push({ kind: 'hazard', type: onTop ? 'spike_down' : 'spike_up', biome: bId, x: cursorX, y: onTop ? CEIL_Y + 44 : GROUND_Y, w: sw, h: 42 });
+            cursorX += sw + Math.round(rand(195, 260) * easeMult * spdFactor);
           }
           if (Math.random() < 0.72) onTop = !onTop;
         }
-        return rand(0.92, 1.45);
+        return Math.max(0.95, ((cursorX - LOGICAL_W) / Math.max(360, state.speed)) + rand(0.05, 0.30));
       }
 
-      // 3. CUBE (FENWICK) & INVERTED (CEILING) MODES: TRUE PROCEDURAL COMPOSER (ZERO FIXED JUMP PATTERN!)
+      // 3. CUBE (FENWICK) & INVERTED (CEILING): 5-TIER PROGRESSIVE PROCEDURAL COMPOSER!
       const isInv = pm === 'inverted';
-      const segCount = Math.random() < 0.35 ? 2 : (Math.random() < 0.75 ? 3 : 4);
-      let prevElev = 0; // tracks height above floor (or below ceiling) for guaranteed jump reachability!
+      const segCount = lvNum <= 3 ? 2 : (lvNum <= 9 ? (Math.random() < 0.65 ? 2 : 3) : (Math.random() < 0.45 ? 2 : 3));
+      // Progressive element unlocks across the 25 levels!
+      let pool;
+      if (lvNum <= 3) pool = ['block', 'spike', 'pad_jump'];
+      else if (lvNum <= 7) pool = ['block', 'spike', 'saw', 'laser', 'pad_jump'];
+      else if (lvNum <= 14) pool = ['block', 'spike', 'saw', 'laser', 'crate', 'pad_jump'];
+      else pool = ['block', 'spike', 'saw', 'laser', 'drone', 'crate', 'pad_jump'];
 
+      let prevElev = 0;
       for (let i = 0; i < segCount; i++) {
-        const elem = pickNoRepeat(['block', 'spike', 'saw', 'laser', 'drone', 'crate', 'pad_jump']);
+        const elem = pickNoRepeat(pool);
 
         if (elem === 'block') {
-          const bw = Math.round(rand(96, 178));
-          // Reachable random elevation step (smoothly up/down within jump height!)
-          const elev = Math.max(0, Math.min(108, prevElev + rand(-55, 68)));
-          const bh = elev < 16 ? Math.round(rand(42, 66)) : Math.round(rand(30, 42));
+          const bw = Math.round(rand(110, 185));
+          const maxElev = lvNum <= 3 ? 64 : 102;
+          const elev = Math.max(0, Math.min(maxElev, prevElev + rand(-50, 58)));
+          const bh = elev < 16 ? Math.round(rand(42, 60)) : Math.round(rand(32, 42));
           const by = isInv ? (CEIL_Y + elev + bh) : (GROUND_Y - elev);
-          state.obstacles.push(makeRandomBlock(bId, cursorX, by, bw, bh, isInv));
-          // Optional spike/saw hazard tucked underneath an elevated bridge for spice!
-          if (elev >= 42 && Math.random() < 0.55) {
-            state.obstacles.push({ kind: 'hazard', type: isInv ? 'spike_down' : 'spike_up', biome: bId, x: cursorX + Math.round(bw * 0.25), y: isInv ? CEIL_Y + 42 : GROUND_Y, w: 54, h: 42 });
+          state.obstacles.push(makeRandomBlock(bId, cursorX, by, bw, bh, isInv, lvNum));
+          if (lvNum >= 5 && elev >= 46 && Math.random() < 0.45) {
+            state.obstacles.push({ kind: 'hazard', type: isInv ? 'spike_down' : 'spike_up', biome: bId, x: cursorX + Math.round(bw * 0.28), y: isInv ? CEIL_Y + 42 : GROUND_Y, w: 46, h: 40 });
           }
-          // Optional Gold Ticket above/below block
-          if (Math.random() < 0.48) {
+          if (Math.random() < 0.5) {
             const ty = isInv ? by + 22 : by - bh - 46;
-            state.bonuses.push({ kind: 'ticket', x: cursorX + Math.round(bw * 0.35), y: ty, baseY: ty, w: 50, h: 30, phase: Math.random() * 6, collected: false });
+            state.bonuses.push({ kind: 'ticket', x: cursorX + Math.round(bw * 0.36), y: ty, baseY: ty, w: 50, h: 30, phase: Math.random() * 6, collected: false });
           }
-          // Optional mid-air Jump Orb right after the block!
-          if (Math.random() < 0.26) {
+          if (lvNum >= 4 && Math.random() < 0.24) {
             const oy = isInv ? Math.min(GROUND_Y - 90, by + 72) : Math.max(CEIL_Y + 90, by - bh - 76);
-            state.orbs.push({ kind: 'orb_jump', x: cursorX + bw + Math.round(rand(36, 62)), y: oy, r: 24, used: false });
+            state.orbs.push({ kind: 'orb_jump', x: cursorX + bw + Math.round(rand(44, 68)), y: oy, r: 24, used: false });
           }
           prevElev = elev;
-          cursorX += bw + Math.round(rand(78, 162) * spdFactor);
+          cursorX += bw + Math.round(rand(135, 205) * easeMult * spdFactor);
         } else if (elem === 'pad_jump' && !isInv) {
           state.obstacles.push({ kind: 'pad', type: 'pad', biome: bId, x: cursorX, y: GROUND_Y, w: 48, h: 16, triggered: false });
-          const hzW = Math.round(rand(68, 108));
-          state.obstacles.push({ kind: 'hazard', type: Math.random() < 0.5 ? 'spike_up' : 'saw', biome: bId, x: cursorX + 74, y: GROUND_Y + 4, w: hzW, h: Math.min(64, hzW) });
-          const bw = Math.round(rand(120, 175)), elev = Math.round(rand(70, 105));
-          state.obstacles.push(makeRandomBlock(bId, cursorX + 215, GROUND_Y - elev, bw, 34, false));
-          if (Math.random() < 0.65) state.bonuses.push({ kind: 'ticket', x: cursorX + 255, y: GROUND_Y - elev - 78, baseY: GROUND_Y - elev - 78, w: 50, h: 30, phase: 0, collected: false });
+          const hzW = lvNum <= 4 ? 54 : Math.round(rand(62, 92));
+          state.obstacles.push({ kind: 'hazard', type: (lvNum <= 4 || Math.random() < 0.55) ? 'spike_up' : 'saw', biome: bId, x: cursorX + 82, y: GROUND_Y + 4, w: hzW, h: Math.min(58, hzW) });
+          const bw = Math.round(rand(130, 185)), elev = Math.round(rand(66, 94));
+          state.obstacles.push(makeRandomBlock(bId, cursorX + 225, GROUND_Y - elev, bw, 34, false, lvNum));
+          if (Math.random() < 0.65) state.bonuses.push({ kind: 'ticket', x: cursorX + 265, y: GROUND_Y - elev - 78, baseY: GROUND_Y - elev - 78, w: 50, h: 30, phase: 0, collected: false });
           prevElev = elev;
-          cursorX += 215 + bw + Math.round(rand(95, 160) * spdFactor);
+          cursorX += 225 + bw + Math.round(rand(155, 225) * easeMult * spdFactor);
         } else if (elem === 'saw') {
-          const sz = Math.round(rand(56, 74));
-          const floatMid = Math.random() < 0.35;
-          const sy = isInv ? (CEIL_Y + sz + (floatMid ? rand(35, 70) : -4)) : (GROUND_Y - (floatMid ? rand(40, 82) : -6));
+          const sz = Math.round(rand(54, 68));
+          const floatMid = lvNum >= 9 && Math.random() < 0.30;
+          const sy = isInv ? (CEIL_Y + sz + (floatMid ? rand(38, 66) : -4)) : (GROUND_Y - (floatMid ? rand(44, 78) : -6));
           state.obstacles.push({ kind: 'hazard', type: 'saw', biome: bId, x: cursorX, y: sy, w: sz, h: sz });
           prevElev = 0;
-          cursorX += sz + Math.round(rand(115, 195) * spdFactor);
+          cursorX += sz + Math.round(rand(180, 250) * easeMult * spdFactor);
         } else if (elem === 'laser') {
-          const highPass = Math.random() < 0.45;
-          const lh = Math.round(rand(66, 92));
-          const ly = isInv ? (highPass ? CEIL_Y + 95 + lh : CEIL_Y + lh) : (highPass ? GROUND_Y - 94 : GROUND_Y);
+          const highPass = Math.random() < 0.42;
+          const lh = Math.round(rand(62, 82));
+          const ly = isInv ? (highPass ? CEIL_Y + 98 + lh : CEIL_Y + lh) : (highPass ? GROUND_Y - 98 : GROUND_Y);
           state.obstacles.push({ kind: 'hazard', type: 'laser_gate', biome: bId, x: cursorX, y: ly, w: 24, h: lh });
           prevElev = 0;
-          cursorX += Math.round(rand(135, 220) * spdFactor);
+          // Extra exit runway after overhead lasers so you NEVER jump into them!
+          cursorX += 24 + Math.round((highPass ? rand(235, 305) : rand(185, 250)) * easeMult * spdFactor);
         } else if (elem === 'drone') {
-          const dy = isInv ? CEIL_Y + rand(78, 125) : GROUND_Y - rand(72, 120);
-          state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: cursorX, y: dy, baseY: dy, w: 62, h: 38, moveAmp: Math.round(rand(24, 42)), moveFreq: rand(2.3, 3.2), movePhase: Math.random() * 6.28 });
+          const dy = isInv ? CEIL_Y + rand(82, 122) : GROUND_Y - rand(76, 118);
+          state.obstacles.push({ kind: 'hazard', type: 'drone_patrol', biome: bId, x: cursorX, y: dy, baseY: dy, w: 62, h: 38, moveAmp: Math.round(rand(22, 36)), moveFreq: rand(2.2, 2.9), movePhase: Math.random() * 6.28 });
           prevElev = 0;
-          cursorX += Math.round(rand(155, 235) * spdFactor);
+          cursorX += 62 + Math.round(rand(205, 275) * easeMult * spdFactor);
         } else if (elem === 'crate' && !isInv) {
-          const cy = GROUND_Y - Math.round(rand(88, 108));
-          state.obstacles.push({ kind: 'hazard', type: 'crane_crate', biome: bId, x: cursorX, y: cy, baseY: cy, w: Math.round(rand(70, 86)), h: 62, moveAmp: 12, moveFreq: rand(2.0, 2.7), movePhase: Math.random() * 6.28 });
+          const cw = Math.round(rand(70, 84));
+          const cy = GROUND_Y - Math.round(rand(96, 112));
+          state.obstacles.push({ kind: 'hazard', type: 'crane_crate', biome: bId, x: cursorX, y: cy, baseY: cy, w: cw, h: 60, moveAmp: 10, moveFreq: rand(1.9, 2.5), movePhase: Math.random() * 6.28 });
           if (Math.random() < 0.55) state.bonuses.push({ kind: 'ticket', x: cursorX + 14, y: GROUND_Y - 46, baseY: GROUND_Y - 46, w: 50, h: 30, phase: 0, collected: false });
           prevElev = 0;
-          cursorX += Math.round(rand(165, 240) * spdFactor);
+          // Generous +245..315px exit runway AFTER crate width so player clears the crate completely before any next jump!
+          cursorX += cw + Math.round(rand(245, 315) * easeMult * spdFactor);
         } else {
-          // Randomized single or double spike with organic spacing!
-          const sw = Math.random() < 0.55 ? Math.round(rand(38, 48)) : Math.round(rand(64, 78));
-          state.obstacles.push({ kind: 'hazard', type: isInv ? 'spike_down' : 'spike_up', biome: bId, x: cursorX, y: isInv ? CEIL_Y + 44 : GROUND_Y, w: sw, h: Math.round(rand(38, 46)) });
+          // Single spike in early levels, single/double later, always with clean jump clearance!
+          const sw = (lvNum <= 4 || Math.random() < 0.6) ? Math.round(rand(36, 44)) : Math.round(rand(60, 72));
+          state.obstacles.push({ kind: 'hazard', type: isInv ? 'spike_down' : 'spike_up', biome: bId, x: cursorX, y: isInv ? CEIL_Y + 42 : GROUND_Y, w: sw, h: Math.round(rand(36, 42)) });
           prevElev = 0;
-          cursorX += sw + Math.round(rand(115, 205) * spdFactor);
+          cursorX += sw + Math.round(rand(175, 245) * easeMult * spdFactor);
         }
       }
-      // Dynamic cooldown proportional to generated width + organic randomness (never a metronome!)
-      const totalSpan = Math.max(260, cursorX - LOGICAL_W);
-      return Math.max(0.72, (totalSpan / Math.max(360, state.speed)) + rand(-0.08, 0.34));
+      const totalSpan = Math.max(280, cursorX - LOGICAL_W);
+      return Math.max(0.85, (totalSpan / Math.max(360, state.speed)) + rand(0.05, 0.34));
     }
 
     function spawnRandomBonus() {
