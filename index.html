@@ -2021,12 +2021,19 @@
           const vTxt = `👤 ${state.activeProfile} (Niv.${gr.lv}) • ★ ${state.bankedTickets}${tTag} ▾`;
           if (menuVaultPill.textContent !== vTxt) menuVaultPill.textContent = vTxt;
         }
+        const gTabBtn = menuNav.querySelector('button[data-tab="garage"] span');
+        if (gTabBtn) {
+          const canBuySkin = SKINS.some((s) => !state.unlockedSkins[s.id] && state.bankedTickets >= s.cost);
+          const canBuyUpg = UPGRADE_DEFS.some((u) => { const lv = Number(state.upgrades?.[u.id]) || 0; return lv < 3 && state.bankedTickets >= u.costs[lv]; });
+          const gTxt = (canBuySkin || canBuyUpg) ? '🔧 Garage ★' : '🔧 Garage';
+          if (gTabBtn.textContent !== gTxt) gTabBtn.textContent = gTxt;
+        }
       }
       const scStr = state.demoMode ? 'DÉMO' : formatScore(state.score);
       if (scStr !== _hudCache.score) { _hudCache.score = scStr; hudScore.textContent = scStr; fhScore.textContent = scStr; }
       const bestStr = formatScore(state.bestScore);
       if (bestStr !== _hudCache.best) { _hudCache.best = bestStr; hudBest.textContent = bestStr; fhBest.textContent = `★ ${bestStr}`; }
-      const tkStr = String(state.tickets);
+      const tkStr = String(state.demoMode ? state.tickets : state.bankedTickets);
       if (tkStr !== _hudCache.tickets) { _hudCache.tickets = tkStr; hudTicketsVal.textContent = tkStr; fhTicketsVal.textContent = tkStr; }
 
       // Auto-fold top HUD bar during active gameplay for a bigger, cleaner game stage!
@@ -2679,10 +2686,11 @@
     }
 
     function renderMerchantShop() {
-      merchantWallet.textContent = `★ ${state.tickets} Ticket${state.tickets > 1 ? 's' : ''} d'Or disponible${state.tickets > 1 ? 's' : ''}`;
+      const wallet = state.demoMode ? state.tickets : state.bankedTickets;
+      merchantWallet.textContent = `★ ${wallet} Ticket${wallet > 1 ? 's' : ''} d'Or disponible${wallet > 1 ? 's' : ''}`;
       merchantGrid.innerHTML = '';
       state.merchantOffers.forEach((opt, idx) => {
-        const canAfford = !opt.bought && state.tickets >= opt.cost;
+        const canAfford = !opt.bought && wallet >= opt.cost;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `choice-card rarity-${opt.rarity}${opt.bought ? ' bought' : (!canAfford ? ' unaffordable' : '')}`;
@@ -2705,8 +2713,10 @@
     function buyMerchantItem(idx) {
       if (state.mode !== 'shopping') return;
       const opt = state.merchantOffers[idx];
-      if (!opt || opt.bought || state.tickets < opt.cost) return;
-      state.tickets -= opt.cost;
+      const wallet = state.demoMode ? state.tickets : state.bankedTickets;
+      if (!opt || opt.bought || wallet < opt.cost) return;
+      if (state.demoMode) state.tickets -= opt.cost;
+      else { state.bankedTickets -= opt.cost; saveBankedTickets(state.bankedTickets); persistActiveProfile(); }
       opt.bought = true;
       const sm = getDiff().scoreMult * state.permScoreMult * (state.overdriveTimer > 0 ? 2 : 1);
       if (opt.id === 'double_shield') {
@@ -2993,6 +3003,7 @@
       if (document.activeElement === levelSelect || document.activeElement === diffSelect || document.activeElement === modeSelect) return;
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); if (!e.repeat) triggerActionPress(); }
       else if (e.code === 'ArrowRight' || e.code === 'Enter' || e.code === 'KeyX') { if (state.mode === 'playing' && boss.active) { e.preventDefault(); throwParcel(); } }
+      else if (e.code === 'KeyG' && (state.mode === 'gameover' || state.mode === 'grail' || state.mode === 'bossrush_win')) { e.preventDefault(); openMenuAtTab('garage'); }
       else if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) togglePause(); }
       else if (e.code === 'KeyC' && state.isPractice && state.mode === 'playing') { e.preventDefault(); if (!e.repeat) placeCheckpoint(); }
       else if (e.code === 'KeyD') { e.preventDefault(); if (!e.repeat) toggleDemoMode(); }
@@ -3487,7 +3498,7 @@
         if (state.merchantTimer <= 0) {
           // Rare & unpredictable Merchant encounter (every 55-95s, 65% roll, needs >= 2 tickets!)
           state.merchantTimer = 55 + Math.random() * 40;
-          if (state.tickets >= 2 && Math.random() < 0.65) {
+          if ((state.demoMode ? state.tickets : state.bankedTickets) >= 2 && Math.random() < 0.65) {
             const my = GROUND_Y - 76;
             state.bonuses.push({ kind: 'merchant', x: LOGICAL_W + 110, y: my, baseY: my, w: 82, h: 52, phase: 0, collected: false });
             addPopup(LOGICAL_W - 220, 118, '🚚 MARCHAND LOGISTIQUE EN APPROCHE !', COLORS.goldBright);
@@ -5354,12 +5365,18 @@
         const totalW = hasTop5 ? cw + gap + pw : cw, cx = (LOGICAL_W - totalW) * 0.5, cy = (LOGICAL_H - ch) * 0.5, centerX = cx + cw * 0.5;
         ctx.fillStyle = 'rgba(12, 30, 58, 0.96)'; roundRect(cx, cy, cw, ch, 18); ctx.fill();
         ctx.strokeStyle = COLORS.red; ctx.lineWidth = 2.2; ctx.stroke();
-        const lv = getCurrentLevel(), pm = getPlayMode();
+        const lv = getCurrentLevel(), pm = getPlayMode(), gr = getPilotGrade(state.pilotXp);
+        const pct = state.isEndless ? 0 : Math.min(99, Math.floor((state.levelTimer / lv.dur) * 100));
+        const top1 = state.top5[0] ? state.top5[0].score : 0;
+        const gap = Math.max(0, top1 - Math.floor(state.score));
         ctx.textAlign = 'center'; ctx.fillStyle = COLORS.red; ctx.font = '800 13.5px "Segoe UI", sans-serif';
-        ctx.fillText(`FIN DE PARCOURS • NIVEAU ${lv.num}/25`, centerX, cy + 38);
-        ctx.fillStyle = COLORS.white; ctx.font = '900 42px "Segoe UI", sans-serif'; ctx.fillText(`${Math.floor(state.score).toLocaleString('fr-FR')} PTS`, centerX, cy + 88);
-        ctx.fillStyle = getCurrentBiome().accent; ctx.font = '700 14px "Segoe UI", sans-serif'; ctx.fillText(`${lv.name} (${MODE_META[pm].icon} ${MODE_META[pm].label})`, centerX, cy + 132);
-        ctx.fillStyle = '#cbd5e1'; ctx.font = '600 13px "Segoe UI", sans-serif'; ctx.fillText(`Record du jour : ${Math.floor(state.bestScore).toLocaleString('fr-FR')} pts  •  Badges : ${Object.keys(state.unlockedBadges).length}/6`, centerX, cy + 166);
+        ctx.fillText(state.isEndless ? 'FIN DE PARCOURS • MODE INFINI' : `FIN DE PARCOURS • NIVEAU ${lv.num}/25 (${pct}%)`, centerX, cy + 36);
+        ctx.fillStyle = COLORS.white; ctx.font = '900 42px "Segoe UI", sans-serif'; ctx.fillText(`${Math.floor(state.score).toLocaleString('fr-FR')} PTS`, centerX, cy + 84);
+        ctx.fillStyle = getCurrentBiome().accent; ctx.font = '700 13.5px "Segoe UI", sans-serif'; ctx.fillText(`${lv.name} (${MODE_META[pm].icon} ${MODE_META[pm].label})`, centerX, cy + 120);
+        ctx.fillStyle = COLORS.goldBright; ctx.font = '800 12.5px "Segoe UI", sans-serif';
+        ctx.fillText(gap === 0 && state.score >= 50 ? '🏆 RECORD DU JOUR BATTU !' : (top1 > 0 ? `Plus que ${gap.toLocaleString('fr-FR')} pts pour battre le #1 !` : `Record du jour : ${Math.floor(state.bestScore).toLocaleString('fr-FR')} pts`), centerX, cy + 148);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '600 12px "Segoe UI", sans-serif';
+        ctx.fillText(`🎖 ${state.activeProfile} (Niv.${gr.lv} ${gr.title})  •  ★ ${state.bankedTickets} Tickets  •  Badges ${Object.keys(state.unlockedBadges).length}/6`, centerX, cy + 174);
         ctx.fillStyle = COLORS.red; roundRect(centerX - 155, cy + 204, 310, 48, 12); ctx.fill();
         ctx.fillStyle = COLORS.white; ctx.font = '800 15.5px "Segoe UI", sans-serif'; ctx.fillText('ESPACE / CLIC : RÉESSAYER LE NIVEAU', centerX, cy + 233);
         if (hasTop5) drawTop5Panel(cx + cw + gap, cy, pw, ch);
