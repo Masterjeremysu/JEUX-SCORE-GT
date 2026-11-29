@@ -1385,9 +1385,10 @@
     function snapshotCurrentProfile() {
       return {
         bankedTickets: state.bankedTickets, pilotXp: state.pilotXp,
-        unlockedSkins: state.unlockedSkins, skinId: state.skinId,
-        upgrades: state.upgrades, unlockedBadges: state.unlockedBadges,
-        levelProgress: state.levelProgress
+        unlockedSkins: { ...state.unlockedSkins }, skinId: state.skinId,
+        upgrades: { ...state.upgrades }, unlockedBadges: { ...state.unlockedBadges },
+        levelProgress: JSON.parse(JSON.stringify(state.levelProgress || {})),
+        lastLevelIdx: state.isEndless ? 0 : state.levelIdx
       };
     }
     function persistActiveProfile() {
@@ -1402,9 +1403,10 @@
       persistActiveProfile();
       const store = loadProfilesStore();
       store.active = clean;
+      const isNew = !store.map[clean];
       const p = store.map[clean] || {
         bankedTickets: 0, pilotXp: 0, unlockedSkins: { classic: true }, skinId: 'classic',
-        upgrades: { magnet: 0, fever: 0, armor: 0, score: 0 }, unlockedBadges: {}, levelProgress: {}
+        upgrades: { magnet: 0, fever: 0, armor: 0, score: 0 }, unlockedBadges: {}, levelProgress: {}, lastLevelIdx: 0
       };
       store.map[clean] = p;
       saveProfilesStore(store);
@@ -1415,7 +1417,17 @@
       state.skinId = p.skinId || 'classic';
       state.upgrades = { magnet: 0, fever: 0, armor: 0, score: 0, ...(p.upgrades || {}) };
       state.unlockedBadges = { ...(p.unlockedBadges || {}) };
-      state.levelProgress = { ...(p.levelProgress || {}) };
+      state.levelProgress = JSON.parse(JSON.stringify(p.levelProgress || {}));
+      // Guarantee brand-new players ALWAYS start cleanly at Level 1 with 0 upgrades, 0 shields & fresh run state!
+      state.isEndless = false;
+      state.levelIdx = isNew ? 0 : Math.max(0, Math.min(LEVELS.length - 1, Number(p.lastLevelIdx) || 0));
+      levelSelect.value = String(state.levelIdx);
+      state.score = 0; state.tickets = 0; state.permScoreMult = 1.0; state.extraShields = 0;
+      state.checkpoint = null; player.hasShield = false;
+      // Sync individual storage keys so legacy reads never leak previous player's upgrades/tickets!
+      saveBankedTickets(state.bankedTickets); savePilotXP(state.pilotXp);
+      saveUnlockedSkins(state.unlockedSkins); saveEquippedSkin(state.skinId);
+      saveUpgrades(state.upgrades); saveBadges(state.unlockedBadges); saveLevelProgress(state.levelProgress);
       try { localStorage.setItem('gt_logistics_last_player', clean); } catch {}
       renderMenuGarage(); renderMenuLevelsGrid(); renderMenuBadges(); updateHUD();
     }
@@ -3922,8 +3934,13 @@
         // RICH TRANSPORT & FRET TGV CORRIDOR (NO LONGER EMPTY!)
         ctx.fillStyle = _G.skyTransport; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
 
-        // Glowing golden sunset sun & distant layered Alpine mountains + industrial skyline
+        // Glowing golden sunset sun, drifting high-altitude clouds & layered Alpine mountains
         ctx.fillStyle = _G.sunTransport; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
+        ctx.fillStyle = 'rgba(254, 215, 170, 0.14)';
+        for (let x = -state.cloudOffset; x < LOGICAL_W + 640; x += 320) {
+          roundRect(x + 40, CEIL_Y + 34, 140, 16, 8); ctx.fill();
+          roundRect(x + 175, CEIL_Y + 62, 110, 12, 6); ctx.fill();
+        }
         // Far atmospheric mountain range (slowest parallax)
         ctx.fillStyle = 'rgba(24, 38, 72, 0.55)';
         const mOff = (state.bgOffset * 0.45) % 640;
@@ -3973,16 +3990,52 @@
         ctx.fillStyle = '#38bdf8'; ctx.fillRect(tx + 245, 261, 16, 2);
         ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(tx + 280, 276, 3.8, 0, Math.PI * 2); ctx.fill();
 
-        // Detailed GT Logistics Semi-Trailers with headlights & wheels on highway
+        // ULTRA-REALISTIC EUROPEAN GT LOGISTICS 25 ANS SEMI-TRUCKS (Volvo/Renault T-High Style!)
         for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
-          ctx.fillStyle = '#0c1e3a'; roundRect(x + 30, 344, 196, 78, 5); ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5; ctx.stroke();
-          ctx.fillStyle = COLORS.red; ctx.fillRect(x + 30, 378, 196, 12);
-          ctx.fillStyle = COLORS.white; ctx.font = '900 15px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('GT LOGISTICS 25', x + 128, 366);
-          ctx.fillStyle = '#1e293b'; roundRect(x + 232, 364, 46, 58, 6); ctx.fill();
-          ctx.fillStyle = '#38bdf8'; roundRect(x + 254, 371, 18, 15, 3); ctx.fill();
-          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(x + 62, 424, 11, 0, Math.PI * 2); ctx.arc(x + 195, 424, 11, 0, Math.PI * 2); ctx.arc(x + 256, 424, 11, 0, Math.PI * 2); ctx.fill();
+          const tx0 = x + 18;
+          // Ground contact shadow + warm LED headlight beam cone on highway
+          ctx.fillStyle = 'rgba(2, 6, 18, 0.5)'; ctx.fillRect(tx0 + 4, 428, 274, 8);
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.18)';
+          ctx.beginPath(); ctx.moveTo(tx0 + 276, 404); ctx.lineTo(tx0 + 365, 386); ctx.lineTo(tx0 + 365, 428); ctx.closePath(); ctx.fill();
+          // Corrugated Refrigerated Semi-Trailer + Metallic Roof + Vertical Rib Panels
+          ctx.fillStyle = '#0c1e3a'; roundRect(tx0, 336, 206, 82, 4); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.12)'; ctx.fillRect(tx0 + 2, 338, 202, 12);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+          for (let rx = tx0 + 14; rx < tx0 + 196; rx += 16) ctx.fillRect(rx, 342, 3, 72);
+          ctx.fillStyle = COLORS.red; ctx.fillRect(tx0, 380, 206, 11);
+          ctx.fillStyle = COLORS.goldBright; ctx.fillRect(tx0, 391, 206, 3);
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)'; ctx.lineWidth = 1.4; roundRect(tx0, 336, 206, 82, 4); ctx.stroke();
+          // Side underrun protection bar + amber LED side markers
+          ctx.fillStyle = '#475569'; ctx.fillRect(tx0 + 62, 418, 92, 5);
+          ctx.fillStyle = '#f59e0b'; ctx.fillRect(tx0 + 8, 412, 6, 3); ctx.fillRect(tx0 + 102, 412, 6, 3); ctx.fillRect(tx0 + 190, 412, 6, 3);
+          ctx.fillStyle = COLORS.white; ctx.font = '900 14px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('GT LOGISTICS', tx0 + 103, 362);
+          ctx.fillStyle = COLORS.goldBright; ctx.font = '900 9.5px "Segoe UI", sans-serif';
+          ctx.fillText('★ ÉDITION 25 ANS ★', tx0 + 103, 375);
+          // Fifth-wheel coupling + Tractor Chassis + Aluminum Fuel Tank
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(tx0 + 204, 404, 24, 14);
+          ctx.fillStyle = '#94a3b8'; roundRect(tx0 + 214, 406, 20, 13, 3); ctx.fill();
+          // Modern Aerodynamic European Tractor Cab (sloped nose, roof fairing, sun visor & chrome grille!)
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath(); ctx.moveTo(tx0 + 212, 418); ctx.lineTo(tx0 + 212, 342); ctx.quadraticCurveTo(tx0 + 236, 340, tx0 + 258, 356);
+          ctx.lineTo(tx0 + 272, 368); ctx.lineTo(tx0 + 278, 398); ctx.lineTo(tx0 + 278, 418); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = COLORS.red; ctx.fillRect(tx0 + 212, 384, 62, 7);
+          // Panoramic sloped tinted windshield + sun visor + side mirror
+          ctx.fillStyle = '#071326';
+          ctx.beginPath(); ctx.moveTo(tx0 + 244, 362); ctx.lineTo(tx0 + 268, 366); ctx.lineTo(tx0 + 273, 382); ctx.lineTo(tx0 + 244, 382); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.45)'; ctx.fillRect(tx0 + 248, 365, 16, 4);
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(tx0 + 273, 368, 4, 12); // Side mirror
+          // Chrome radiator grille slats & LED headlights
+          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(tx0 + 266, 392, 10, 2); ctx.fillRect(tx0 + 266, 397, 10, 2); ctx.fillRect(tx0 + 266, 402, 10, 2);
+          ctx.fillStyle = '#fef08a'; ctx.fillRect(tx0 + 274, 406, 5, 6);
+          // Realistic Truck Wheels (Twin rear tandem trailer axles + Tractor drive & steer axles with alloy rims!)
+          for (const wx of [tx0 + 26, tx0 + 50, tx0 + 178, tx0 + 224, tx0 + 260]) {
+            ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(wx, 422, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(wx, 422, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(wx, 422, 2.5, 0, Math.PI * 2); ctx.fill();
+          }
         }
+        ctx.fillStyle = _G.horizonHaze; ctx.fillRect(0, GROUND_Y - 110, LOGICAL_W, 110);
         drawConcreteFloor(0.08);
       } else if (b === 'cea_wafer') {
         ctx.fillStyle = _G.skyCea; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
@@ -5116,19 +5169,26 @@
           ctx.setLineDash([]);
           ctx.fillStyle = COLORS.navy; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★ 25', 0, 1);
         } else if (b.kind === 'merchant') {
-          // 🚚 MARCHAND LOGISTIQUE GT — FOURGON BOUTIQUE DORÉ!
-          ctx.fillStyle = 'rgba(245, 202, 76, 0.22)'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = COLORS.navy; roundRect(-36, -18, 52, 32, 6); ctx.fill();
-          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2.4; ctx.stroke();
-          ctx.fillStyle = COLORS.red; ctx.fillRect(-35, -3, 50, 6);
-          ctx.fillStyle = '#1e293b'; roundRect(16, -8, 22, 22, 5); ctx.fill();
-          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 1.8; ctx.stroke();
-          ctx.fillStyle = '#38bdf8'; roundRect(24, -4, 11, 9, 2); ctx.fill();
-          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(-20, 15, 7, 0, Math.PI * 2); ctx.arc(24, 15, 7, 0, Math.PI * 2); ctx.fill();
+          // 🚚 HD REALISTIC GT LOGISTICS EXPRESS MERCHANT VAN (Sprinter Style!)
+          ctx.fillStyle = 'rgba(245, 202, 76, 0.22)'; ctx.beginPath(); ctx.arc(0, 0, 46, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.25)'; ctx.beginPath(); ctx.moveTo(38, 6); ctx.lineTo(66, -2); ctx.lineTo(66, 14); ctx.closePath(); ctx.fill();
+          // Sculpted aerodynamic Sprinter van body
+          ctx.fillStyle = COLORS.navy;
+          ctx.beginPath(); ctx.moveTo(-38, 14); ctx.lineTo(-38, -14); ctx.quadraticCurveTo(-38, -20, -30, -20);
+          ctx.lineTo(14, -20); ctx.lineTo(30, -6); ctx.lineTo(40, -2); ctx.lineTo(40, 14); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.fillStyle = COLORS.red; ctx.fillRect(-37, -1, 74, 6);
+          ctx.fillStyle = COLORS.goldBright; ctx.fillRect(-37, 5, 74, 2);
+          ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(15, -16); ctx.lineTo(28, -5); ctx.lineTo(15, -5); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#fef08a'; ctx.fillRect(36, 3, 4, 5);
+          for (const wx of [-22, 24]) {
+            ctx.fillStyle = '#090d16'; ctx.beginPath(); ctx.arc(wx, 15, 7.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(wx, 15, 3.6, 0, Math.PI * 2); ctx.fill();
+          }
           ctx.fillStyle = COLORS.goldBright; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('SHOP GT', -10, -10);
-          ctx.fillStyle = COLORS.goldBright; roundRect(-36, -36, 72, 15, 7); ctx.fill();
-          ctx.fillStyle = COLORS.navy; ctx.font = '900 8.5px sans-serif'; ctx.fillText('★ MARCHAND', 0, -28);
+          ctx.fillText('SHOP GT', -11, -10);
+          ctx.fillStyle = COLORS.goldBright; roundRect(-38, -38, 76, 15, 7); ctx.fill();
+          ctx.fillStyle = COLORS.navy; ctx.font = '900 8.5px sans-serif'; ctx.fillText('★ MARCHAND', 0, -30);
         } else if (b.kind === 'mystery') {
           // HD ARMORED 3D CARGO MYSTERY CRATE (Steel Brackets, Glowing Latch & Hologram ?)
           const pG = 0.22 + Math.sin(state.time * 8) * 0.1;
