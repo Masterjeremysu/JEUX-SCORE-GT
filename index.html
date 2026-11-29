@@ -340,6 +340,21 @@
     .practice-cp-btn.visible { display: inline-flex; align-items: center; gap: 6px; }
     .share-card-btn { left: 50%; bottom: 18px; transform: translateX(-50%); background: linear-gradient(135deg, #f5ca4c, #d4a017); border: 2px solid #fef08a; color: #050d1c; }
     .share-card-btn.visible { display: inline-flex; align-items: center; gap: 7px; }
+    .gameover-dock {
+      display: none; position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+      z-index: 26; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+    }
+    .gameover-dock.visible { display: flex; }
+    .go-dock-btn {
+      appearance: none; cursor: pointer; padding: 8px 14px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 900; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+      border: 1.8px solid rgba(255, 255, 255, 0.25); background: rgba(7, 18, 40, 0.94); color: var(--gt-white);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .go-dock-btn:hover { transform: translateY(-2px); border-color: var(--gt-gold-bright); }
+    .go-dock-btn.garage { border-color: #38bdf8; color: #7dd3fc; }
+    .go-dock-btn.profile { border-color: #34d399; color: #6ee7b7; }
+    .go-dock-btn.gold { background: linear-gradient(135deg, #f5ca4c, #d4a017); border-color: #fef08a; color: #050d1c; }
 
     .play-right {
       background: linear-gradient(170deg, rgba(10, 25, 52, 0.88), rgba(4, 11, 26, 0.94));
@@ -994,7 +1009,12 @@
 
         <button class="boss-throw-btn" id="btnBossThrow" type="button">📦 Lancer Colis (→)</button>
         <button class="practice-cp-btn" id="btnPracticeCheckpoint" type="button">◆ Poser Checkpoint (C)</button>
-        <button class="share-card-btn" id="btnShareCard" type="button">📸 Télécharger ma Carte Record PNG</button>
+        <div class="gameover-dock" id="gameoverDock">
+          <button class="go-dock-btn garage" id="btnGoGarage" type="button">🔧 Garage &amp; Upgrades</button>
+          <button class="go-dock-btn profile" id="btnGoProfile" type="button">👤 Changer de Pilote</button>
+          <button class="go-dock-btn" id="btnGoMenu" type="button">🏠 Menu</button>
+          <button class="go-dock-btn gold" id="btnShareCard" type="button">📸 Carte Record PNG</button>
+        </div>
         <button class="reset-top5-btn" id="btnResetTop5" type="button"><div class="reset-progress" id="resetProgress"></div><span>↻ Maintenir : Reset Top 5</span></button>
 
         <div class="mobile-pad" id="mobilePad">
@@ -1530,6 +1550,10 @@
     const btnWelcomeBossRush = document.getElementById('btnWelcomeBossRush');
     const btnWelcomePractice = document.getElementById('btnWelcomePractice');
     const btnPracticeCheckpoint = document.getElementById('btnPracticeCheckpoint');
+    const gameoverDock = document.getElementById('gameoverDock');
+    const btnGoGarage = document.getElementById('btnGoGarage');
+    const btnGoProfile = document.getElementById('btnGoProfile');
+    const btnGoMenu = document.getElementById('btnGoMenu');
     const btnShareCard = document.getElementById('btnShareCard');
     const menuMissionsGrid = document.getElementById('menuMissionsGrid');
     const MISSION_DEFS = [
@@ -2037,7 +2061,7 @@
       const showShare = (state.mode === 'gameover' || state.mode === 'grail' || state.mode === 'bossrush_win') && !state.awaitingName && !state.demoMode;
       if (showShare !== _hudCache.showShare) {
         _hudCache.showShare = showShare;
-        if (btnShareCard) btnShareCard.classList.toggle('visible', showShare);
+        if (gameoverDock) gameoverDock.classList.toggle('visible', showShare);
       }
       if (superReady !== _hudCache.superReady) {
         _hudCache.superReady = superReady;
@@ -5424,6 +5448,20 @@
       a.click();
       sfx.playNewRecord();
     }
+    function openMenuAtTab(tabId) {
+      state.mode = 'idle'; state.demoMode = false; state.idleAttractTimer = 0;
+      choiceModal.classList.remove('visible'); merchantModal.classList.remove('visible');
+      menuNav.querySelectorAll('.menu-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.menu-pane').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabId}`));
+      if (tabId === 'garage') renderMenuGarage();
+      if (tabId === 'levels') renderMenuLevelsGrid();
+      if (tabId === 'trophies') renderMenuBadges();
+      if (tabId === 'settings') syncSettingsUI();
+      sfx.playClick(); updateHUD();
+    }
+    if (btnGoGarage) btnGoGarage.addEventListener('click', (e) => { e.stopPropagation(); openMenuAtTab('garage'); });
+    if (btnGoMenu) btnGoMenu.addEventListener('click', (e) => { e.stopPropagation(); openMenuAtTab('play'); });
+    if (btnGoProfile) btnGoProfile.addEventListener('click', (e) => { e.stopPropagation(); openMenuAtTab('play'); openProfileModal(); });
     if (btnShareCard) btnShareCard.addEventListener('click', (e) => { e.stopPropagation(); downloadRecordCard(); });
 
     let lastTime = performance.now();
