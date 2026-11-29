@@ -668,6 +668,19 @@
       max-height: 44px; opacity: 1; overflow: hidden; transition: max-height 0.24s ease, opacity 0.2s ease;
     }
     body.hud-collapsed .footer-hints { max-height: 0 !important; opacity: 0 !important; pointer-events: none; }
+    /* Title menu open: hide duplicate top HUD bar & footer so the AAA menu owns the whole screen */
+    body.menu-open .hud-bar, body.menu-open .footer-hints {
+      max-height: 0 !important; opacity: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important;
+      border-width: 0 !important; pointer-events: none; margin: 0 !important;
+    }
+    body.menu-open .app-shell { padding: 4px 6px; gap: 0; }
+    .menu-right-group { display: inline-flex; align-items: center; gap: 6px; }
+    .menu-icon-btn {
+      appearance: none; cursor: pointer; width: 34px; height: 30px; border-radius: 8px;
+      background: rgba(5, 13, 28, 0.85); border: 1.5px solid rgba(255, 255, 255, 0.2);
+      color: var(--gt-white); font-size: 14px; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .menu-icon-btn:hover { border-color: var(--gt-gold-bright); color: var(--gt-gold-bright); }
     body.is-touch .footer-hints { display: none; }
     .hint-list { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .hint-item { display: inline-flex; align-items: center; gap: 4px; }
@@ -805,7 +818,11 @@
                 <button class="menu-tab-btn" type="button" data-tab="settings"><span>⚙ Options</span></button>
                 <button class="menu-tab-btn" type="button" data-tab="guide"><span>Aide</span></button>
               </nav>
-              <button class="menu-vault-pill" id="menuVaultPill" type="button" title="Changer de Pilote sur la TV">👤 Pilote GT • ★ 0</button>
+              <div class="menu-right-group">
+                <button class="menu-icon-btn" id="menuBtnSound" type="button" title="Son ON/OFF (M)">🔊</button>
+                <button class="menu-icon-btn" id="menuBtnFs" type="button" title="Plein écran (F)">⛶</button>
+                <button class="menu-vault-pill" id="menuVaultPill" type="button" title="Changer de Pilote sur la TV">👤 Pilote GT • ★ 0</button>
+              </div>
             </div>
 
             <div class="menu-body">
@@ -1820,6 +1837,7 @@
       updateUI() {
         iconSoundOn.style.display = this.enabled ? '' : 'none'; iconSoundOff.style.display = this.enabled ? 'none' : '';
         soundLabel.textContent = this.enabled ? 'Son ON' : 'Son OFF'; btnSound.classList.toggle('muted', !this.enabled);
+        const mb = document.getElementById('menuBtnSound'); if (mb) mb.textContent = this.enabled ? '🔊' : '🔇';
       }
       playTone(f1, f2, dur, type = 'triangle', peak = 0.12, delay = 0, isMusic = false) {
         const ac = this.ensureContext(); if (!ac) return;
@@ -2024,6 +2042,8 @@
       if (showWelcome !== _hudCache.welcome) {
         _hudCache.welcome = showWelcome;
         welcomeOverlay.classList.toggle('visible', showWelcome);
+        document.body.classList.toggle('menu-open', showWelcome);
+        setTimeout(resizeCanvas, 280);
       }
       if (showWelcome) {
         renderWelcomePodium(); syncMenuPills();
@@ -2881,6 +2901,9 @@
     btnExpandHud.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = true; document.body.classList.remove('hud-collapsed'); _hudCache.collapsed = false; setTimeout(resizeCanvas, 260); btnExpandHud.blur(); });
     btnPause.addEventListener('click', (e) => { e.stopPropagation(); togglePause(); btnPause.blur(); });
     btnSound.addEventListener('click', (e) => { e.stopPropagation(); sfx.toggle(); btnSound.blur(); });
+    const menuBtnSound = document.getElementById('menuBtnSound'), menuBtnFs = document.getElementById('menuBtnFs');
+    if (menuBtnSound) menuBtnSound.addEventListener('click', (e) => { e.stopPropagation(); sfx.toggle(); menuBtnSound.blur(); });
+    if (menuBtnFs) menuBtnFs.addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(); menuBtnFs.blur(); });
     btnFullscreen.addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(); btnFullscreen.blur(); });
     btnBossThrow.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); throwParcel(); });
 
