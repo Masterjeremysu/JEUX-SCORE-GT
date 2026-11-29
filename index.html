@@ -3034,18 +3034,82 @@
         drawWheel(-18, -10, 10); drawWheel(10, -10, 10);
       }
 
-      if (state.bulldozerTimer > 0) {
-        ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(0, 0, 44 + Math.sin(state.time * 18) * 3, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(232,121,249,0.16)'; ctx.fill();
-      }
+      ctx.restore();
+
+      // --- HD REALISTIC EQUIPMENT OVERLAYS (CENTERED ON PLAYER, ZERO CHILDISH CIRCLES!) ---
+      ctx.save();
+      ctx.translate(player.x, player.y);
+
       if (state.overdriveTimer > 0) {
-        ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.stroke();
+        // Golden Afterburner Exhaust Plumes & Aerodynamic Speed Streaks!
+        const fl = 28 + Math.sin(state.time * 42) * 8;
+        ctx.fillStyle = 'rgba(245, 202, 76, 0.35)';
+        ctx.beginPath(); ctx.moveTo(-26, -12); ctx.lineTo(-26 - fl * 1.35, -6); ctx.lineTo(-26, 0); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-26, 2); ctx.lineTo(-26 - fl * 1.35, 8); ctx.lineTo(-26, 14); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.moveTo(-26, -9); ctx.lineTo(-26 - fl * 0.8, -6); ctx.lineTo(-26, -3); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-26, 5); ctx.lineTo(-26 - fl * 0.8, 8); ctx.lineTo(-26, 11); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(245, 202, 76, 0.72)'; ctx.lineWidth = 2;
+        for (let k = -1; k <= 1; k++) {
+          const sx = -46 - ((state.time * 180 + k * 23) % 34);
+          ctx.beginPath(); ctx.moveTo(sx, k * 18); ctx.lineTo(sx - 22, k * 18); ctx.stroke();
+        }
       }
+
+      if (state.bulldozerTimer > 0) {
+        // Heavy Armored Steel Industrial Bulldozer Blade + Hydraulic Push Arms + Plasma Edge!
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(12, -12); ctx.lineTo(34, -18); ctx.moveTo(12, 12); ctx.lineTo(34, 18); ctx.stroke();
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(16, -12); ctx.lineTo(30, -16); ctx.moveTo(16, 12); ctx.lineTo(30, 16); ctx.stroke();
+        // Curved heavy steel dozer plow
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.moveTo(31, -30); ctx.quadraticCurveTo(47, -14, 49, 0); ctx.quadraticCurveTo(47, 14, 31, 30);
+        ctx.lineTo(24, 26); ctx.quadraticCurveTo(36, 12, 37, 0); ctx.quadraticCurveTo(36, -12, 24, -26);
+        ctx.closePath(); ctx.fill();
+        // Hazard yellow industrial armor plates on blade
+        ctx.fillStyle = COLORS.hazardYellow;
+        ctx.fillRect(32, -20, 7, 10); ctx.fillRect(35, -5, 8, 10); ctx.fillRect(32, 10, 7, 10);
+        // Superheated plasma cutting edge
+        ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(32, -30); ctx.quadraticCurveTo(48, -14, 50, 0); ctx.quadraticCurveTo(48, 14, 32, 30); ctx.stroke();
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(33, -28); ctx.quadraticCurveTo(47, -13, 49, 0); ctx.quadraticCurveTo(47, 13, 33, 28); ctx.stroke();
+      }
+
       if (player.hasShield) {
-        ctx.strokeStyle = 'rgba(56,189,248,0.92)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.stroke();
+        // Tactical Hexagonal Industrial Energy Force-Field (Rotating Segmented Arcs + Specular Dome!)
+        const rotA = state.time * 2.2;
+        // Subtle hexagonal energy lattice
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.11)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let h = 0; h < 6; h++) {
+          const a = rotA * 0.35 + (h * Math.PI) / 3;
+          const hx = Math.cos(a) * 38, hy = Math.sin(a) * 38;
+          if (h === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // 3 Rotating armored cyan emitter arc brackets
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+        for (let s = 0; s < 3; s++) {
+          const a0 = rotA + (s * Math.PI * 2) / 3;
+          ctx.beginPath(); ctx.arc(0, 0, 41, a0, a0 + 1.25); ctx.stroke();
+          // Emitter node dot
+          ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.arc(Math.cos(a0) * 41, Math.sin(a0) * 41, 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+        // Specular glass highlight arc
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 35, -2.55, -1.65); ctx.stroke();
+        // Second counter-rotating golden ring when Double Bouclier EPI is active!
+        if (state.extraShields > 0) {
+          ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2.4;
+          for (let s = 0; s < 3; s++) {
+            const a0 = -rotA * 1.2 + (s * Math.PI * 2) / 3;
+            ctx.beginPath(); ctx.arc(0, 0, 46, a0, a0 + 0.9); ctx.stroke();
+          }
+        }
       }
       ctx.restore();
 
@@ -3369,9 +3433,17 @@
           ctx.fillStyle = COLORS.red; ctx.fillRect(-20, -4, 40, 8);
           ctx.fillStyle = COLORS.goldBright; ctx.font = '900 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 1);
         } else {
-          ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = COLORS.white; ctx.lineWidth = 2.2; ctx.stroke();
-          ctx.fillStyle = COLORS.white; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('EPI', 0, 1);
+          // Realistic 3D Metallic Tactical EPI Shield Emblem Pickup!
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)'; ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f294a';
+          ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(17, -13); ctx.lineTo(15, 4); ctx.quadraticCurveTo(10, 16, 0, 21); ctx.quadraticCurveTo(-10, 16, -15, 4); ctx.lineTo(-17, -13); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(13, -10); ctx.lineTo(11, 3); ctx.quadraticCurveTo(7, 12, 0, 16); ctx.quadraticCurveTo(-7, 12, -11, 3); ctx.lineTo(-13, -10); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(-13, -10); ctx.lineTo(-11, 0); ctx.lineTo(0, -4); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(17, -13); ctx.lineTo(15, 4); ctx.quadraticCurveTo(10, 16, 0, 21); ctx.quadraticCurveTo(-10, 16, -15, 4); ctx.lineTo(-17, -13); ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = COLORS.white; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('EPI', 0, 1);
         }
         ctx.restore();
       }
