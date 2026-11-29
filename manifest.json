@@ -1,0 +1,18 @@
+{
+  "name": "JEUX SCORE GT — GT Logistics 25 Ans",
+  "short_name": "JEUX SCORE GT",
+  "description": "Mini-jeu officiel GT Logistics 25 Ans — Geometry Dash Edition (25 niveaux, 5 modes, 3 Boss)",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#050d1c",
+  "theme_color": "#0c1e3a",
+  "icons": [
+    {
+      "src": "/logo-25ans.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

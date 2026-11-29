@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="description" content="JEUX SCORE GT — Mini-jeu officiel GT Logistics 25 Ans (Geometry Dash Edition) : 25 niveaux, 5 modes de jeu, 3 Boss et Top 5 du jour." />
   <meta name="theme-color" content="#0c1e3a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JEUX SCORE GT" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="logo-25ans.png" />
   <meta property="og:title" content="GT Logistics • 25 Ans — JEUX SCORE GT" />
   <meta property="og:description" content="Enchaînez les 25 niveaux Geometry Dash × GT Logistics jusqu'au Graal 25 Ans !" />
   <link rel="icon" type="image/png" href="logo-25ans.png" />
@@ -237,6 +243,29 @@
       .welcome-pitch, .welcome-features { display: none; }
       .welcome-play-btn, .welcome-demo-btn { padding: 8px 12px; font-size: 12px; }
     }
+
+    /* Native Mobile Landscape Prompt (shown only on narrow phones held in portrait) */
+    .rotate-overlay {
+      display: none; position: fixed; inset: 0; z-index: 99;
+      background: radial-gradient(circle at 50% 35%, #122a52 0%, #050d1c 100%);
+      flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      text-align: center; padding: 24px;
+    }
+    @keyframes phoneTilt { 0%, 20% { transform: rotate(0deg); } 55%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }
+    .rotate-phone-icon {
+      width: 64px; height: 64px; color: var(--gt-gold-bright);
+      animation: phoneTilt 2.2s ease-in-out infinite;
+    }
+    .rotate-title { font-size: 18px; font-weight: 900; color: var(--gt-white); text-transform: uppercase; letter-spacing: 0.04em; }
+    .rotate-sub { font-size: 13px; color: #cbd5e1; max-width: 280px; line-height: 1.45; }
+    .rotate-skip-btn {
+      margin-top: 8px; appearance: none; background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.25); color: #94a3b8;
+      padding: 8px 14px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    @media (max-width: 760px) and (orientation: portrait) {
+      body:not(.allow-portrait) .rotate-overlay { display: flex; }
+    }
     canvas#gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
 
     /* Modals — Pro Game Card UI */
@@ -420,6 +449,12 @@
   </style>
 </head>
 <body>
+  <div class="rotate-overlay" id="rotateOverlay" aria-live="polite">
+    <svg class="rotate-phone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+    <div class="rotate-title">Tournez votre téléphone</div>
+    <p class="rotate-sub">Pour jouer à <strong>JEUX SCORE GT</strong> comme un vrai jeu mobile, passez votre écran en <strong>mode paysage</strong>.</p>
+    <button class="rotate-skip-btn" id="btnSkipRotate" type="button">Continuer en portrait quand même</button>
+  </div>
   <div class="app-shell" id="appShell">
     <header class="hud-bar">
       <div class="brand-group">
@@ -1820,7 +1855,19 @@
     });
 
     function updateFullscreenUI() { const isFs = Boolean(document.fullscreenElement); iconFsEnter.style.display = isFs ? 'none' : ''; iconFsExit.style.display = isFs ? '' : 'none'; fsLabel.textContent = isFs ? 'Quitter' : 'Plein écran'; }
-    function toggleFullscreen() { if (!document.fullscreenElement) appShell.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.().catch(() => {}); }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        const req = appShell.requestFullscreen?.();
+        if (req && typeof req.then === 'function') {
+          req.then(() => { try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch {} }).catch(() => {});
+        }
+      } else {
+        try { screen.orientation?.unlock?.(); } catch {}
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+    const btnSkipRotate = document.getElementById('btnSkipRotate');
+    if (btnSkipRotate) btnSkipRotate.addEventListener('click', () => { document.body.classList.add('allow-portrait'); resizeCanvas(); });
     function togglePause() { if (state.mode === 'playing') { state.mode = 'paused'; sfx.playClick(); updateHUD(); } else if (state.mode === 'paused') { state.mode = 'playing'; state.skipNextDt = true; player.held = false; sfx.playClick(); updateHUD(); } }
     function toggleDemoMode() {
       if (state.demoMode) {
