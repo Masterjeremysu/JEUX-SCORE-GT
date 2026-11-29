@@ -6510,31 +6510,137 @@
       const c = document.createElement('canvas');
       c.width = 1200; c.height = 630;
       const g = c.getContext('2d');
-      // Rich GT Navy & Gold background
+      const rr = (x, y, w, h, r) => {
+        const rad = Math.min(r, w * 0.5, h * 0.5);
+        g.beginPath(); g.moveTo(x + rad, y); g.lineTo(x + w - rad, y);
+        g.quadraticCurveTo(x + w, y, x + w, y + rad); g.lineTo(x + w, y + h - rad);
+        g.quadraticCurveTo(x + w, y + h, x + w - rad, y + h); g.lineTo(x + rad, y + h);
+        g.quadraticCurveTo(x, y + h, x, y + h - rad); g.lineTo(x, y + rad);
+        g.quadraticCurveTo(x, y, x + rad, y); g.closePath();
+      };
+
+      // 1. Rich AAA Esport Prestige Background (Deep GT Navy + Radial Glows + Diagonal Racing Ribbons)
       const bg = g.createLinearGradient(0, 0, 1200, 630);
-      bg.addColorStop(0, '#050d1c'); bg.addColorStop(0.55, '#0c1e3a'); bg.addColorStop(1, '#172554');
+      bg.addColorStop(0, '#040a18'); bg.addColorStop(0.5, '#0b1c3b'); bg.addColorStop(1, '#122a57');
       g.fillStyle = bg; g.fillRect(0, 0, 1200, 630);
-      g.strokeStyle = '#f5ca4c'; g.lineWidth = 8; g.strokeRect(24, 24, 1152, 582);
-      g.strokeStyle = 'rgba(56, 189, 248, 0.35)'; g.lineWidth = 2; g.strokeRect(42, 42, 1116, 546);
-      if (_logoOffscreen) g.drawImage(_logoOffscreen, 80, 84, 150, 150);
-      g.fillStyle = '#f5ca4c'; g.font = '900 22px "Segoe UI", sans-serif';
-      g.fillText('★ GT LOGISTICS • ÉDITION 25 ANS • CARTE RECORD ★', 265, 130);
-      g.fillStyle = '#ffffff'; g.font = '900 54px "Segoe UI", sans-serif';
-      g.fillText('JEUX SCORE GT', 265, 194);
-      let playerName = 'Pilote GT';
-      try { playerName = localStorage.getItem('gt_logistics_last_player') || (state.top5[0] ? state.top5[0].name : 'Pilote GT'); } catch {}
-      const sk = getActiveSkin(), lv = getCurrentLevel();
-      g.fillStyle = '#38bdf8'; g.font = '800 30px "Segoe UI", sans-serif';
-      g.fillText(`PILOTE : ${playerName.toUpperCase()}`, 84, 305);
-      g.fillStyle = '#f5ca4c'; g.font = '900 84px "Segoe UI", sans-serif';
-      const headline = state.mode === 'bossrush_win' ? `⚔ ${state.bossRushTime.toFixed(2)} SEC` : `${Math.floor(state.score).toLocaleString('fr-FR')} PTS`;
-      g.fillText(headline, 84, 408);
-      g.fillStyle = '#e2e8f0'; g.font = '700 26px "Segoe UI", sans-serif';
-      g.fillText(`Niveau : ${lv.num}/25 — ${lv.name}  •  Défi : ${getDiff().label}`, 84, 470);
-      g.fillStyle = '#cbd5e1'; g.font = '600 22px "Segoe UI", sans-serif';
-      g.fillText(`Skin équipé : ${sk.name}   •   Trophées : ${Object.keys(state.unlockedBadges).length}/${Object.keys(BADGE_DEFS).length}   •   ${getDateStamp()}`, 84, 518);
-      g.fillStyle = 'rgba(245, 202, 76, 0.85)'; g.font = '800 18px "Segoe UI", sans-serif';
-      g.fillText('https://jeux-score-gt.vercel.app', 84, 566);
+
+      // Subtle architectural grid
+      g.strokeStyle = 'rgba(56, 189, 248, 0.05)'; g.lineWidth = 1;
+      for (let gx = 40; gx < 1200; gx += 48) { g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, 630); g.stroke(); }
+      for (let gy = 40; gy < 630; gy += 48) { g.beginPath(); g.moveTo(0, gy); g.lineTo(1200, gy); g.stroke(); }
+
+      // Diagonal GT Crimson & Gold speed ribbons on right edge
+      g.fillStyle = 'rgba(227, 6, 19, 0.14)';
+      g.beginPath(); g.moveTo(860, 0); g.lineTo(1060, 0); g.lineTo(840, 630); g.lineTo(640, 630); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(245, 202, 76, 0.09)';
+      g.beginPath(); g.moveTo(1080, 0); g.lineTo(1160, 0); g.lineTo(940, 630); g.lineTo(860, 630); g.closePath(); g.fill();
+
+      // Radial golden prestige glow behind the 25 Ans Logo
+      const glow = g.createRadialGradient(148, 124, 14, 148, 124, 145);
+      glow.addColorStop(0, 'rgba(245, 202, 76, 0.42)'); glow.addColorStop(1, 'rgba(245, 202, 76, 0)');
+      g.fillStyle = glow; g.fillRect(0, 0, 320, 280);
+
+      // Outer & inner prestige frames
+      g.strokeStyle = '#f5ca4c'; g.lineWidth = 5; rr(20, 20, 1160, 590, 22); g.stroke();
+      g.strokeStyle = 'rgba(254, 240, 138, 0.28)'; g.lineWidth = 1.5; rr(32, 32, 1136, 566, 16); g.stroke();
+
+      // 2. Official GT Logistics 25 Ans Circular Medallion (guaranteed render from inline brandLogoImg!)
+      const lx = 140, ly = 124, lr = 66;
+      g.save();
+      g.strokeStyle = 'rgba(245, 202, 76, 0.75)'; g.lineWidth = 2.5; g.setLineDash([6, 6]);
+      g.beginPath(); g.arc(lx, ly, lr + 11, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(lx, ly, lr, 0, Math.PI * 2); g.fill();
+      g.save();
+      g.beginPath(); g.arc(lx, ly, lr - 2, 0, Math.PI * 2); g.clip();
+      const logoSrc = (typeof brandLogoImg !== 'undefined' && brandLogoImg && brandLogoImg.complete && brandLogoImg.naturalWidth > 0) ? brandLogoImg : _logoOffscreen;
+      if (logoSrc) g.drawImage(logoSrc, lx - lr + 2, ly - lr + 2, (lr - 2) * 2, (lr - 2) * 2);
+      g.restore();
+      g.strokeStyle = '#f5ca4c'; g.lineWidth = 4.5; g.beginPath(); g.arc(lx, ly, lr, 0, Math.PI * 2); g.stroke();
+      g.restore();
+
+      // 3. Header Title + Official Badge + Difficulty Pill
+      const diff = getDiff(), lv = getCurrentLevel(), pm = getPlayMode(), sk = getActiveSkin();
+      const gr = getPilotGrade(state.pilotXp), cs = computeCompletionStats();
+      const playerName = state.activeProfile || 'Pilote GT';
+
+      g.fillStyle = 'rgba(245, 202, 76, 0.16)'; rr(234, 62, 468, 30, 15); g.fill();
+      g.strokeStyle = 'rgba(245, 202, 76, 0.72)'; g.lineWidth = 1.4; g.stroke();
+      g.fillStyle = '#fef08a'; g.font = '900 14px "Segoe UI", sans-serif'; g.textAlign = 'left';
+      g.fillText('★  ÉDITION OFFICIELLE 25 ANS • GT LOGISTICS  ★', 252, 82);
+
+      g.fillStyle = '#ffffff'; g.font = '900 56px "Segoe UI", sans-serif';
+      g.fillText('JEUX SCORE GT', 234, 152);
+      g.fillStyle = '#94a3b8'; g.font = '700 16px "Segoe UI", sans-serif';
+      g.fillText('CARTE RECORD OFFICIELLE  •  GEOMETRY DASH EDITION', 236, 182);
+
+      // Right-aligned Difficulty & Date badge
+      const dCol = diff.id === 'expert' ? '#f87171' : (diff.id === 'hard' ? '#fb923c' : (diff.id === 'chill' ? '#34d399' : '#f5ca4c'));
+      g.fillStyle = 'rgba(5, 13, 28, 0.85)'; rr(875, 68, 260, 52, 12); g.fill();
+      g.strokeStyle = dCol; g.lineWidth = 2; g.stroke();
+      g.fillStyle = dCol; g.font = '900 18px "Segoe UI", sans-serif'; g.textAlign = 'center';
+      g.fillText(`DÉFI : ${diff.label.toUpperCase()}`, 1005, 92);
+      g.fillStyle = '#cbd5e1'; g.font = '700 12.5px "Segoe UI", sans-serif';
+      g.fillText(`${getDateStamp()}  •  Multiplicateur ×${diff.scoreMult}`, 1005, 111);
+
+      // Divider line
+      g.fillStyle = 'rgba(245, 202, 76, 0.25)'; g.fillRect(62, 214, 1076, 2);
+
+      // 4. Main Left Hero Score Card
+      g.fillStyle = 'rgba(5, 13, 28, 0.82)'; rr(62, 238, 636, 294, 18); g.fill();
+      g.strokeStyle = 'rgba(245, 202, 76, 0.55)'; g.lineWidth = 2; g.stroke();
+
+      const crown = state.unlockedBadges.plat100 ? '👑 ' : '';
+      g.textAlign = 'left';
+      g.fillStyle = '#38bdf8'; g.font = '900 22px "Segoe UI", sans-serif';
+      g.fillText(`${crown}${playerName.toUpperCase()}`, 94, 286);
+      g.fillStyle = '#94a3b8'; g.font = '700 15px "Segoe UI", sans-serif';
+      g.fillText(`Grade Niv.${gr.lv} • ${gr.title}`, 94, 312);
+
+      // Giant metallic gold score headline
+      const scGrad = g.createLinearGradient(0, 340, 0, 440);
+      scGrad.addColorStop(0, '#fef08a'); scGrad.addColorStop(0.55, '#f5ca4c'); scGrad.addColorStop(1, '#d97706');
+      g.fillStyle = scGrad; g.font = '900 84px "Segoe UI", sans-serif';
+      const headline = state.mode === 'duel_win'
+        ? `🏆 VICTOIRE J${state.duelWinner}`
+        : (state.mode === 'bossrush_win' ? `⚔ ${state.bossRushTime.toFixed(2)} SEC` : `${Math.floor(state.score).toLocaleString('fr-FR')} PTS`);
+      g.fillText(headline, 92, 422);
+
+      // Level & Play Mode strip inside hero card
+      g.fillStyle = 'rgba(255, 255, 255, 0.06)'; rr(92, 456, 574, 48, 10); g.fill();
+      g.fillStyle = '#e2e8f0'; g.font = '800 19px "Segoe UI", sans-serif';
+      const lvLabel = state.isDuel
+        ? `🎮 Duel 2P  •  Score Session : J1 ${state.duelScore[0]} - ${state.duelScore[1]} J2`
+        : (state.isEndless ? `∞ Mode Infini  •  ${getCurrentBiome().label}` : `Niveau ${lv.num}/25 : ${lv.name}`);
+      g.fillText(lvLabel, 110, 486);
+
+      // 5. Main Right 2x2 Collector KPI Tiles
+      const kmTot = ((state.pilotStats?.distanceM || 0) / 1000).toFixed(1);
+      const tiles = [
+        { lbl: 'TROPHÉES', val: `${cs.badgeDone} / ${cs.badgeTotal}`, sub: `${cs.goldMedals}/25 Médailles Or`, col: '#f5ca4c' },
+        { lbl: 'COMPLÉTION', val: `${cs.pct} %`, sub: `${cs.totalCoins}/75 Pièces Secrètes`, col: '#38bdf8' },
+        { lbl: 'CARNET DE ROUTE', val: `${kmTot} km`, sub: `${state.pilotStats?.attempts || 0} Essais • ${state.pilotStats?.bossesDefeated || 0} Boss`, col: '#34d399' },
+        { lbl: 'SKIN ÉQUIPÉ', val: sk.name.replace('💎 ', ''), sub: `Mode : ${MODE_META[pm].label}`, col: '#e879f9' }
+      ];
+      tiles.forEach((t, idx) => {
+        const tx = 720 + (idx % 2) * 214, ty = 238 + Math.floor(idx / 2) * 154;
+        g.fillStyle = 'rgba(5, 13, 28, 0.82)'; rr(tx, ty, 200, 140, 14); g.fill();
+        g.strokeStyle = 'rgba(255, 255, 255, 0.14)'; g.lineWidth = 1.5; g.stroke();
+        g.fillStyle = t.col; g.fillRect(tx + 16, ty + 16, 4, 18);
+        g.textAlign = 'left'; g.fillStyle = '#94a3b8'; g.font = '800 12px "Segoe UI", sans-serif';
+        g.fillText(t.lbl, tx + 28, ty + 30);
+        g.fillStyle = '#ffffff'; g.font = idx === 3 ? '900 18px "Segoe UI", sans-serif' : '900 32px "Segoe UI", sans-serif';
+        g.fillText(t.val, tx + 18, ty + 84);
+        g.fillStyle = '#cbd5e1'; g.font = '600 12.5px "Segoe UI", sans-serif';
+        g.fillText(t.sub, tx + 18, ty + 118);
+      });
+
+      // 6. Clean Prestige Footer
+      g.textAlign = 'left'; g.fillStyle = '#94a3b8'; g.font = '800 14px "Segoe UI", sans-serif';
+      g.fillText('GT LOGISTICS  •  25 ANS DE PASSION & D’EXCELLENCE (2001–2026)', 64, 574);
+      g.textAlign = 'right'; g.fillStyle = '#f5ca4c'; g.font = '900 16px "Segoe UI", sans-serif';
+      g.fillText('https://jeux-score-gt.vercel.app', 1136, 574);
+
       const a = document.createElement('a');
       a.download = `GT-Logistics-25Ans-Record-${Math.floor(state.score)}pts.png`;
       a.href = c.toDataURL('image/png');
