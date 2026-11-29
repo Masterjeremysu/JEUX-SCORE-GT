@@ -5368,13 +5368,13 @@
         const lv = getCurrentLevel(), pm = getPlayMode(), gr = getPilotGrade(state.pilotXp);
         const pct = state.isEndless ? 0 : Math.min(99, Math.floor((state.levelTimer / lv.dur) * 100));
         const top1 = state.top5[0] ? state.top5[0].score : 0;
-        const gap = Math.max(0, top1 - Math.floor(state.score));
+        const ptsToTop1 = Math.max(0, top1 - Math.floor(state.score));
         ctx.textAlign = 'center'; ctx.fillStyle = COLORS.red; ctx.font = '800 13.5px "Segoe UI", sans-serif';
         ctx.fillText(state.isEndless ? 'FIN DE PARCOURS • MODE INFINI' : `FIN DE PARCOURS • NIVEAU ${lv.num}/25 (${pct}%)`, centerX, cy + 36);
         ctx.fillStyle = COLORS.white; ctx.font = '900 42px "Segoe UI", sans-serif'; ctx.fillText(`${Math.floor(state.score).toLocaleString('fr-FR')} PTS`, centerX, cy + 84);
         ctx.fillStyle = getCurrentBiome().accent; ctx.font = '700 13.5px "Segoe UI", sans-serif'; ctx.fillText(`${lv.name} (${MODE_META[pm].icon} ${MODE_META[pm].label})`, centerX, cy + 120);
         ctx.fillStyle = COLORS.goldBright; ctx.font = '800 12.5px "Segoe UI", sans-serif';
-        ctx.fillText(gap === 0 && state.score >= 50 ? '🏆 RECORD DU JOUR BATTU !' : (top1 > 0 ? `Plus que ${gap.toLocaleString('fr-FR')} pts pour battre le #1 !` : `Record du jour : ${Math.floor(state.bestScore).toLocaleString('fr-FR')} pts`), centerX, cy + 148);
+        ctx.fillText(ptsToTop1 === 0 && state.score >= 50 ? '🏆 RECORD DU JOUR BATTU !' : (top1 > 0 ? `Plus que ${ptsToTop1.toLocaleString('fr-FR')} pts pour battre le #1 !` : `Record du jour : ${Math.floor(state.bestScore).toLocaleString('fr-FR')} pts`), centerX, cy + 148);
         ctx.fillStyle = '#cbd5e1'; ctx.font = '600 12px "Segoe UI", sans-serif';
         ctx.fillText(`🎖 ${state.activeProfile} (Niv.${gr.lv} ${gr.title})  •  ★ ${state.bankedTickets} Tickets  •  Badges ${Object.keys(state.unlockedBadges).length}/6`, centerX, cy + 174);
         ctx.fillStyle = COLORS.red; roundRect(centerX - 155, cy + 204, 310, 48, 12); ctx.fill();
