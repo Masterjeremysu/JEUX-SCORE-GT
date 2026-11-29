@@ -2058,18 +2058,48 @@
       return { kind: 'block', type: 'block', biome: bId, x, y, w, h };
     }
 
+    function getSpawnPlayMode() {
+      // If an uncrossed Portal is already queued on the track, ALL new obstacles behind it match the Portal's target mode!
+      for (let i = state.portals.length - 1; i >= 0; i--) {
+        if (!state.portals[i].used) return state.portals[i].targetMode;
+      }
+      return getBasePlayMode();
+    }
+
+    function purgeIncompatibleObstacles(newMode, fromX = player.x - 40) {
+      const isAir = newMode === 'rocket' || newMode === 'wave';
+      state.obstacles = state.obstacles.filter((o) => {
+        if (o.x + o.w < fromX) return true;
+        if (o.spawnMode && o.spawnMode !== newMode) return false;
+        if (!isAir && (o.type === 'pillar_top' || o.type === 'pillar_bot')) return false;
+        if (newMode === 'cube' && (o.type === 'spike_down' || o.invFragile)) return false;
+        if (newMode === 'inverted' && (o.type === 'spike_up' || o.kind === 'pad' || o.type === 'crane_crate')) return false;
+        if (isAir && (o.kind === 'pad' || o.kind === 'block')) return false;
+        return true;
+      });
+      if (isAir || newMode === 'inverted') {
+        state.orbs = state.orbs.filter((orb) => orb.x < fromX);
+      }
+    }
+
     function spawnGeometryDashChunk() {
       const lv = getCurrentLevel(), lvNum = state.isEndless ? Math.min(25, 1 + Math.floor(state.score / 350)) : lv.num;
-      // Coherence fix: ALWAYS spawn obstacles for the level's REAL base mode (never giant Rocket pillars during a temporary Rocket Boost!)
-      const pm = getBasePlayMode(), bId = lv.biome;
+      // Coherence fix: ALWAYS spawn obstacles for the upcoming Portal's target mode (or the level's REAL base mode, never temporary Rocket Boost!)
+      const pm = getSpawnPlayMode(), bId = lv.biome;
+      const startObsLen = state.obstacles.length;
+      const tagAndReturn = (cd) => {
+        for (let k = startObsLen; k < state.obstacles.length; k++) state.obstacles[k].spawnMode = pm;
+        return cd;
+      };
       // Progressive Difficulty Curve (0.0 on Lv.1 -> 1.0 on Lv.25): generous spacing early, tighter later!
       const prog = Math.max(0, Math.min(1, (lvNum - 1) / 24));
       const easeMult = 1.48 - prog * 0.48; // 1.48x generous spacing on Lv.1 -> 1.00x on Lv.25
       const spdFactor = Math.max(0.92, state.speed / 470);
 
-      // Anti-overlap safety: NEVER spawn closer than minSafeLead from the rightmost existing obstacle!
+      // Anti-overlap safety: NEVER spawn closer than minSafeLead from the rightmost existing obstacle OR uncrossed Portal!
       let rightmostX = LOGICAL_W;
       for (const o of state.obstacles) rightmostX = Math.max(rightmostX, o.x + o.w);
+      for (const pt of state.portals) if (!pt.used) rightmostX = Math.max(rightmostX, pt.x + 170);
       const minSafeLead = Math.round(175 * easeMult * spdFactor);
       let cursorX = Math.max(LOGICAL_W + Math.round(rand(60, 120)), rightmostX + minSafeLead);
 
@@ -2113,7 +2143,7 @@
             cursorX += cw + Math.round(rand(230, 300) * easeMult * spdFactor);
           }
         }
-        return Math.max(0.95, ((cursorX - LOGICAL_W) / Math.max(360, state.speed)) + rand(0.05, 0.32));
+        return tagAndReturn(Math.max(0.95, ((cursorX - LOGICAL_W) / Math.max(360, state.speed)) + rand(0.05, 0.32)));
       }
 
       // 2. BALL (FLIP-GRAVITY) MODE: Progressive Floor/Ceiling Hazards
@@ -2148,7 +2178,7 @@
           }
           if (Math.random() < 0.72) onTop = !onTop;
         }
-        return Math.max(0.95, ((cursorX - LOGICAL_W) / Math.max(360, state.speed)) + rand(0.05, 0.30));
+        return tagAndReturn(Math.max(0.95, ((cursorX - LOGICAL_W) / Math.max(360, state.speed)) + rand(0.05, 0.30)));
       }
 
       // 3. CUBE (FENWICK) & INVERTED (CEILING): 5-TIER PROGRESSIVE PROCEDURAL COMPOSER!
@@ -2233,7 +2263,7 @@
         }
       }
       const totalSpan = Math.max(280, cursorX - LOGICAL_W);
-      return Math.max(0.85, (totalSpan / Math.max(360, state.speed)) + rand(0.05, 0.34));
+      return tagAndReturn(Math.max(0.85, (totalSpan / Math.max(360, state.speed)) + rand(0.05, 0.34)));
     }
 
     function spawnRandomBonus() {
@@ -2827,11 +2857,9 @@
         if (state.rocketBoostTimer === 0) {
           player.invulnTimer = Math.max(player.invulnTimer, 1.15);
           state.shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 160, life: 0.4, maxLife: 0.4, color: '#fb923c' });
-          // Extra coherence guard: strip any aerial-only pillars if returning to a non-aerial mode
+          // Extra coherence guard: strip ALL incompatible obstacles across the entire screen!
           const basePm = getBasePlayMode();
-          if (basePm !== 'rocket' && basePm !== 'wave') {
-            state.obstacles = state.obstacles.filter((o) => o.type !== 'pillar_top' && o.type !== 'pillar_bot');
-          }
+          purgeIncompatibleObstacles(basePm, player.x - 40);
           applyPlayModeSetup(basePm);
         }
       }
@@ -2885,15 +2913,21 @@
       if (!state.isEndless && !boss.active && lv.num >= 3 && state.modeOverride === 'auto') {
         const lvPct = state.levelTimer / lv.dur;
         const pCycle = ['rocket', 'wave', 'ball', 'inverted', 'cube'];
+        const spawnPortalClean = (targetM) => {
+          let maxObsX = LOGICAL_W + 90;
+          for (const o of state.obstacles) maxObsX = Math.max(maxObsX, o.x + o.w + 170);
+          state.portals.push({ x: maxObsX, targetMode: targetM, used: false });
+          state.chunkCooldown = Math.max(state.chunkCooldown, 0.78);
+        };
         if (!state.spawnedPortals[0] && lvPct >= 0.35) {
           state.spawnedPortals[0] = true;
           let targetM = pCycle[(lv.num) % pCycle.length];
           if (targetM === pm) targetM = pCycle[(lv.num + 1) % pCycle.length];
-          state.portals.push({ x: LOGICAL_W + 90, targetMode: targetM, used: false });
+          spawnPortalClean(targetM);
         } else if (!state.spawnedPortals[1] && lvPct >= 0.70) {
           state.spawnedPortals[1] = true;
           const targetM = lv.mode; // Return to level's signature mode for the final stretch!
-          if (targetM !== pm) state.portals.push({ x: LOGICAL_W + 90, targetMode: targetM, used: false });
+          if (targetM !== pm) spawnPortalClean(targetM);
         }
       }
       // 3 Secret Star Coins per level (at 25%, 55%, 82%!)
@@ -3129,8 +3163,8 @@
         if (!pt.used && Math.abs(pt.x - player.x) < 36) {
           pt.used = true;
           state.activePortalMode = pt.targetMode;
-          player.invulnTimer = Math.max(player.invulnTimer, 0.65);
-          state.obstacles = state.obstacles.filter((o) => o.x < player.x - 40 || o.x > player.x + 320);
+          player.invulnTimer = Math.max(player.invulnTimer, 0.75);
+          purgeIncompatibleObstacles(pt.targetMode, player.x - 40);
           applyPlayModeSetup(pt.targetMode);
           const pCol = pt.targetMode === 'rocket' ? '#fb923c' : (pt.targetMode === 'wave' ? COLORS.cyan : (pt.targetMode === 'ball' ? '#e879f9' : (pt.targetMode === 'inverted' ? '#facc15' : '#34d399')));
           sfx.playPortal();
