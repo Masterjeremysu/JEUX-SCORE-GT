@@ -1313,9 +1313,12 @@
       return LEVELS[state.levelIdx] || LEVELS[0];
     }
     function getCurrentBiome() { return BIOME_META[getCurrentLevel().biome] || BIOME_META.warehouse; }
+    function getBasePlayMode() {
+      return state.modeOverride !== 'auto' ? state.modeOverride : getCurrentLevel().mode;
+    }
     function getPlayMode() {
       if (state.rocketBoostTimer > 0) return 'rocket';
-      return state.modeOverride !== 'auto' ? state.modeOverride : getCurrentLevel().mode;
+      return getBasePlayMode();
     }
 
     // =========================================================================
@@ -1571,7 +1574,8 @@
 
     function spawnGeometryDashChunk() {
       const lv = getCurrentLevel(), lvNum = state.isEndless ? Math.min(25, 1 + Math.floor(state.score / 350)) : lv.num;
-      const pm = getPlayMode(), bId = lv.biome;
+      // Coherence fix: ALWAYS spawn obstacles for the level's REAL base mode (never giant Rocket pillars during a temporary Rocket Boost!)
+      const pm = getBasePlayMode(), bId = lv.biome;
       // Progressive Difficulty Curve (0.0 on Lv.1 -> 1.0 on Lv.25): generous spacing early, tighter later!
       const prog = Math.max(0, Math.min(1, (lvNum - 1) / 24));
       const easeMult = 1.48 - prog * 0.48; // 1.48x generous spacing on Lv.1 -> 1.00x on Lv.25
@@ -2246,8 +2250,14 @@
       if (state.rocketBoostTimer > 0) {
         state.rocketBoostTimer = Math.max(0, state.rocketBoostTimer - dt);
         if (state.rocketBoostTimer === 0) {
-          player.invulnTimer = Math.max(player.invulnTimer, 0.9);
-          applyPlayModeSetup(getPlayMode());
+          player.invulnTimer = Math.max(player.invulnTimer, 1.15);
+          state.shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 160, life: 0.4, maxLife: 0.4, color: '#fb923c' });
+          // Extra coherence guard: strip any aerial-only pillars if returning to a non-aerial mode
+          const basePm = getBasePlayMode();
+          if (basePm !== 'rocket' && basePm !== 'wave') {
+            state.obstacles = state.obstacles.filter((o) => o.type !== 'pillar_top' && o.type !== 'pillar_bot');
+          }
+          applyPlayModeSetup(basePm);
         }
       }
       for (let i = state.shockwaves.length - 1; i >= 0; i--) {
