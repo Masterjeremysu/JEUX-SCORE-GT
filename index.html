@@ -228,6 +228,28 @@
     }
     .welcome-sec-btn:hover { background: rgba(34, 211, 238, 0.24); }
     .welcome-sec-btn.gold { border-color: rgba(245, 202, 76, 0.55); background: rgba(245, 202, 76, 0.12); color: var(--gt-gold-bright); }
+    .welcome-sec-btn.boss { border-color: rgba(239, 68, 68, 0.65); background: rgba(239, 68, 68, 0.14); color: #fca5a5; }
+    .welcome-sec-btn.practice { border-color: rgba(52, 211, 153, 0.6); background: rgba(52, 211, 153, 0.14); color: #6ee7b7; }
+    .missions-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .mission-card {
+      background: rgba(4, 11, 26, 0.78); border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px; padding: 9px 11px; display: flex; flex-direction: column; gap: 5px;
+    }
+    .mission-card.done { border-color: var(--gt-gold-bright); background: rgba(245, 202, 76, 0.14); }
+    .mission-top { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 900; color: var(--gt-gold-bright); }
+    .mission-title { font-size: 11.5px; font-weight: 800; color: var(--gt-white); }
+    .mission-bar { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+    .mission-bar > div { height: 100%; background: var(--gt-cyan); transition: width 0.2s ease; }
+    .mission-card.done .mission-bar > div { background: var(--gt-gold-bright); }
+    .practice-cp-btn, .share-card-btn {
+      display: none; position: absolute; z-index: 26; appearance: none; cursor: pointer;
+      padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 900;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    }
+    .practice-cp-btn { left: 16px; bottom: 16px; background: rgba(6, 78, 59, 0.92); border: 1.8px solid #34d399; color: #a7f3d0; }
+    .practice-cp-btn.visible { display: inline-flex; align-items: center; gap: 6px; }
+    .share-card-btn { left: 50%; bottom: 18px; transform: translateX(-50%); background: linear-gradient(135deg, #f5ca4c, #d4a017); border: 2px solid #fef08a; color: #050d1c; }
+    .share-card-btn.visible { display: inline-flex; align-items: center; gap: 7px; }
 
     .play-right {
       background: rgba(4, 11, 26, 0.68); border: 1px solid rgba(255, 255, 255, 0.1);
@@ -670,7 +692,9 @@
                     </div>
                     <div class="welcome-actions">
                       <button class="welcome-play-btn" id="btnWelcomePlay" type="button">▶ LANCER LA CAMPAGNE (ESPACE)</button>
-                      <button class="welcome-sec-btn gold" id="btnWelcomeEndless" type="button">∞ Mode Infini</button>
+                      <button class="welcome-sec-btn boss" id="btnWelcomeBossRush" type="button">⚔ Boss Rush</button>
+                      <button class="welcome-sec-btn practice" id="btnWelcomePractice" type="button">◆ Entraînement</button>
+                      <button class="welcome-sec-btn gold" id="btnWelcomeEndless" type="button">∞ Infini</button>
                       <button class="welcome-sec-btn" id="btnWelcomeDemo" type="button">▶ Démo TV</button>
                     </div>
                   </div>
@@ -718,6 +742,8 @@
 
               <!-- TAB 4: PODIUM & BADGES -->
               <section class="menu-pane" id="tab-trophies">
+                <div class="menu-group-label">Missions du Jour (Récompenses Tickets d’Or pour le Garage)</div>
+                <div class="missions-list" id="menuMissionsGrid"></div>
                 <div class="menu-group-label">Badges GT Logistics 25 Ans à débloquer</div>
                 <div class="badges-grid" id="menuBadgesGrid"></div>
               </section>
@@ -769,6 +795,8 @@
         </div>
 
         <button class="boss-throw-btn" id="btnBossThrow" type="button">📦 Lancer Colis (→)</button>
+        <button class="practice-cp-btn" id="btnPracticeCheckpoint" type="button">◆ Poser Checkpoint (C)</button>
+        <button class="share-card-btn" id="btnShareCard" type="button">📸 Télécharger ma Carte Record PNG</button>
         <button class="reset-top5-btn" id="btnResetTop5" type="button"><div class="reset-progress" id="resetProgress"></div><span>↻ Maintenir : Reset Top 5</span></button>
 
         <div class="mobile-pad" id="mobilePad">
@@ -1142,7 +1170,57 @@
     menuModePills.querySelectorAll('.opt-pill').forEach((b) => {
       b.addEventListener('click', (e) => { e.stopPropagation(); state.modeOverride = b.dataset.mode; modeSelect.value = state.modeOverride; syncMenuPills(); sfx.playClick(); updateHUD(); });
     });
+    const btnWelcomeBossRush = document.getElementById('btnWelcomeBossRush');
+    const btnWelcomePractice = document.getElementById('btnWelcomePractice');
+    const btnPracticeCheckpoint = document.getElementById('btnPracticeCheckpoint');
+    const btnShareCard = document.getElementById('btnShareCard');
+    const menuMissionsGrid = document.getElementById('menuMissionsGrid');
+    const MISSION_DEFS = [
+      { id: 'nearmiss', title: '4 Frôlements Extrêmes', target: 4, reward: 6 },
+      { id: 'fever', title: 'Activer 2× le mode FEVER', target: 2, reward: 8 },
+      { id: 'tickets', title: 'Collecter 10 Tickets d’Or', target: 10, reward: 5 }
+    ];
+    function getMissionsKey() { return `gt_logistics_25ans_missions_${getDateStamp()}`; }
+    function loadDailyMissions() {
+      try {
+        const r = localStorage.getItem(getMissionsKey());
+        if (r) return JSON.parse(r);
+      } catch {}
+      const init = {};
+      MISSION_DEFS.forEach((m) => { init[m.id] = { progress: 0, claimed: false }; });
+      return init;
+    }
+    function saveDailyMissions(m) { try { localStorage.setItem(getMissionsKey(), JSON.stringify(m)); } catch {} }
+    function loadBestBossRush() { try { return parseFloat(localStorage.getItem('gt_logistics_25ans_bossrush_best') || '0') || 0; } catch { return 0; } }
+    function saveBestBossRush(sec) { try { localStorage.setItem('gt_logistics_25ans_bossrush_best', sec.toFixed(2)); } catch {} }
+    function progressMission(id, delta = 1) {
+      if (state.demoMode || state.isPractice) return;
+      const def = MISSION_DEFS.find((m) => m.id === id);
+      if (!def) return;
+      const cur = state.missions[id] || (state.missions[id] = { progress: 0, claimed: false });
+      if (cur.claimed) return;
+      cur.progress = Math.min(def.target, cur.progress + delta);
+      if (cur.progress >= def.target && !cur.claimed) {
+        cur.claimed = true;
+        state.bankedTickets += def.reward;
+        saveBankedTickets(state.bankedTickets);
+        sfx.playBadge();
+        state.badgeToast = { icon: '★', title: `MISSION : ${def.title}`, desc: `+${def.reward} Tickets d’Or ajoutés au Garage !`, timer: 3.0 };
+      }
+      saveDailyMissions(state.missions);
+    }
     function renderMenuBadges() {
+      if (menuMissionsGrid) {
+        menuMissionsGrid.innerHTML = MISSION_DEFS.map((def) => {
+          const cur = state.missions[def.id] || { progress: 0, claimed: false };
+          const pct = Math.min(100, Math.round((cur.progress / def.target) * 100));
+          return `<div class="mission-card${cur.claimed ? ' done' : ''}">
+            <div class="mission-top"><span>${cur.claimed ? '✓ VALIDÉE' : `${cur.progress}/${def.target}`}</span><span>+${def.reward} ★</span></div>
+            <div class="mission-title">${def.title}</div>
+            <div class="mission-bar"><div style="width:${pct}%"></div></div>
+          </div>`;
+        }).join('');
+      }
       menuBadgesGrid.innerHTML = Object.entries(BADGE_DEFS).map(([id, def]) => {
         const ok = Boolean(state.unlockedBadges[id]);
         return `<div class="badge-card${ok ? ' unlocked' : ''}"><div class="badge-ico">${def.icon}</div><div><div class="badge-name">${def.title}</div><div class="badge-desc">${def.desc}</div></div></div>`;
@@ -1400,6 +1478,9 @@
       fever: 0, feverTimer: 0, bossSlowMoTimer: 0, nearMissCooldown: 0,
       bankedTickets: loadBankedTickets(), unlockedSkins: loadUnlockedSkins(), skinId: loadEquippedSkin(),
       championGhost: loadDailyGhost(), ghostRec: [], ghostSampleAcc: 0,
+      missions: loadDailyMissions(),
+      isBossRush: false, bossRushStage: 0, bossRushTime: 0, bestBossRush: loadBestBossRush(),
+      isPractice: false, checkpoint: null,
       magnetTimer: 0, doubleParcelTimer: 0, slowMoTimer: 0,
       bulldozerTimer: 0, overdriveTimer: 0, droneTimer: 0, droneFireCooldown: 0,
       rocketBoostTimer: 0, jetpackTimer: 0, superParcelCharges: 0, rerollUsed: false,
@@ -1430,6 +1511,7 @@
       held: false, justPressed: false,
       wheelAngle: 0, rot: 0, beaconPhase: 0,
       squashX: 1, squashY: 1,
+      ballHoverTimer: 0, ballCanBrake: true,
       hasShield: false, invulnTimer: 0, parcelCooldown: 0
     };
 
@@ -1466,7 +1548,7 @@
     function formatScore(n) { return String(Math.floor(n)).padStart(5, '0'); }
 
     // Dirty-checked HUD cache: eliminates 60 FPS DOM thrashing!
-    const _hudCache = { score: '', best: '', tickets: '', zone: '', touchLabel: '', showBoss: null, superReady: null, showReset: null, isPaused: null, demo: null, collapsed: null, welcome: null, podiumKey: '' };
+    const _hudCache = { score: '', best: '', tickets: '', zone: '', touchLabel: '', showBoss: null, superReady: null, showReset: null, showPracticeCp: null, showShare: null, isPaused: null, demo: null, collapsed: null, welcome: null, podiumKey: '' };
     function renderWelcomePodium() {
       const key = JSON.stringify(state.top5);
       if (key === _hudCache.podiumKey) return;
@@ -1518,6 +1600,16 @@
         _hudCache.showBoss = showBossBtn;
         btnBossThrow.classList.toggle('visible', showBossBtn);
         touchThrow.classList.toggle('visible', showBossBtn);
+      }
+      const showPracticeCp = state.mode === 'playing' && state.isPractice && !state.demoMode;
+      if (showPracticeCp !== _hudCache.showPracticeCp) {
+        _hudCache.showPracticeCp = showPracticeCp;
+        if (btnPracticeCheckpoint) btnPracticeCheckpoint.classList.toggle('visible', showPracticeCp);
+      }
+      const showShare = (state.mode === 'gameover' || state.mode === 'grail' || state.mode === 'bossrush_win') && !state.awaitingName && !state.demoMode;
+      if (showShare !== _hudCache.showShare) {
+        _hudCache.showShare = showShare;
+        if (btnShareCard) btnShareCard.classList.toggle('visible', showShare);
       }
       if (superReady !== _hudCache.superReady) {
         _hudCache.superReady = superReady;
@@ -1580,6 +1672,8 @@
         state.ticketCombo = 0; state.tickets = 0; state.merchantTimer = 46 + Math.random() * 28; state.extraShields = 0; state.permScoreMult = 1.0;
         state.fever = 0; state.feverTimer = 0; state.bossSlowMoTimer = 0; state.nearMissCooldown = 0;
         state.ghostRec = []; state.ghostSampleAcc = 0;
+        state.isBossRush = false; state.bossRushStage = 0; state.bossRushTime = 0;
+        if (!state.isPractice) state.checkpoint = null;
         state.magnetTimer = 0; state.doubleParcelTimer = 0; state.slowMoTimer = 0;
         state.bulldozerTimer = 0; state.overdriveTimer = 0; state.droneTimer = 0; state.droneFireCooldown = 0;
         state.rocketBoostTimer = 0; state.jetpackTimer = 0; state.superParcelCharges = 0; state.shockwaves.length = 0;
@@ -2184,8 +2278,47 @@
         updateHUD();
       }
     }
-    btnWelcomePlay.addEventListener('click', (e) => { e.stopPropagation(); state.demoMode = false; const v = levelSelect.value; startLevel(v === 'endless' ? 'endless' : parseInt(v, 10), false); });
-    btnWelcomeEndless.addEventListener('click', (e) => { e.stopPropagation(); state.demoMode = false; startLevel('endless', false); });
+    const BOSS_RUSH_ORDER = [
+      { id: 'oht_arm', lvIdx: 7 },
+      { id: 'mega_drone', lvIdx: 15 },
+      { id: 'titan_25', lvIdx: 23 }
+    ];
+    function startBossRush() {
+      state.demoMode = false; state.isPractice = false; state.checkpoint = null;
+      startLevel(BOSS_RUSH_ORDER[0].lvIdx, false);
+      state.isBossRush = true; state.bossRushStage = 0; state.bossRushTime = 0;
+      state.banner = { title: '⚔ BOSS RUSH 25 ANS • BOSS 1/3', sub: 'Battez les 3 Boss d’affilée le plus vite possible !', accent: '#f87171', timer: 2.5, duration: 2.5 };
+      updateHUD();
+    }
+    function placeCheckpoint() {
+      if (state.mode !== 'playing' || !state.isPractice || state.demoMode) return;
+      state.checkpoint = {
+        levelIdx: state.levelIdx, levelTimer: state.levelTimer, distance: state.distance,
+        bonusPoints: state.bonusPoints, y: player.y, gravDir: player.gravDir
+      };
+      sfx.playShieldPickup();
+      spawnBurst(player.x, player.y, 16, '#34d399', COLORS.white);
+      addPopup(player.x + 40, Math.max(100, player.y - 46), '◆ CHECKPOINT POSÉ !', '#34d399');
+    }
+    function respawnAtCheckpoint() {
+      const cp = state.checkpoint;
+      if (!cp) return false;
+      state.levelIdx = cp.levelIdx; levelSelect.value = String(cp.levelIdx);
+      state.levelTimer = cp.levelTimer; state.distance = cp.distance; state.bonusPoints = cp.bonusPoints;
+      state.obstacles.length = 0; state.orbs.length = 0; state.projectiles.length = 0; state.trail.length = 0;
+      player.y = cp.y; player.prevY = cp.y; player.vy = 0; player.gravDir = cp.gravDir;
+      player.invulnTimer = 1.35; state.chunkCooldown = 0.7; state.shakeTimer = 0.16; state.shakeIntensity = 5;
+      sfx.playClick();
+      spawnBurst(player.x, player.y, 18, '#34d399', COLORS.white);
+      addPopup(player.x + 50, Math.max(100, player.y - 48), '◆ REPRISE CHECKPOINT !', '#34d399');
+      return true;
+    }
+
+    btnWelcomePlay.addEventListener('click', (e) => { e.stopPropagation(); state.demoMode = false; state.isPractice = false; state.checkpoint = null; const v = levelSelect.value; startLevel(v === 'endless' ? 'endless' : parseInt(v, 10), false); });
+    if (btnWelcomeBossRush) btnWelcomeBossRush.addEventListener('click', (e) => { e.stopPropagation(); startBossRush(); });
+    if (btnWelcomePractice) btnWelcomePractice.addEventListener('click', (e) => { e.stopPropagation(); state.demoMode = false; state.isPractice = true; state.checkpoint = null; const v = levelSelect.value; startLevel(v === 'endless' ? 0 : parseInt(v, 10), false); state.banner = { title: '◆ MODE ENTRAÎNEMENT (PRACTICE)', sub: 'Appuyez sur C ou le bouton vert pour poser un Checkpoint !', accent: '#34d399', timer: 2.8, duration: 2.8 }; });
+    if (btnPracticeCheckpoint) btnPracticeCheckpoint.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); placeCheckpoint(); });
+    btnWelcomeEndless.addEventListener('click', (e) => { e.stopPropagation(); state.demoMode = false; state.isPractice = false; state.checkpoint = null; startLevel('endless', false); });
     btnWelcomeDemo.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = false; toggleDemoMode(); });
     btnDemo.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = false; toggleDemoMode(); btnDemo.blur(); });
     btnCollapseHud.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = false; document.body.classList.add('hud-collapsed'); _hudCache.collapsed = true; setTimeout(resizeCanvas, 260); btnCollapseHud.blur(); });
@@ -2221,9 +2354,9 @@
       }
       if (state.awaitingName || state.mode === 'choosing' || state.mode === 'shopping') return;
       if (state.mode === 'paused') { togglePause(); return; }
-      if (state.mode === 'grail') { startLevel(0, false); return; }
-      if (state.mode === 'idle') { const v = levelSelect.value; startLevel(v === 'endless' ? 'endless' : parseInt(v, 10), false); return; }
-      if (state.mode === 'gameover') { if (state.gameOverLockTimer <= 0) { startLevel(state.isEndless ? 'endless' : state.levelIdx, false); sfx.playClick(); } return; }
+      if (state.mode === 'grail' || state.mode === 'bossrush_win') { state.isPractice = false; startLevel(0, false); return; }
+      if (state.mode === 'idle') { state.isPractice = false; state.checkpoint = null; const v = levelSelect.value; startLevel(v === 'endless' ? 'endless' : parseInt(v, 10), false); return; }
+      if (state.mode === 'gameover') { if (state.gameOverLockTimer <= 0) { if (state.isBossRush) startBossRush(); else startLevel(state.isEndless ? 'endless' : state.levelIdx, false); sfx.playClick(); } return; }
       if (state.mode === 'playing' && state.startGraceInput > 0) return;
       player.held = true;
       player.justPressed = true;
@@ -2254,13 +2387,23 @@
       if (pm === 'rocket' || pm === 'wave') return; // handled continuously while held
 
       if (pm === 'ball') {
-        // Flip Gravity instantly when grounded!
+        // Flip Gravity when grounded, OR Mid-Air Aero-Brake (stop ascent/descent cleanly!) when airborne!
         if (player.grounded) {
           player.gravDir *= -1;
           player.grounded = false;
           player.vy = 260 * player.gravDir;
+          player.ballCanBrake = true;
+          player.ballHoverTimer = 0;
           sfx.playFlip();
           spawnBurst(player.x, player.y, 12, COLORS.cyan, COLORS.goldBright);
+        } else if (player.ballCanBrake) {
+          player.ballCanBrake = false;
+          player.ballHoverTimer = 0.44;
+          player.vy = 0;
+          sfx.playNearMiss();
+          spawnBurst(player.x, player.y, 12, COLORS.cyan, COLORS.white);
+          state.shockwaves.push({ x: player.x, y: player.y, r: 16, maxR: 58, life: 0.24, maxLife: 0.24, color: COLORS.cyan });
+          addPopup(player.x + 30, player.y - 34, '⏸ FREIN BALL !', COLORS.cyan);
         }
         return;
       }
@@ -2303,6 +2446,7 @@
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); if (!e.repeat) triggerActionPress(); }
       else if (e.code === 'ArrowRight' || e.code === 'Enter' || e.code === 'KeyX') { if (state.mode === 'playing' && boss.active) { e.preventDefault(); throwParcel(); } }
       else if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) togglePause(); }
+      else if (e.code === 'KeyC' && state.isPractice && state.mode === 'playing') { e.preventDefault(); if (!e.repeat) placeCheckpoint(); }
       else if (e.code === 'KeyD') { e.preventDefault(); if (!e.repeat) toggleDemoMode(); }
       else if (e.code === 'KeyM') sfx.toggle();
       else if (e.code === 'KeyF') toggleFullscreen();
@@ -2346,6 +2490,7 @@
         state.feverTimer = 8.0;
         state.goldFlash = 0.72;
         state.shakeTimer = 0.22; state.shakeIntensity = 6;
+        progressMission('fever', 1);
         sfx.playFever();
         state.shockwaves.push({ x: player.x, y: player.y, r: 22, maxR: 260, life: 0.48, maxLife: 0.48, color: COLORS.goldBright });
         spawnBurst(player.x, player.y, 26, COLORS.goldBright, '#e879f9');
@@ -2455,7 +2600,7 @@
         }
         return;
       }
-      if (state.mode === 'grail' || state.mode === 'gameover') {
+      if (state.mode === 'grail' || state.mode === 'gameover' || state.mode === 'bossrush_win') {
         if (state.gameOverLockTimer > 0) state.gameOverLockTimer = Math.max(0, state.gameOverLockTimer - dt);
         if (state.demoMode && state.mode === 'gameover') {
           state.demoRestartTimer -= dt;
@@ -2469,6 +2614,7 @@
 
       const d = getDiff();
       state.runTime += dt; state.levelTimer += dt;
+      if (state.isBossRush) state.bossRushTime += dt;
       if (state.nearMissCooldown > 0) state.nearMissCooldown = Math.max(0, state.nearMissCooldown - dt);
       if (state.feverTimer > 0) state.feverTimer = Math.max(0, state.feverTimer - dt);
       else if (state.fever > 0) state.fever = Math.max(0, state.fever - dt * 1.8);
@@ -2521,21 +2667,27 @@
         if (player.y > GROUND_Y - 24) { player.y = GROUND_Y - 24; player.vy = 0; }
         player.rot = Math.max(-0.42, Math.min(0.42, player.vy * 0.001));
       } else {
-        // CUBE, INVERTED & BALL (GRAVITY-FLIP) PHYSICS!
-        player.vy += 2650 * player.gravDir * dt;
-        player.y += player.vy * dt;
+        // CUBE, INVERTED & BALL (GRAVITY-FLIP + MID-AIR AERO-BRAKE!) PHYSICS!
+        if (pm === 'ball' && player.ballHoverTimer > 0) {
+          player.ballHoverTimer = Math.max(0, player.ballHoverTimer - dt);
+          if (!player.held) player.ballHoverTimer = 0; // Release Space early for millimeter control!
+          player.vy = 0;
+        } else {
+          player.vy += 2650 * player.gravDir * dt;
+          player.y += player.vy * dt;
+        }
         player.wheelAngle += dx / 13;
 
-        if (pm === 'ball') player.rot += (dx / 24) * player.gravDir;
+        if (pm === 'ball') player.rot += (dx / (player.ballHoverTimer > 0 ? 12 : 24)) * player.gravDir;
         else if (!player.grounded) player.rot += (pm === 'cube' ? 0 : 0) + (player.vy * 0.00022 - player.rot) * Math.min(1, dt * 12);
         else player.rot += (0 - player.rot) * Math.min(1, dt * 18);
 
         let landed = false;
         // Floor & Ceiling bounds
         if (player.gravDir === 1 && player.y + player.halfH >= GROUND_Y) {
-          player.y = GROUND_Y - player.halfH; player.vy = 0; player.grounded = true; player.jumpCount = 0; landed = true;
+          player.y = GROUND_Y - player.halfH; player.vy = 0; player.grounded = true; player.jumpCount = 0; player.ballHoverTimer = 0; player.ballCanBrake = true; landed = true;
         } else if (player.gravDir === -1 && player.y - player.halfH <= CEIL_Y) {
-          player.y = CEIL_Y + player.halfH; player.vy = 0; player.grounded = true; player.jumpCount = 0; landed = true;
+          player.y = CEIL_Y + player.halfH; player.vy = 0; player.grounded = true; player.jumpCount = 0; player.ballHoverTimer = 0; player.ballCanBrake = true; landed = true;
         }
 
         // Solid Rideable GD Blocks + Technical Crumbling Platforms!
@@ -2625,7 +2777,27 @@
               state.shockwaves.push({ x: boss.x, y: boss.y, r: 30, maxR: 480, life: 0.62, maxLife: 0.62, color: COLORS.goldBright });
               spawnBurst(boss.x, boss.y, 40, COLORS.goldBright, boss.config.accent);
               state.bonusPoints += Math.round(boss.config.bonusPts * d.scoreMult * feverMult);
-              unlockBadge('boss'); completeCurrentLevel(); return;
+              unlockBadge('boss');
+              if (state.isBossRush) {
+                state.bossRushStage += 1;
+                state.obstacles.length = 0; state.projectiles.length = 0;
+                if (state.bossRushStage < BOSS_RUSH_ORDER.length) {
+                  const nextB = BOSS_RUSH_ORDER[state.bossRushStage];
+                  state.levelIdx = nextB.lvIdx; levelSelect.value = String(nextB.lvIdx);
+                  player.invulnTimer = 1.2;
+                  startBossFight(BOSS_CONFIGS[nextB.id]);
+                  state.banner = { title: `⚔ BOSS RUSH • BOSS ${state.bossRushStage + 1}/3`, sub: `${BOSS_CONFIGS[nextB.id].name} — Chrono : ${state.bossRushTime.toFixed(1)}s`, accent: BOSS_CONFIGS[nextB.id].accent, timer: 2.3, duration: 2.3 };
+                  updateHUD(); return;
+                } else {
+                  state.mode = 'bossrush_win'; state.goldFlash = 1.0;
+                  if (state.bestBossRush <= 0 || state.bossRushTime < state.bestBossRush) {
+                    state.bestBossRush = state.bossRushTime; saveBestBossRush(state.bossRushTime);
+                  }
+                  spawnRecordConfetti(100); sfx.playGrailFanfare();
+                  updateHUD(); return;
+                }
+              }
+              completeCurrentLevel(); return;
             }
             continue;
           }
@@ -2713,6 +2885,7 @@
                 const nmPts = Math.round(75 * d.scoreMult * feverMult);
                 state.bonusPoints += nmPts;
                 addFever(18);
+                progressMission('nearmiss', 1);
                 sfx.playNearMiss();
                 spawnBurst(player.x, player.y, 10, COLORS.cyan, COLORS.white);
                 addPopup(player.x + 36, Math.max(96, player.y - 46), `⚡ FRÔLEMENT +${nmPts} !`, COLORS.cyan);
@@ -2735,8 +2908,9 @@
           if (b.kind === 'mystery') { spawnBurst(b.x + 23, b.y + 23, 22, COLORS.goldBright, COLORS.cyan); openMysteryChoices(); return; }
           if (b.kind === 'ticket') {
             state.ticketCombo = Math.min(3, state.ticketCombo + 1); state.tickets += 1; if (boss.active) state.superCharge = 3;
-            if (!state.demoMode) { state.bankedTickets += 1; saveBankedTickets(state.bankedTickets); }
+            if (!state.demoMode && !state.isPractice) { state.bankedTickets += 1; saveBankedTickets(state.bankedTickets); }
             addFever(16);
+            progressMission('tickets', 1);
             const pts = Math.round(state.ticketCombo * 100 * d.scoreMult * state.permScoreMult * (state.overdriveTimer > 0 ? 3 : 1) * feverMult);
             state.bonusPoints += pts; state.goldFlash = 0.4; sfx.playBonus(state.ticketCombo);
             spawnBurst(b.x + 25, b.y + 15, 16, COLORS.goldBright, COLORS.white);
@@ -2895,12 +3069,13 @@
         }
         return true;
       }
+      if (state.isPractice && state.checkpoint && respawnAtCheckpoint()) return true;
       state.mode = 'gameover'; state.hitStopTimer = 0.09; state.gameOverLockTimer = 0.28; state.shakeTimer = 0.34; state.shakeIntensity = 10;
       sfx.playGameOver(); spawnBurst(player.x, player.y, 28, COLORS.red, COLORS.goldBright);
       if (state.demoMode) {
         state.demoRestartTimer = 1.35;
         addPopup(player.x + 40, Math.max(120, player.y - 45), '↻ RELANCE DÉMO AUTO...', COLORS.goldBright);
-      } else if (qualifiesForTop5(state.score)) {
+      } else if (!state.isPractice && !state.isBossRush && qualifiesForTop5(state.score)) {
         openNameModal();
       }
       updateHUD(); return false;
@@ -3190,7 +3365,54 @@
         drawConcreteFloor(isNight ? 0.24 : 0.04);
       }
 
+      drawDynamicWeather(bId);
       drawCeilingAndFloorRails(bm.accent);
+    }
+
+    function drawDynamicWeather(bId) {
+      const t = state.time;
+      ctx.save();
+      if (bId === 'transport') {
+        // Alpine snowstorm across the TGV Viaduct
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
+        for (let i = 0; i < 28; i++) {
+          const sx = (LOGICAL_W - ((t * (220 + (i % 4) * 55) + i * 97) % (LOGICAL_W + 40)));
+          const sy = CEIL_Y + ((t * (110 + (i % 3) * 35) + i * 53) % (GROUND_Y - CEIL_Y));
+          ctx.beginPath(); ctx.arc(sx, sy, 1.6 + (i % 3) * 0.9, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (bId === 'geometry') {
+        // Neon cyber laser rain
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i < 20; i++) {
+          const rx = LOGICAL_W - ((t * 520 + i * 113) % (LOGICAL_W + 80));
+          const ry = CEIL_Y + ((t * 420 + i * 71) % (GROUND_Y - CEIL_Y));
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(34, 211, 238, 0.38)' : 'rgba(232, 121, 249, 0.35)';
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 14, ry + 26); ctx.stroke();
+        }
+      } else if (bId === 'defense') {
+        // Tactical red alert perimeter pulse
+        const a = 0.08 + Math.max(0, Math.sin(t * 4.2)) * 0.14;
+        ctx.strokeStyle = `rgba(239, 68, 68, ${a})`; ctx.lineWidth = 16;
+        ctx.strokeRect(8, CEIL_Y + 8, LOGICAL_W - 16, GROUND_Y - CEIL_Y - 16);
+      } else if (bId === 'space' || bId === 'prestige') {
+        // Shooting meteors & golden prestige sparks
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 9; i++) {
+          const mx = LOGICAL_W - ((t * (680 + i * 65) + i * 211) % (LOGICAL_W + 260));
+          const my = CEIL_Y + 18 + ((i * 59 + t * 140) % (GROUND_Y - CEIL_Y - 60));
+          ctx.strokeStyle = bId === 'prestige' ? 'rgba(245, 202, 76, 0.55)' : 'rgba(56, 189, 248, 0.5)';
+          ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + 38, my - 12); ctx.stroke();
+        }
+      } else {
+        // Subtle ISO-4 laminar flow / warehouse dust motes
+        ctx.fillStyle = bId === 'cea_wafer' ? 'rgba(56, 189, 248, 0.25)' : 'rgba(245, 202, 76, 0.18)';
+        for (let i = 0; i < 16; i++) {
+          const px = LOGICAL_W - ((t * (65 + (i % 3) * 20) + i * 131) % (LOGICAL_W + 30));
+          const py = CEIL_Y + 25 + ((i * 47 + Math.sin(t * 1.6 + i) * 18) % (GROUND_Y - CEIL_Y - 50));
+          ctx.beginPath(); ctx.arc(px, py, 1.5 + (i % 2), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
     }
 
     function drawConcreteFloor(dark = 0) {
@@ -3295,7 +3517,13 @@
         ctx.fillStyle = sk.wave; ctx.beginPath(); ctx.ellipse(10, 0, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = sk.id === 'classic' ? COLORS.navy : sk.text; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('GT25', -8, 3);
       } else if (pm === 'ball') {
-        // ⚡ GD GRAVITY-FLIP GYRO WHEEL (GT 25)
+        // ⚡ GD GRAVITY-FLIP GYRO WHEEL (GT 25) + MID-AIR AERO-BRAKE STABILIZERS!
+        if (player.ballHoverTimer > 0) {
+          ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, 33, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.35)';
+          ctx.fillRect(-38, -3, 14, 6); ctx.fillRect(24, -3, 14, 6);
+        }
         ctx.fillStyle = sk.body1; ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = isFever ? COLORS.goldBright : sk.stripe; ctx.lineWidth = 3.5; ctx.stroke();
         ctx.strokeStyle = sk.wave; ctx.lineWidth = 2.5;
@@ -3818,6 +4046,8 @@
       // Active Power-Up HUD Pills (top-left under ceiling rail)
       if (state.mode === 'playing') {
         const pills = [];
+        if (state.isPractice) pills.push({ label: state.checkpoint ? '◆ PRACTICE (CHECKPOINT OK)' : '◆ PRACTICE (TOUCHE C)', color: '#34d399' });
+        if (state.isBossRush) pills.push({ label: `⚔ BOSS RUSH ${state.bossRushStage + 1}/3 • ${state.bossRushTime.toFixed(1)}s`, color: '#f87171' });
         if (state.bulldozerTimer > 0) pills.push({ label: `BULLDOZER ${state.bulldozerTimer.toFixed(1)}s`, color: '#e879f9' });
         if (state.overdriveTimer > 0) pills.push({ label: `OVERDRIVE ×2 ${state.overdriveTimer.toFixed(1)}s`, color: COLORS.goldBright });
         if (state.slowMoTimer > 0) pills.push({ label: `CHRONO-FREIN ${state.slowMoTimer.toFixed(1)}s`, color: COLORS.cyan });
@@ -3899,6 +4129,21 @@
 
       if (state.mode === 'idle') {
         // Rendered via AAA HTML/CSS #welcomeOverlay over the live animated parallax canvas!
+      } else if (state.mode === 'bossrush_win') {
+        ctx.save(); ctx.fillStyle = 'rgba(5, 13, 28, 0.84)'; ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        const cw = 600, ch = 310, cx = (LOGICAL_W - cw) * 0.5, cy = (LOGICAL_H - ch) * 0.5;
+        ctx.fillStyle = 'rgba(12, 30, 58, 0.98)'; roundRect(cx, cy, cw, ch, 22); ctx.fill();
+        ctx.strokeStyle = '#f87171'; ctx.lineWidth = 3; ctx.stroke();
+        drawCircularLogo(LOGICAL_W * 0.5, cy - 8, 48, COLORS.goldBright, 1);
+        ctx.textAlign = 'center'; ctx.fillStyle = '#fca5a5'; ctx.font = '900 15px "Segoe UI", sans-serif';
+        ctx.fillText('⚔ BOSS RUSH 25 ANS • LES 3 BOSS ANÉANTIS ! ⚔', LOGICAL_W * 0.5, cy + 66);
+        ctx.fillStyle = COLORS.goldBright; ctx.font = '900 44px "Segoe UI", sans-serif';
+        ctx.fillText(`${state.bossRushTime.toFixed(2)} SEC`, LOGICAL_W * 0.5, cy + 126);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '700 14px "Segoe UI", sans-serif';
+        ctx.fillText(`Meilleur Chrono : ${state.bestBossRush.toFixed(2)}s  •  Score : ${Math.floor(state.score).toLocaleString('fr-FR')} pts`, LOGICAL_W * 0.5, cy + 168);
+        ctx.fillStyle = COLORS.red; roundRect(LOGICAL_W * 0.5 - 155, cy + 216, 310, 46, 12); ctx.fill();
+        ctx.fillStyle = COLORS.white; ctx.font = '800 15px "Segoe UI", sans-serif'; ctx.fillText('ESPACE / CLIC POUR REJOUER', LOGICAL_W * 0.5, cy + 245);
+        ctx.restore();
       } else if (state.mode === 'grail' && !state.awaitingName) {
         ctx.save(); ctx.fillStyle = 'rgba(5, 13, 28, 0.85)'; ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
         const cw = 620, ch = 340, cx = (LOGICAL_W - cw) * 0.5, cy = (LOGICAL_H - ch) * 0.5 + 10;
@@ -3969,6 +4214,43 @@
       drawHUDAndOverlays();
       ctx.restore();
     }
+
+    function downloadRecordCard() {
+      const c = document.createElement('canvas');
+      c.width = 1200; c.height = 630;
+      const g = c.getContext('2d');
+      // Rich GT Navy & Gold background
+      const bg = g.createLinearGradient(0, 0, 1200, 630);
+      bg.addColorStop(0, '#050d1c'); bg.addColorStop(0.55, '#0c1e3a'); bg.addColorStop(1, '#172554');
+      g.fillStyle = bg; g.fillRect(0, 0, 1200, 630);
+      g.strokeStyle = '#f5ca4c'; g.lineWidth = 8; g.strokeRect(24, 24, 1152, 582);
+      g.strokeStyle = 'rgba(56, 189, 248, 0.35)'; g.lineWidth = 2; g.strokeRect(42, 42, 1116, 546);
+      if (_logoOffscreen) g.drawImage(_logoOffscreen, 80, 84, 150, 150);
+      g.fillStyle = '#f5ca4c'; g.font = '900 22px "Segoe UI", sans-serif';
+      g.fillText('★ GT LOGISTICS • ÉDITION 25 ANS • CARTE RECORD ★', 265, 130);
+      g.fillStyle = '#ffffff'; g.font = '900 54px "Segoe UI", sans-serif';
+      g.fillText('JEUX SCORE GT', 265, 194);
+      let playerName = 'Pilote GT';
+      try { playerName = localStorage.getItem('gt_logistics_last_player') || (state.top5[0] ? state.top5[0].name : 'Pilote GT'); } catch {}
+      const sk = getActiveSkin(), lv = getCurrentLevel();
+      g.fillStyle = '#38bdf8'; g.font = '800 30px "Segoe UI", sans-serif';
+      g.fillText(`PILOTE : ${playerName.toUpperCase()}`, 84, 305);
+      g.fillStyle = '#f5ca4c'; g.font = '900 84px "Segoe UI", sans-serif';
+      const headline = state.mode === 'bossrush_win' ? `⚔ ${state.bossRushTime.toFixed(2)} SEC` : `${Math.floor(state.score).toLocaleString('fr-FR')} PTS`;
+      g.fillText(headline, 84, 408);
+      g.fillStyle = '#e2e8f0'; g.font = '700 26px "Segoe UI", sans-serif';
+      g.fillText(`Niveau atteint : ${lv.num}/25 — ${lv.name}`, 84, 470);
+      g.fillStyle = '#cbd5e1'; g.font = '600 22px "Segoe UI", sans-serif';
+      g.fillText(`Skin équipé : ${sk.name}   •   Badges : ${Object.keys(state.unlockedBadges).length}/6   •   ${getDateStamp()}`, 84, 518);
+      g.fillStyle = 'rgba(245, 202, 76, 0.85)'; g.font = '800 18px "Segoe UI", sans-serif';
+      g.fillText('https://jeux-score-gt.vercel.app', 84, 566);
+      const a = document.createElement('a');
+      a.download = `GT-Logistics-25Ans-Record-${Math.floor(state.score)}pts.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+      sfx.playNewRecord();
+    }
+    if (btnShareCard) btnShareCard.addEventListener('click', (e) => { e.stopPropagation(); downloadRecordCard(); });
 
     let lastTime = performance.now();
     function loop(now) {
