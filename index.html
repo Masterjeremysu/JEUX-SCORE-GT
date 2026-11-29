@@ -1698,7 +1698,7 @@
       isPractice: false, checkpoint: null,
       settings: loadSettings(), levelProgress: loadLevelProgress(),
       rngSeed: 1337, portals: [], activePortalMode: null, spawnedPortals: [false, false], spawnedCoins: [false, false, false],
-      spawnedFunPortal: false, speedPortalMult: 1.0, miniMode: false,
+      spawnedFunPortal: false, speedPortalMult: 1.0, miniMode: false, portalCooldown: 0,
       stylePoints: 0, styleRank: 'C', styleMult: 1.0, camZoom: 1.0, camZoomTarget: 1.0,
       attemptNum: 1, attemptBannerX: -999, fps: 60, fpsFrames: 0, fpsAcc: 0,
       magnetTimer: 0, doubleParcelTimer: 0, slowMoTimer: 0,
@@ -1895,7 +1895,7 @@
       const lv = getCurrentLevel();
       state.activePortalMode = null; state.portals.length = 0;
       state.spawnedPortals = [false, false]; state.spawnedCoins = [false, false, false];
-      state.spawnedFunPortal = false; state.speedPortalMult = 1.0; state.miniMode = false;
+      state.spawnedFunPortal = false; state.speedPortalMult = 1.0; state.miniMode = false; state.portalCooldown = 0;
       state.stylePoints = 0; state.styleRank = 'C'; state.styleMult = 1.0; state.camZoom = 1.0; state.camZoomTarget = 1.0;
       player.coyoteTimer = 0; player.jumpBufferTimer = 0;
       seedLevelRNG(lv.num);
@@ -1974,7 +1974,7 @@
       levelSelect.value = String(state.levelIdx);
       state.rocketBoostTimer = 0; state.activePortalMode = null; state.portals.length = 0;
       state.spawnedPortals = [false, false]; state.spawnedCoins = [false, false, false];
-      state.spawnedFunPortal = false; state.speedPortalMult = 1.0; state.miniMode = false;
+      state.spawnedFunPortal = false; state.speedPortalMult = 1.0; state.miniMode = false; state.portalCooldown = 0;
       const nextLv = getCurrentLevel();
       seedLevelRNG(nextLv.num);
       const nextPm = getPlayMode();
@@ -2980,34 +2980,31 @@
         const pr = getLvlProg(lv.num);
         if (curPct > pr.bestPct) { pr.bestPct = curPct; if (curPct % 5 === 0) saveLevelProgress(state.levelProgress); }
       }
-      // Mid-Level Geometry Dash Transformation Portals (at 35% and 70% on levels 3+!)
-      if (!state.isEndless && !boss.active && lv.num >= 3 && state.modeOverride === 'auto') {
+      // Well-Spaced Geometry Dash Portals (max 2 per level, >= 5.2s breathing room, NEVER 2 portals back-to-back!)
+      if (state.portalCooldown > 0) state.portalCooldown = Math.max(0, state.portalCooldown - dt);
+      if (!state.isEndless && !boss.active && lv.num >= 3 && state.modeOverride === 'auto' && state.portals.length === 0 && state.portalCooldown <= 0) {
         const lvPct = state.levelTimer / lv.dur;
         const pCycle = ['rocket', 'wave', 'ball', 'inverted', 'cube'];
-        const spawnPortalClean = (targetM) => {
-          let maxObsX = LOGICAL_W + 90;
-          for (const o of state.obstacles) maxObsX = Math.max(maxObsX, o.x + o.w + 170);
-          state.portals.push({ x: maxObsX, targetMode: targetM, used: false });
-          state.chunkCooldown = Math.max(state.chunkCooldown, 0.78);
+        const spawnPortalClean = (payload) => {
+          let maxObsX = LOGICAL_W + 120;
+          for (const o of state.obstacles) maxObsX = Math.max(maxObsX, o.x + o.w + 185);
+          state.portals.push({ x: maxObsX, used: false, ...payload });
+          state.chunkCooldown = Math.max(state.chunkCooldown, 0.85);
+          state.portalCooldown = 5.2;
         };
-        if (!state.spawnedPortals[0] && lvPct >= 0.35) {
+        if (!state.spawnedPortals[0] && lvPct >= 0.30) {
           state.spawnedPortals[0] = true;
           let targetM = pCycle[(lv.num) % pCycle.length];
           if (targetM === pm) targetM = pCycle[(lv.num + 1) % pCycle.length];
-          spawnPortalClean(targetM);
-        } else if (!state.spawnedPortals[1] && lvPct >= 0.70) {
-          state.spawnedPortals[1] = true;
-          const targetM = lv.mode; // Return to level's signature mode for the final stretch!
-          if (targetM !== pm) spawnPortalClean(targetM);
-        }
-        // Fun Mid-Level Speed / Mini-Fenwick Portal at 52% on levels 4+!
-        if (!state.spawnedFunPortal && lv.num >= 4 && lvPct >= 0.52) {
+          spawnPortalClean({ targetMode: targetM });
+        } else if (lv.num % 2 === 0 && lv.num >= 4 && !state.spawnedFunPortal && lvPct >= 0.66) {
           state.spawnedFunPortal = true;
           const funTypes = ['speed_fast', 'mini', 'speed_slow'];
-          const fType = funTypes[lv.num % funTypes.length];
-          let maxObsX = LOGICAL_W + 90;
-          for (const o of state.obstacles) maxObsX = Math.max(maxObsX, o.x + o.w + 150);
-          state.portals.push({ x: maxObsX, funType: fType, used: false });
+          spawnPortalClean({ funType: funTypes[lv.num % funTypes.length] });
+        } else if (lv.num % 2 === 1 && !state.spawnedPortals[1] && lvPct >= 0.72) {
+          state.spawnedPortals[1] = true;
+          const targetM = lv.mode; // Return to level's signature mode for the final stretch!
+          if (targetM !== pm) spawnPortalClean({ targetMode: targetM });
         }
       }
       // 3 Secret Star Coins per level (at 25%, 55%, 82%!)
