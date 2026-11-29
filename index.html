@@ -6572,7 +6572,7 @@
       g.fillStyle = '#ffffff'; g.font = '900 56px "Segoe UI", sans-serif';
       g.fillText('JEUX SCORE GT', 234, 152);
       g.fillStyle = '#94a3b8'; g.font = '700 16px "Segoe UI", sans-serif';
-      g.fillText('CARTE RECORD OFFICIELLE  •  GEOMETRY DASH EDITION', 236, 182);
+      g.fillText('CARTE RECORD OFFICIELLE', 236, 182);
 
       // Right-aligned Difficulty & Date badge
       const dCol = diff.id === 'expert' ? '#f87171' : (diff.id === 'hard' ? '#fb923c' : (diff.id === 'chill' ? '#34d399' : '#f5ca4c'));
@@ -6636,10 +6636,8 @@
       });
 
       // 6. Clean Prestige Footer
-      g.textAlign = 'left'; g.fillStyle = '#94a3b8'; g.font = '800 14px "Segoe UI", sans-serif';
-      g.fillText('GT LOGISTICS  •  25 ANS DE PASSION & D’EXCELLENCE (2001–2026)', 64, 574);
-      g.textAlign = 'right'; g.fillStyle = '#f5ca4c'; g.font = '900 16px "Segoe UI", sans-serif';
-      g.fillText('https://jeux-score-gt.vercel.app', 1136, 574);
+      g.textAlign = 'center'; g.fillStyle = '#f5ca4c'; g.font = '800 15px "Segoe UI", sans-serif';
+      g.fillText('★  GT LOGISTICS  •  25 ANS DE PASSION & D’EXCELLENCE (2001–2026)  ★', 600, 574);
 
       const a = document.createElement('a');
       a.download = `GT-Logistics-25Ans-Record-${Math.floor(state.score)}pts.png`;
