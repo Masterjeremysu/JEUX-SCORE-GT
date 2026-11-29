@@ -1980,7 +1980,14 @@
       if (state.mode === 'choosing') {
         if (state.demoMode) {
           state.demoChooseTimer += dt;
-          if (state.demoChooseTimer >= 1.6) { state.demoChooseTimer = 0; applyMysteryChoice(Math.floor(Math.random() * 3)); }
+          if (state.demoChooseTimer >= 1.5) {
+            state.demoChooseTimer = 0;
+            // Smart AI bonus selection: prioritize survival power-ups!
+            const prio = ['shield', 'bulldozer', 'drone', 'slowmo', 'jetpack', 'overdrive'];
+            let bestIdx = 0, bestRank = 99;
+            state.activeChoices.forEach((c, idx) => { const r = prio.indexOf(c.id); if (r >= 0 && r < bestRank) { bestRank = r; bestIdx = idx; } });
+            applyMysteryChoice(bestIdx);
+          }
         }
         return;
       }
@@ -2279,65 +2286,126 @@
       updateParticlesAndPopups(dt);
     }
 
+    function aiWillHitAt(px, py, tOffset) {
+      const pL = px - player.halfW + 7, pR = px + player.halfW - 7;
+      const pT = py - player.halfH + 7, pB = py + player.halfH - 7;
+      const shiftX = state.speed * tOffset;
+      const simT = state.time + tOffset;
+      for (const obs of state.obstacles) {
+        if (obs.falling || obs.kind === 'pad') continue;
+        const ox = obs.x - shiftX;
+        if (ox + obs.w < pL - 6 || ox > pR + 6) continue;
+        const oy = obs.moveAmp ? obs.baseY + Math.sin(simT * obs.moveFreq + obs.movePhase) * obs.moveAmp : obs.y;
+        const oT = oy - obs.h, oB = oy;
+        if (obs.kind === 'block') {
+          // Lethal only on front vertical wall
+          if (pR > ox + 2 && pL < ox + 18 && pB > oT + 12 && pT < oB - 12) return true;
+        } else {
+          const pad = obs.type.startsWith('spike') ? 9 : 5;
+          if (pR > ox + pad && pL < ox + obs.w - pad && pB > oT + pad && pT < oB - pad) return true;
+        }
+      }
+      return false;
+    }
+
+    function aiSimulateCubeOrBall(action, pm) {
+      // Fast 26-step (0.43s) forward physics simulation! Returns survival step count (26 = 100% safe)
+      let y = player.y, vy = player.vy, gDir = player.gravDir, gr = player.grounded, jc = player.jumpCount;
+      if (action === 'jump') {
+        if (gr) { vy = -825 * gDir; gr = false; jc = 1; }
+        else if (jc < (state.jetpackTimer > 0 ? 4 : 2)) { vy = -730 * gDir; jc++; }
+        else return -1;
+      } else if (action === 'flip') {
+        if (!gr) return -1;
+        gDir *= -1; gr = false; vy = 260 * gDir;
+      }
+      const stepDt = 1 / 60;
+      for (let s = 1; s <= 26; s++) {
+        const prevY = y;
+        vy += 2650 * gDir * stepDt;
+        y += vy * stepDt;
+        let landed = false;
+        if (gDir === 1 && y + player.halfH >= GROUND_Y) { y = GROUND_Y - player.halfH; vy = 0; gr = true; jc = 0; landed = true; }
+        else if (gDir === -1 && y - player.halfH <= CEIL_Y) { y = CEIL_Y + player.halfH; vy = 0; gr = true; jc = 0; landed = true; }
+        const shiftX = state.speed * (s * stepDt);
+        const simT = state.time + s * stepDt;
+        const pL = player.x - player.halfW + 6, pR = player.x + player.halfW - 6;
+        for (const obs of state.obstacles) {
+          if (obs.kind !== 'block' || obs.falling) continue;
+          const ox = obs.x - shiftX;
+          if (pR <= ox + 4 || pL >= ox + obs.w - 4) continue;
+          const oy = obs.moveAmp ? obs.baseY + Math.sin(simT * obs.moveFreq + obs.movePhase) * obs.moveAmp : obs.y;
+          const bTop = oy - obs.h, bBot = oy;
+          if (gDir === 1 && vy >= 0 && (prevY + player.halfH) <= bTop + 18 && (y + player.halfH) >= bTop) { y = bTop - player.halfH; vy = 0; gr = true; jc = 0; landed = true; break; }
+          if (gDir === -1 && vy <= 0 && (prevY - player.halfH) >= bBot - 18 && (y - player.halfH) <= bBot) { y = bBot + player.halfH; vy = 0; gr = true; jc = 0; landed = true; break; }
+        }
+        if (!landed) gr = false;
+        if (aiWillHitAt(player.x, y, s * stepDt)) return s - 1;
+      }
+      return 26;
+    }
+
     function runDemoAI(pm) {
-      // Auto-throw parcels during Boss fights!
-      if (boss.active && player.parcelCooldown <= 0) throwParcel();
-      // Auto-trigger mid-air Jump Orbs when close!
+      // Smart Boss combat: throw Super parcels through shield, normal parcels only when shield is down!
+      if (boss.active && player.parcelCooldown <= 0) {
+        const hasSuper = state.superParcelCharges > 0 || state.superCharge >= 3;
+        if (!boss.shieldUp || hasSuper) throwParcel();
+      }
+      // Mid-air Jump Orbs: activate when close if staying is unsafe or orb lifts us cleanly
       for (const orb of state.orbs) {
-        if (!orb.used && Math.hypot(player.x - orb.x, player.y - orb.y) <= orb.r + 30) { handleTapAction(); return; }
+        if (!orb.used && Math.hypot(player.x - orb.x, player.y - orb.y) <= orb.r + 32) {
+          const stayScore = aiSimulateCubeOrBall('stay', pm);
+          if (stayScore < 22 || !player.grounded) { handleTapAction(); return; }
+        }
       }
       if (pm === 'rocket' || pm === 'wave') {
-        // Compute safe vertical corridor center from upcoming pillars, saws, lasers & drones
-        let targetY = (CEIL_Y + GROUND_Y) * 0.5;
-        let topLimit = CEIL_Y + 28, botLimit = GROUND_Y - 28;
+        // Predictive corridor pilot: anticipates moving drones & pillars at exact arrival time!
+        let topLimit = CEIL_Y + 26, botLimit = GROUND_Y - 26;
+        let nearestDist = 999;
         for (const obs of state.obstacles) {
           const dist = obs.x - player.x;
-          if (dist > -30 && dist < 245) {
-            if (obs.type === 'pillar_top' || obs.type === 'crane_crate') topLimit = Math.max(topLimit, obs.y + 18);
-            else if (obs.type === 'pillar_bot') botLimit = Math.min(botLimit, obs.y - obs.h - 18);
+          if (dist > -38 && dist < 340) {
+            const tHit = Math.max(0, dist / Math.max(300, state.speed));
+            const oy = obs.moveAmp ? obs.baseY + Math.sin((state.time + tHit) * obs.moveFreq + obs.movePhase) * obs.moveAmp : obs.y;
+            const oTop = oy - obs.h, oBot = oy;
+            if (dist < nearestDist) nearestDist = dist;
+            if (obs.type === 'pillar_top' || obs.type === 'crane_crate') topLimit = Math.max(topLimit, oBot + 24);
+            else if (obs.type === 'pillar_bot') botLimit = Math.min(botLimit, oTop - 24);
             else if (obs.kind === 'hazard') {
-              const midO = obs.y - obs.h * 0.5;
-              if (midO < (CEIL_Y + GROUND_Y) * 0.5) topLimit = Math.max(topLimit, obs.y + 20);
-              else botLimit = Math.min(botLimit, obs.y - obs.h - 20);
+              const midO = (oTop + oBot) * 0.5;
+              if (midO < (CEIL_Y + GROUND_Y) * 0.5) topLimit = Math.max(topLimit, oBot + 24);
+              else botLimit = Math.min(botLimit, oTop - 24);
             }
           }
         }
-        targetY = (topLimit + botLimit) * 0.5;
-        player.held = player.y > targetY + 6;
+        const targetY = topLimit < botLimit ? (topLimit + botLimit) * 0.5 : (CEIL_Y + GROUND_Y) * 0.5;
+        // Velocity-damped steering so Rocket/Wave never overshoots into walls!
+        const predictedY = pm === 'rocket' ? player.y + player.vy * 0.13 : player.y;
+        player.held = predictedY > targetY + 4;
         return;
       }
       player.held = false;
-      const lookAhead = Math.max(135, state.speed * 0.34);
       if (pm === 'ball') {
         if (!player.grounded) return;
-        for (const obs of state.obstacles) {
-          const dist = obs.x - player.x;
-          if (dist > 18 && dist < lookAhead && obs.kind === 'hazard') {
-            const oTop = obs.y - obs.h, oBot = obs.y;
-            const overlapsBand = (player.y + player.halfH + 10 > oTop) && (player.y - player.halfH - 10 < oBot);
-            if (overlapsBand) { handleTapAction(); return; }
-          }
+        const staySafe = aiSimulateCubeOrBall('stay', pm);
+        if (staySafe < 20) {
+          const flipSafe = aiSimulateCubeOrBall('flip', pm);
+          if (flipSafe > staySafe) { handleTapAction(); return; }
         }
         return;
       }
-      // Smart Cube & Inverted AI: runs under overhead cranes/high lasers, jumps cleanly over blocking hazards & crumbling decks!
+      // Pro Predictive Cube & Inverted AI!
+      // 1. Immediately jump off crumbling fragile platforms if jumping is safe!
       for (const obs of state.obstacles) {
-        if (obs.falling) continue;
-        if (obs.fragile && obs.crumbling && player.grounded && Math.abs(player.x - (obs.x + obs.w * 0.5)) < obs.w * 0.55) {
-          handleTapAction(); return;
+        if (obs.fragile && obs.crumbling && !obs.falling && player.grounded && Math.abs(player.x - (obs.x + obs.w * 0.5)) < obs.w * 0.55) {
+          if (aiSimulateCubeOrBall('jump', pm) >= 14) { handleTapAction(); return; }
         }
-        const dist = obs.x - player.x;
-        if (dist > 14 && dist < lookAhead) {
-          const oTop = obs.y - obs.h, oBot = obs.y;
-          const pTop = player.y - player.halfH, pBot = player.y + player.halfH;
-          // Only jump if this obstacle actually threatens our current vertical band (so we run safely under high cranes/lasers!)
-          const threatensUs = (pBot + 6 > oTop) && (pTop - 6 < oBot);
-          if (!threatensUs) continue;
-          if (obs.kind === 'block' || obs.kind === 'hazard') {
-            if (player.grounded) { handleTapAction(); return; }
-            if (player.jumpCount < 2 && dist < lookAhead * 0.55 && obs.kind === 'hazard') { handleTapAction(); return; }
-          }
-        }
+      }
+      // 2. Compare Stay vs Jump across next 0.43s of exact physics!
+      const staySafe = aiSimulateCubeOrBall('stay', pm);
+      if (staySafe < 21) {
+        const jumpSafe = aiSimulateCubeOrBall('jump', pm);
+        if (jumpSafe > staySafe + 2) { handleTapAction(); return; }
       }
     }
 
