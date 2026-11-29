@@ -291,20 +291,32 @@
       font-size: 10.5px; font-weight: 900; padding: 3px 8px; border-radius: 5px;
       background: rgba(5, 13, 28, 0.55); border: 1px solid rgba(254, 240, 138, 0.65); color: #fef08a;
     }
-    .mode-cards-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .mode-cards-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
     .welcome-sec-btn {
       appearance: none; border: 1.5px solid rgba(34, 211, 238, 0.55); border-radius: 9px;
       background: linear-gradient(180deg, rgba(12, 34, 66, 0.85), rgba(5, 13, 28, 0.92));
-      color: #67e8f9; padding: 10px 8px; font-size: 11px; font-weight: 900;
+      color: #67e8f9; padding: 10px 6px; font-size: 10.5px; font-weight: 900;
       text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
       transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
-    .welcome-sec-btn small { font-size: 9px; font-weight: 700; opacity: 0.78; text-transform: none; letter-spacing: 0; }
+    .welcome-sec-btn small { font-size: 8.8px; font-weight: 700; opacity: 0.78; text-transform: none; letter-spacing: 0; }
     .welcome-sec-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45); }
+    .welcome-sec-btn.duel { border-color: rgba(192, 132, 252, 0.82); color: #e9d5ff; background: linear-gradient(180deg, rgba(88, 28, 135, 0.55), rgba(5, 13, 28, 0.94)); }
     .welcome-sec-btn.gold { border-color: rgba(245, 202, 76, 0.65); color: var(--gt-gold-bright); }
     .welcome-sec-btn.boss { border-color: rgba(239, 68, 68, 0.75); color: #fca5a5; }
     .welcome-sec-btn.practice { border-color: rgba(52, 211, 153, 0.7); color: #6ee7b7; }
+    .touch-icon-btn.p2 { display: none; border-color: #38bdf8; color: #7dd3fc; background: rgba(12, 34, 66, 0.9); }
+    body.duel-active.is-touch .touch-icon-btn.p2 { display: flex; }
+    .odo-card {
+      background: linear-gradient(135deg, rgba(14, 34, 72, 0.92), rgba(5, 13, 28, 0.96));
+      border: 1.5px solid rgba(56, 189, 248, 0.45); border-radius: 13px; padding: 10px 14px;
+      display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;
+    }
+    .odo-stops { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 2px; }
+    .odo-stop { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 5px 4px; text-align: center; font-size: 9px; color: #94a3b8; }
+    .odo-stop.done { border-color: var(--gt-gold-bright); background: rgba(245, 202, 76, 0.16); color: var(--gt-gold-bright); font-weight: 800; }
+    @media (max-width: 820px) { .mode-cards-row { grid-template-columns: repeat(3, 1fr); } .odo-stops { grid-template-columns: repeat(3, 1fr); } }
 
     .config-strip {
       background: rgba(4, 11, 26, 0.72); border: 1px solid rgba(255, 255, 255, 0.12);
@@ -752,6 +764,7 @@
         <div class="select-pill" title="Niveau de difficulté">
           <label for="diffSelect">Défi</label>
           <select class="hud-select" id="diffSelect">
+            <option value="chill">🟢 Détente (×0.8)</option>
             <option value="standard" selected>Standard (×1.0)</option>
             <option value="hard">Difficile (×1.25)</option>
             <option value="expert">Expert 25 Ans (×1.5)</option>
@@ -767,6 +780,7 @@
             <option value="inverted">🔄 Monde à l’Envers</option>
             <option value="ball">⚡ Flip-Gravité (Ball)</option>
             <option value="wave">🌊 Onde Laser (Wave)</option>
+            <option value="spider">🕷️ Spider (Téléport)</option>
           </select>
         </div>
       </div>
@@ -871,6 +885,7 @@
                         <span class="play-keycap">ESPACE</span>
                       </button>
                       <div class="mode-cards-row">
+                        <button class="welcome-sec-btn duel" id="btnWelcomeDuel" type="button"><span>🎮 Duel 2P</span><small>J1 vs J2 TV</small></button>
                         <button class="welcome-sec-btn boss" id="btnWelcomeBossRush" type="button"><span>⚔ Boss Rush</span><small>3 Boss Chrono</small></button>
                         <button class="welcome-sec-btn practice" id="btnWelcomePractice" type="button"><span>◆ Practice</span><small>Checkpoints C</small></button>
                         <button class="welcome-sec-btn gold" id="btnWelcomeEndless" type="button"><span>∞ Infini</span><small>Score Arcade</small></button>
@@ -882,6 +897,7 @@
                       <div class="config-line">
                         <span class="menu-group-label">Difficulté</span>
                         <div class="pill-row" id="menuDiffPills">
+                          <button class="opt-pill gold" type="button" data-diff="chill">🟢 Détente ×0.8</button>
                           <button class="opt-pill gold selected" type="button" data-diff="standard">Standard ×1.0</button>
                           <button class="opt-pill gold" type="button" data-diff="hard">Difficile ×1.25</button>
                           <button class="opt-pill gold" type="button" data-diff="expert">Expert 25 Ans ×1.5</button>
@@ -896,6 +912,7 @@
                           <button class="opt-pill" type="button" data-mode="inverted">🔄 Envers</button>
                           <button class="opt-pill" type="button" data-mode="ball">⚡ Flip</button>
                           <button class="opt-pill" type="button" data-mode="wave">🌊 Onde</button>
+                          <button class="opt-pill" type="button" data-mode="spider">🕷️ Spider</button>
                         </div>
                       </div>
                     </div>
@@ -954,6 +971,14 @@
                   </div>
                   <div class="completion-bar"><div id="completionBarFill" style="width:0%"></div></div>
                   <div class="stats-strip" id="pilotStatsStrip"></div>
+                </div>
+                <div class="odo-card" id="odoCard">
+                  <div class="completion-top">
+                    <span class="menu-group-label" style="margin:0;color:#7dd3fc;">🛣 Carnet de Route GT Logistics (Odomètre KM)</span>
+                    <span style="font-size:12px;font-weight:900;color:#e0f2fe;" id="odoLabel">0.0 km / 1 km</span>
+                  </div>
+                  <div class="completion-bar"><div id="odoBarFill" style="width:0%"></div></div>
+                  <div class="odo-stops" id="odoStopsGrid"></div>
                 </div>
                 <div class="menu-group-label">Missions du Jour (Récompenses Tickets d’Or)</div>
                 <div class="missions-list" id="menuMissionsGrid"></div>
@@ -1075,6 +1100,10 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
               <span>Colis</span>
             </button>
+            <button class="touch-icon-btn p2" id="touchP2" type="button" aria-label="Joueur 2 Action">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="18 15 12 9 6 15"></polyline></svg>
+              <span>J2 Saut</span>
+            </button>
           </div>
           <div class="pad-group">
             <button class="touch-icon-btn jump" id="touchJump" type="button" aria-label="Action / Saut / Gravité">
@@ -1128,23 +1157,35 @@
     };
 
     const DIFFICULTIES = {
-      standard: { id: 'standard', label: 'Standard',      speedMult: 1.0,  scoreMult: 1.0,  bossHpBonus: 0, bossCadence: 1.0 },
-      hard:     { id: 'hard',     label: 'Difficile',     speedMult: 1.13, scoreMult: 1.25, bossHpBonus: 2, bossCadence: 0.86 },
-      expert:   { id: 'expert',   label: 'Expert 25 Ans', speedMult: 1.25, scoreMult: 1.5,  bossHpBonus: 4, bossCadence: 0.75 }
+      chill:    { id: 'chill',    label: 'Détente',       speedMult: 0.85, scoreMult: 0.80, gapMult: 1.15, corridorBonus: 18,  startShield: true,  ticketBonus: 0, bossHpBonus: -1, bossCadence: 1.16 },
+      standard: { id: 'standard', label: 'Standard',      speedMult: 1.00, scoreMult: 1.00, gapMult: 1.00, corridorBonus: 0,   startShield: false, ticketBonus: 0, bossHpBonus: 0,  bossCadence: 1.00 },
+      hard:     { id: 'hard',     label: 'Difficile',     speedMult: 1.12, scoreMult: 1.25, gapMult: 0.94, corridorBonus: -12, startShield: false, ticketBonus: 1, bossHpBonus: 2,  bossCadence: 0.86 },
+      expert:   { id: 'expert',   label: 'Expert 25 Ans', speedMult: 1.22, scoreMult: 1.50, gapMult: 0.88, corridorBonus: -22, startShield: false, ticketBonus: 2, bossHpBonus: 4,  bossCadence: 0.75 }
     };
 
-    // 5 Geometry Dash Modes:
+    const KM_MILESTONES = [
+      { km: 1,   label: 'Bassens',       title: 'Entrepôt de Bassens',      reward: 5 },
+      { km: 5,   label: 'Toulouse Aéro', title: 'Corridor Bordeaux–Toulouse', reward: 8 },
+      { km: 15,  label: 'CEA Grenoble',  title: 'Liaison CEA Grenoble',     reward: 12 },
+      { km: 30,  label: 'France GT',     title: 'Réseau France GT Logistics', reward: 18 },
+      { km: 60,  label: 'Europe',        title: 'Express Europe GT',        reward: 25 },
+      { km: 100, label: 'Légende 25A',   title: 'Légende 25 Ans GT',        reward: 40 }
+    ];
+
+    // 6 Geometry Dash Modes:
     // 'cube'     = Fenwick GT (Jump, double-jump, ride blocks, jump pads, mid-air yellow/blue orbs)
     // 'rocket'   = Fusée GT 25 (Hold to fly UP, release to glide DOWN through tunnels)
     // 'inverted' = Monde à l'Envers (Drive UPSIDE DOWN on ceiling, jump downward!)
     // 'ball'     = Flip-Gravité (Press to flip gravity Floor <-> Ceiling!)
     // 'wave'     = Onde Laser GT (Hold = 45° UP, release = 45° DOWN with glowing zig-zag laser trail!)
+    // 'spider'   = Spider Téléport (Instant vertical teleport to ceiling/floor/platform with lightning beam!)
     const MODE_META = {
-      cube:     { icon: '🚜', label: 'Fenwick (Dash)',       hint: 'Sauter • Orbes ◉ • Blocs ▲' },
-      rocket:   { icon: '🚀', label: 'Fusée (Gravité)',      hint: 'Maintenir pour monter' },
-      inverted: { icon: '🔄', label: 'Monde à l’Envers',     hint: 'Plafond inversé !' },
-      ball:     { icon: '⚡', label: 'Flip-Gravité (Ball)',  hint: 'Appuyer = Inverser gravité' },
-      wave:     { icon: '🌊', label: 'Onde Laser (Wave)',    hint: 'Maintenir = 45° ↑ / Relâcher = 45° ↓' }
+      cube:     { icon: '🚜', label: 'Fenwick (Dash)',        hint: 'Sauter • Orbes ◉ • Blocs ▲' },
+      rocket:   { icon: '🚀', label: 'Fusée (Gravité)',       hint: 'Maintenir pour monter' },
+      inverted: { icon: '🔄', label: 'Monde à l’Envers',      hint: 'Plafond inversé !' },
+      ball:     { icon: '⚡', label: 'Flip-Gravité (Ball)',   hint: 'Appuyer = Inverser gravité' },
+      wave:     { icon: '🌊', label: 'Onde Laser (Wave)',     hint: 'Maintenir = 45° ↑ / Relâcher = 45° ↓' },
+      spider:   { icon: '🕷️', label: 'Spider (Téléport)',     hint: 'Appuyer = Téléportation verticale instantanée !' }
     };
 
     const LEVELS = [
@@ -1159,7 +1200,7 @@
       { num: 9,  name: 'Fret Ferroviaire TGV',      biome: 'transport',   mode: 'inverted', dur: 21, speed: 555, boss: null },
       { num: 10, name: 'Décollage Fusée • Orbite',  biome: 'space',       mode: 'rocket',   dur: 22, speed: 550, boss: null },
       { num: 11, name: 'Base Défense • A400M',      biome: 'defense',     mode: 'cube',     dur: 22, speed: 575, boss: null },
-      { num: 12, name: 'Flip-Gravité • Bunker',     biome: 'defense',     mode: 'ball',     dur: 22, speed: 580, boss: null },
+      { num: 12, name: 'Spider Téléport • Bunker',  biome: 'defense',     mode: 'spider',   dur: 22, speed: 580, boss: null },
       { num: 13, name: 'Hangar Aéronautique',       biome: 'aero',        mode: 'cube',     dur: 22, speed: 595, boss: null },
       { num: 14, name: 'Escadrille Fusée • Aéro',   biome: 'aero',        mode: 'rocket',   dur: 22, speed: 580, boss: null },
       { num: 15, name: 'FOLLOW GT • ERP & Traçabilité', biome: 'follow_gt', mode: 'cube',   dur: 23, speed: 610, boss: null },
@@ -1378,8 +1419,9 @@
         card.type = 'button';
         card.className = `lv-card${lv.boss ? ' is-boss' : ''}${lv.isGrail ? ' is-grail' : ''}${medalCls}`;
         const tag = lv.isGrail ? '★ GRAAL' : (lv.boss ? '⚠ BOSS' : MODE_META[lv.mode].icon);
+        const expTag = pr.expertClear ? ' <span style="color:#f87171;">⚡EXP</span>' : '';
         const coinsStr = pr.coins.map((c) => (c ? '★' : '☆')).join('');
-        card.innerHTML = `<div class="lv-card-top"><span>${medalIco}NIV. ${String(lv.num).padStart(2, '0')}</span><span>${tag}</span></div>
+        card.innerHTML = `<div class="lv-card-top"><span>${medalIco}NIV. ${String(lv.num).padStart(2, '0')}${expTag}</span><span>${tag}</span></div>
           <div class="lv-card-name">${lv.name}</div>
           <div class="lv-card-meta"><span>${pr.bestPct >= 100 ? '100% ✓' : `${pr.bestPct}%`}</span><span class="lv-coins">${coinsStr}</span></div>
           <div class="lv-card-bar"><div class="${pr.bestPct >= 100 ? 'done' : ''}" style="width:${pr.bestPct}%"></div></div>`;
@@ -1624,8 +1666,13 @@
     menuModePills.querySelectorAll('.opt-pill').forEach((b) => {
       b.addEventListener('click', (e) => { e.stopPropagation(); state.modeOverride = b.dataset.mode; modeSelect.value = state.modeOverride; syncMenuPills(); sfx.playClick(); updateHUD(); });
     });
+    const btnWelcomeDuel = document.getElementById('btnWelcomeDuel');
     const btnWelcomeBossRush = document.getElementById('btnWelcomeBossRush');
     const btnWelcomePractice = document.getElementById('btnWelcomePractice');
+    const touchP2 = document.getElementById('touchP2');
+    const odoLabel = document.getElementById('odoLabel');
+    const odoBarFill = document.getElementById('odoBarFill');
+    const odoStopsGrid = document.getElementById('odoStopsGrid');
     const btnPracticeCheckpoint = document.getElementById('btnPracticeCheckpoint');
     const gameoverDock = document.getElementById('gameoverDock');
     const btnGoGarage = document.getElementById('btnGoGarage');
@@ -1734,7 +1781,8 @@
       if (completionBarFill) completionBarFill.style.width = `${cs.pct}%`;
       if (pilotStatsStrip) {
         const st = state.pilotStats || { attempts: 0, distanceM: 0, nearMisses: 0, bossesDefeated: 0, fevers: 0 };
-        const km = (st.distanceM / 1000).toFixed(1);
+        const kmNum = (st.distanceM || 0) / 1000;
+        const km = kmNum.toFixed(1);
         pilotStatsStrip.innerHTML = [
           [`${st.attempts}`, 'Essais'],
           [`${km} km`, 'Distance'],
@@ -1743,6 +1791,14 @@
           [`${cs.totalCoins}/75`, 'Pièces ★'],
           [`${cs.goldMedals}/25`, 'Médailles Or']
         ].map(([v, l]) => `<div class="stat-tile"><div class="stat-val">${v}</div><div class="stat-lbl">${l}</div></div>`).join('');
+        if (odoLabel && odoBarFill && odoStopsGrid) {
+          const nextMs = KM_MILESTONES.find((m) => kmNum < m.km) || KM_MILESTONES[KM_MILESTONES.length - 1];
+          const prevKm = KM_MILESTONES[Math.max(0, KM_MILESTONES.indexOf(nextMs) - 1)]?.km || 0;
+          const odoPct = kmNum >= nextMs.km ? 100 : Math.min(100, Math.max(0, Math.round(((kmNum - (nextMs === KM_MILESTONES[0] ? 0 : prevKm)) / Math.max(0.1, nextMs.km - (nextMs === KM_MILESTONES[0] ? 0 : prevKm))) * 100)));
+          odoLabel.textContent = kmNum >= 100 ? `👑 ${km} km • LÉGENDE 25 ANS GT !` : `${km} km → Prochain palier : ${nextMs.km} km (${nextMs.label} +${nextMs.reward}★)`;
+          odoBarFill.style.width = `${odoPct}%`;
+          odoStopsGrid.innerHTML = KM_MILESTONES.map((m) => `<div class="odo-stop${kmNum >= m.km ? ' done' : ''}"><div>${kmNum >= m.km ? '✓ ' : ''}${m.km} km</div><div style="opacity:0.85;">${m.label}</div><div>+${m.reward}★</div></div>`).join('');
+        }
       }
       if (menuMissionsGrid) {
         menuMissionsGrid.innerHTML = MISSION_DEFS.map((def) => {
@@ -2014,6 +2070,7 @@
       playPortal() { this.playTone(280, 920, 0.22, 'sine', 0.13, 0); this.playTone(560, 1420, 0.18, 'triangle', 0.10, 0.05); }
       playSecretCoin() { [659.25, 987.77, 1318.5, 1567.98].forEach((n, i) => this.playTone(n, n, 0.15, 'triangle', 0.12, i * 0.05)); }
       playScannerBeep() { this.playTone(2350, 2350, 0.055, 'square', 0.06, 0); this.playTone(3050, 3050, 0.075, 'sine', 0.08, 0.06); }
+      playTeleport() { this.playTone(1280, 320, 0.075, 'sawtooth', 0.09, 0); this.playTone(420, 1520, 0.085, 'triangle', 0.09, 0.03); }
       playNewRecord() { [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.playTone(n, n, 0.16, 'triangle', 0.12, i * 0.08)); }
       playGameOver() { this.playTone(240, 95, 0.24, 'sawtooth', 0.11, 0); this.playTone(150, 62, 0.34, 'triangle', 0.13, 0.08); }
     }
@@ -2036,8 +2093,9 @@
       fever: 0, feverTimer: 0, bossSlowMoTimer: 0, nearMissCooldown: 0,
       bankedTickets: loadBankedTickets(), unlockedSkins: loadUnlockedSkins(), skinId: loadEquippedSkin(),
       pilotXp: loadPilotXP(), upgrades: loadUpgrades(),
-      pilotStats: { attempts: 0, distanceM: 0, nearMisses: 0, bossesDefeated: 0, fevers: 0 },
-      levelNoHit: true, autoRetryTimer: 0,
+      pilotStats: { attempts: 0, distanceM: 0, nearMisses: 0, bossesDefeated: 0, fevers: 0, claimedKm: [] },
+      levelNoHit: true, autoRetryTimer: 0, runDistM: 0, nextEnduranceM: 500, enduranceMult: 1.0,
+      isDuel: false, duelWinner: 0, duelScore: [0, 0], teleportBeams: [],
       activeProfile: loadProfilesStore().active || 'Pilote GT',
       ticketRainTimer: 0, ticketRainSpawnAcc: 0, ticketRainTriggered: false, dashTimer: 0,
       championGhost: loadDailyGhost(), ghostRec: [], ghostSampleAcc: 0,
@@ -2081,6 +2139,14 @@
       squashX: 1, squashY: 1,
       ballHoverTimer: 0, ballCanBrake: true, coyoteTimer: 0, jumpBufferTimer: 0,
       hasShield: false, invulnTimer: 0, parcelCooldown: 0
+    };
+    const player2 = {
+      active: false, alive: true,
+      x: 145, y: GROUND_Y - 28, prevY: GROUND_Y - 28, vy: 0,
+      halfW: 28, halfH: 28, gravDir: 1, grounded: true, jumpCount: 0,
+      held: false, justPressed: false, wheelAngle: 0, rot: 0,
+      squashX: 1, squashY: 1, ballHoverTimer: 0, ballCanBrake: true,
+      coyoteTimer: 0, jumpBufferTimer: 0, hasShield: false, invulnTimer: 0, trail: []
     };
 
     function getDiff() { return DIFFICULTIES[state.diffId] || DIFFICULTIES.standard; }
@@ -2181,7 +2247,7 @@
           : `Niv. ${lv.num}/25 : ${lv.name} • ${mm.icon} ${mm.label}`;
       if (zoneStr !== _hudCache.zone) { _hudCache.zone = zoneStr; hudZoneSub.textContent = zoneStr; }
 
-      const tLabel = pm === 'rocket' ? 'Fusée' : pm === 'wave' ? 'Onde' : pm === 'ball' ? 'Flip' : 'Sauter';
+      const tLabel = pm === 'rocket' ? 'Fusée' : pm === 'wave' ? 'Onde' : pm === 'ball' ? 'Flip' : pm === 'spider' ? 'Téléport' : 'Sauter';
       if (tLabel !== _hudCache.touchLabel) { _hudCache.touchLabel = tLabel; touchJumpLabel.textContent = tLabel; }
 
       const showBossBtn = state.mode === 'playing' && boss.active && !state.demoMode;
@@ -2196,7 +2262,7 @@
         _hudCache.showPracticeCp = showPracticeCp;
         if (btnPracticeCheckpoint) btnPracticeCheckpoint.classList.toggle('visible', showPracticeCp);
       }
-      const showShare = (state.mode === 'gameover' || state.mode === 'grail' || state.mode === 'bossrush_win') && !state.awaitingName && !state.demoMode;
+      const showShare = (state.mode === 'gameover' || state.mode === 'grail' || state.mode === 'bossrush_win' || state.mode === 'duel_win') && !state.awaitingName && !state.demoMode;
       if (showShare !== _hudCache.showShare) {
         _hudCache.showShare = showShare;
         if (gameoverDock) gameoverDock.classList.toggle('visible', showShare);
@@ -2246,6 +2312,11 @@
         player.gravDir = 1; player.y = GROUND_Y - player.halfH; player.grounded = true;
       }
       player.prevY = player.y;
+      if (state.isDuel && player2.active) {
+        player2.vy = 0; player2.rot = 0; player2.jumpCount = 0;
+        player2.gravDir = player.gravDir; player2.y = player.y; player2.prevY = player.y; player2.grounded = player.grounded;
+        player2.invulnTimer = Math.max(player2.invulnTimer, 0.75);
+      }
     }
 
     function startLevel(idx, keepScore = false) {
@@ -2290,10 +2361,24 @@
         state.magnetTimer = 0; state.doubleParcelTimer = 0; state.slowMoTimer = 0;
         state.bulldozerTimer = 0; state.overdriveTimer = 0; state.droneTimer = 0; state.droneFireCooldown = 0;
         state.rocketBoostTimer = 0; state.jetpackTimer = 0; state.superParcelCharges = 0; state.shockwaves.length = 0;
-        player.hasShield = !state.demoMode && getUpgLv('armor') >= 3;
+        state.runDistM = 0; state.nextEnduranceM = 500; state.enduranceMult = 1.0; state.teleportBeams.length = 0;
+        player.hasShield = !state.demoMode && !state.isDuel && (getUpgLv('armor') >= 3 || d.startShield);
       }
 
       applyPlayModeSetup(pm);
+      if (state.isDuel) {
+        player.x = 225;
+        player2.active = true; player2.alive = true; player2.x = 152;
+        player2.y = player.y; player2.prevY = player.y; player2.vy = 0; player2.gravDir = player.gravDir;
+        player2.grounded = player.grounded; player2.jumpCount = 0; player2.rot = 0;
+        player2.held = false; player2.justPressed = false; player2.hasShield = false; player2.invulnTimer = 0.7;
+        player2.ballHoverTimer = 0; player2.ballCanBrake = true; player2.coyoteTimer = 0; player2.jumpBufferTimer = 0;
+        player2.squashX = 1; player2.squashY = 1; player2.trail.length = 0;
+      } else {
+        player.x = 195;
+        player2.active = false;
+      }
+      document.body.classList.toggle('duel-active', Boolean(state.isDuel));
       state.lastPlayMode = pm;
       player.held = false; player.justPressed = false;
       state.startGraceInput = 0.16; // Prevents startup click/Space from causing an unintended hop!
@@ -2323,9 +2408,15 @@
       state.score = Math.floor(state.distance * 0.042 * getDiff().scoreMult) + state.bonusPoints;
       if (!state.demoMode && state.score > state.bestScore) state.bestScore = state.score;
 
-      if (!state.demoMode && !state.isPractice && !state.isEndless) {
+      if (!state.demoMode && !state.isPractice && !state.isEndless && !state.isDuel) {
         const pr = getLvlProg(lv.num);
+        const dCur = getDiff();
         if (pr.bestPct < 100) { pr.bestPct = 100; saveLevelProgress(state.levelProgress); }
+        if (dCur.id === 'expert' && !pr.expertClear) { pr.expertClear = true; saveLevelProgress(state.levelProgress); }
+        if (dCur.ticketBonus > 0) {
+          state.bankedTickets += dCur.ticketBonus; saveBankedTickets(state.bankedTickets);
+          addPopup(player.x + 80, Math.max(145, player.y - 25), `★ +${dCur.ticketBonus} BONUS ${dCur.label.toUpperCase()} !`, COLORS.goldBright);
+        }
         if (lv.num === 1) unlockBadge('firstlv');
         if (state.levelNoHit) unlockBadge('nohit');
         const csNow = computeCompletionStats();
@@ -2476,9 +2567,10 @@
         for (let k = startObsLen; k < state.obstacles.length; k++) state.obstacles[k].spawnMode = pm;
         return cd;
       };
-      // Progressive Difficulty Curve (0.0 on Lv.1 -> 1.0 on Lv.25): generous spacing early, tighter later!
+      // Progressive Difficulty Curve (0.0 on Lv.1 -> 1.0 on Lv.25) × Difficulty Tier gapMult!
       const prog = Math.max(0, Math.min(1, (lvNum - 1) / 24));
-      const easeMult = 1.48 - prog * 0.48; // 1.48x generous spacing on Lv.1 -> 1.00x on Lv.25
+      const dCfg = getDiff();
+      const easeMult = (1.48 - prog * 0.48) * (dCfg.gapMult || 1.0);
       const spdFactor = Math.max(0.92, state.speed / 470);
 
       // Anti-overlap safety: NEVER spawn closer than minSafeLead from the rightmost existing obstacle OR uncrossed Portal!
@@ -2495,7 +2587,7 @@
         let lastCenter = rand(165, 325);
         for (let i = 0; i < count; i++) {
           const elem = pickNoRepeat(pool);
-          const gapH = (pm === 'wave' ? 182 : 174) - prog * 18 + rand(-4, 14);
+          const gapH = Math.max(128, (pm === 'wave' ? 182 : 174) - prog * 18 + (dCfg.corridorBonus || 0) + rand(-4, 14));
           const center = Math.max(150, Math.min(340, lastCenter + rand(-95, 95)));
           lastCenter = center;
 
@@ -2531,8 +2623,8 @@
         return tagAndReturn(Math.max(0.95, ((cursorX - LOGICAL_W) / Math.max(360, state.speed)) + rand(0.05, 0.32)));
       }
 
-      // 2. BALL (FLIP-GRAVITY) MODE: Progressive Floor/Ceiling Hazards
-      if (pm === 'ball') {
+      // 2. BALL (FLIP-GRAVITY) & SPIDER (TELEPORT) MODES: Progressive Floor/Ceiling Hazards
+      if (pm === 'ball' || pm === 'spider') {
         const steps = lvNum <= 7 ? 2 : (Math.random() < 0.55 ? 2 : 3);
         const pool = lvNum <= 7 ? ['spike', 'block', 'saw'] : ['spike', 'saw', 'laser', 'block', 'drone'];
         let onTop = Math.random() < 0.5;
@@ -3003,12 +3095,24 @@
       return true;
     }
 
-    btnWelcomePlay.addEventListener('click', (e) => { e.stopPropagation(); state.demoMode = false; state.isPractice = false; state.checkpoint = null; const v = levelSelect.value; startLevel(v === 'endless' ? 'endless' : parseInt(v, 10), false); });
-    if (btnWelcomeBossRush) btnWelcomeBossRush.addEventListener('click', (e) => { e.stopPropagation(); startBossRush(); });
-    if (btnWelcomePractice) btnWelcomePractice.addEventListener('click', (e) => { e.stopPropagation(); state.demoMode = false; state.isPractice = true; state.checkpoint = null; const v = levelSelect.value; startLevel(v === 'endless' ? 0 : parseInt(v, 10), false); state.banner = { title: '◆ MODE ENTRAÎNEMENT (PRACTICE)', sub: 'Appuyez sur C ou le bouton vert pour poser un Checkpoint !', accent: '#34d399', timer: 2.8, duration: 2.8 }; });
+    function startDuel2P() {
+      state.demoMode = false; state.isPractice = false; state.checkpoint = null; state.isBossRush = false;
+      state.isDuel = true; state.duelWinner = 0;
+      startLevel('endless', false);
+      state.banner = {
+        title: `🎮 DUEL 2P • J1 (${state.duelScore[0]}) vs J2 (${state.duelScore[1]})`,
+        sub: 'J1 : ESPACE / W / Manette 1   •   J2 : ↑ / ENTRÉE / Manette 2',
+        accent: '#c084fc', timer: 3.0, duration: 3.0
+      };
+      updateHUD();
+    }
+    if (btnWelcomeDuel) btnWelcomeDuel.addEventListener('click', (e) => { e.stopPropagation(); startDuel2P(); });
+    btnWelcomePlay.addEventListener('click', (e) => { e.stopPropagation(); state.isDuel = false; state.demoMode = false; state.isPractice = false; state.checkpoint = null; const v = levelSelect.value; startLevel(v === 'endless' ? 'endless' : parseInt(v, 10), false); });
+    if (btnWelcomeBossRush) btnWelcomeBossRush.addEventListener('click', (e) => { e.stopPropagation(); state.isDuel = false; startBossRush(); });
+    if (btnWelcomePractice) btnWelcomePractice.addEventListener('click', (e) => { e.stopPropagation(); state.isDuel = false; state.demoMode = false; state.isPractice = true; state.checkpoint = null; const v = levelSelect.value; startLevel(v === 'endless' ? 0 : parseInt(v, 10), false); state.banner = { title: '◆ MODE ENTRAÎNEMENT (PRACTICE)', sub: 'Appuyez sur C ou le bouton vert pour poser un Checkpoint !', accent: '#34d399', timer: 2.8, duration: 2.8 }; });
     if (btnPracticeCheckpoint) btnPracticeCheckpoint.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); placeCheckpoint(); });
-    btnWelcomeEndless.addEventListener('click', (e) => { e.stopPropagation(); state.demoMode = false; state.isPractice = false; state.checkpoint = null; startLevel('endless', false); });
-    btnWelcomeDemo.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = false; toggleDemoMode(); });
+    btnWelcomeEndless.addEventListener('click', (e) => { e.stopPropagation(); state.isDuel = false; state.demoMode = false; state.isPractice = false; state.checkpoint = null; startLevel('endless', false); });
+    btnWelcomeDemo.addEventListener('click', (e) => { e.stopPropagation(); state.isDuel = false; state.hudPinnedOpen = false; toggleDemoMode(); });
     btnDemo.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = false; toggleDemoMode(); btnDemo.blur(); });
     btnCollapseHud.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = false; document.body.classList.add('hud-collapsed'); _hudCache.collapsed = true; setTimeout(resizeCanvas, 260); btnCollapseHud.blur(); });
     btnExpandHud.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = true; document.body.classList.remove('hud-collapsed'); _hudCache.collapsed = false; setTimeout(resizeCanvas, 260); btnExpandHud.blur(); });
@@ -3047,12 +3151,39 @@
       if (state.awaitingName || state.mode === 'choosing' || state.mode === 'shopping') return;
       if (state.mode === 'paused') { togglePause(); return; }
       if (state.mode === 'grail' || state.mode === 'bossrush_win') { state.isPractice = false; startLevel(0, false); return; }
+      if (state.mode === 'duel_win') { if (state.gameOverLockTimer <= 0) { startDuel2P(); sfx.playClick(); } return; }
       if (state.mode === 'idle') { state.isPractice = false; state.checkpoint = null; const v = levelSelect.value; startLevel(v === 'endless' ? 'endless' : parseInt(v, 10), false); return; }
       if (state.mode === 'gameover') { if (state.gameOverLockTimer <= 0) { if (state.isBossRush) startBossRush(); else startLevel(state.isEndless ? 'endless' : state.levelIdx, false); sfx.playClick(); } return; }
       if (state.mode === 'playing' && state.startGraceInput > 0) return;
       player.held = true;
       player.justPressed = true;
       handleTapAction();
+    }
+
+    function performSpiderTeleport(ent, beamColor = '#e879f9') {
+      if (!ent.grounded && ent.coyoteTimer <= 0) return false;
+      const oldY = ent.y;
+      ent.gravDir *= -1;
+      let targetY = ent.gravDir === -1 ? (CEIL_Y + ent.halfH) : (GROUND_Y - ent.halfH);
+      const pL = ent.x - ent.halfW + 6, pR = ent.x + ent.halfW - 6;
+      for (const obs of state.obstacles) {
+        if (obs.kind !== 'block' || obs.falling) continue;
+        if (pR <= obs.x + 4 || pL >= obs.x + obs.w - 4) continue;
+        const bTop = obs.y - obs.h, bBot = obs.y;
+        if (ent.gravDir === -1 && bBot <= oldY - ent.halfH + 4 && bBot + ent.halfH > targetY) {
+          targetY = bBot + ent.halfH;
+        } else if (ent.gravDir === 1 && bTop >= oldY + ent.halfH - 4 && bTop - ent.halfH < targetY) {
+          targetY = bTop - ent.halfH;
+        }
+      }
+      state.teleportBeams.push({ x: ent.x, y1: oldY, y2: targetY, color: beamColor, life: 0.24, maxLife: 0.24 });
+      ent.y = targetY; ent.prevY = targetY; ent.vy = 0; ent.grounded = true; ent.coyoteTimer = 0; ent.jumpCount = 0;
+      ent.squashX = 1.24; ent.squashY = 0.78;
+      sfx.playTeleport();
+      spawnBurst(ent.x, oldY, 9, beamColor, COLORS.white);
+      spawnBurst(ent.x, targetY, 12, beamColor, COLORS.goldBright);
+      state.shockwaves.push({ x: ent.x, y: targetY, r: 12, maxR: 54, life: 0.22, maxLife: 0.22, color: beamColor });
+      return true;
     }
 
     function handleTapAction() {
@@ -3085,6 +3216,11 @@
       }
 
       if (pm === 'rocket' || pm === 'wave') return; // handled continuously while held
+
+      if (pm === 'spider') {
+        performSpiderTeleport(player, '#e879f9');
+        return;
+      }
 
       if (pm === 'ball') {
         // Flip Gravity when grounded, OR Mid-Air Aero-Brake (stop ascent/descent cleanly!) when airborne!
@@ -3130,6 +3266,56 @@
     }
 
     function triggerActionRelease() { player.held = false; }
+    function triggerP2Press() {
+      if (!state.isDuel) return;
+      if (state.mode === 'duel_win') { if (state.gameOverLockTimer <= 0) { startDuel2P(); sfx.playClick(); } return; }
+      if (state.mode !== 'playing' || state.startGraceInput > 0 || !player2.active) return;
+      player2.held = true; player2.justPressed = true;
+      const pm = getPlayMode();
+      for (const orb of state.orbs) {
+        if (Math.hypot(player2.x - orb.x, player2.y - orb.y) <= orb.r + 38) {
+          player2.vy = (orb.kind === 'orb_super' ? -960 : -835) * player2.gravDir;
+          player2.grounded = false; player2.jumpCount = 1;
+          sfx.playOrb(); spawnBurst(orb.x, orb.y, 12, '#38bdf8', COLORS.white); return;
+        }
+      }
+      if (pm === 'rocket' || pm === 'wave') return;
+      if (pm === 'spider') { performSpiderTeleport(player2, '#38bdf8'); return; }
+      if (pm === 'ball') {
+        if (player2.grounded) {
+          player2.gravDir *= -1; player2.grounded = false; player2.vy = 260 * player2.gravDir;
+          player2.ballCanBrake = true; player2.ballHoverTimer = 0; sfx.playFlip();
+          spawnBurst(player2.x, player2.y, 10, '#38bdf8', COLORS.white);
+        } else if (player2.ballCanBrake) {
+          player2.ballCanBrake = false; player2.ballHoverTimer = 0.44; player2.vy = 0; sfx.playNearMiss();
+        }
+        return;
+      }
+      const canGround = player2.grounded || player2.coyoteTimer > 0;
+      const jp = state.miniMode ? 785 : 825;
+      if (canGround) {
+        player2.vy = -jp * player2.gravDir; player2.grounded = false; player2.coyoteTimer = 0; player2.jumpBufferTimer = 0; player2.jumpCount = 1;
+        player2.squashX = 0.85; player2.squashY = 1.18; sfx.playJump(false);
+        spawnDust(player2.x, player2.y + player2.halfH * player2.gravDir, 6, '#38bdf8');
+      } else if (player2.jumpCount < 2) {
+        player2.vy = -(state.miniMode ? 695 : 730) * player2.gravDir; player2.jumpCount++; player2.jumpBufferTimer = 0;
+        player2.squashX = 0.88; player2.squashY = 1.14; sfx.playJump(true);
+        spawnBurst(player2.x, player2.y, 8, '#38bdf8', COLORS.white);
+      } else {
+        player2.jumpBufferTimer = 0.115;
+      }
+    }
+    function triggerP2Release() { player2.held = false; }
+    function endDuel(winner) {
+      state.mode = 'duel_win'; state.duelWinner = winner;
+      state.duelScore[winner - 1] = (state.duelScore[winner - 1] || 0) + 1;
+      state.hitStopTimer = 0.08; state.gameOverLockTimer = 0.45; state.bossSlowMoTimer = 0.45;
+      state.shakeTimer = 0.34; state.shakeIntensity = 9;
+      const loser = winner === 1 ? player2 : player;
+      spawnBurst(loser.x, loser.y, 34, COLORS.red, COLORS.goldBright);
+      spawnRecordConfetti(90); sfx.playGrailFanfare(); triggerHaptic(70, 0.7);
+      updateHUD();
+    }
 
     window.addEventListener('keydown', (e) => {
       if (profileModal && profileModal.classList.contains('visible')) { if (e.code === 'Escape') closeProfileModal(); return; }
@@ -3149,16 +3335,20 @@
         return;
       }
       if (document.activeElement === levelSelect || document.activeElement === diffSelect || document.activeElement === modeSelect) return;
-      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); if (!e.repeat) triggerActionPress(); }
+      if (state.isDuel && (e.code === 'ArrowUp' || e.code === 'Enter' || e.code === 'KeyI' || e.code === 'Numpad0')) { e.preventDefault(); if (!e.repeat) triggerP2Press(); }
+      else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); if (!e.repeat) triggerActionPress(); }
       else if (e.code === 'ArrowRight' || e.code === 'Enter' || e.code === 'KeyX') { if (state.mode === 'playing' && boss.active) { e.preventDefault(); throwParcel(); } }
-      else if (e.code === 'KeyG' && (state.mode === 'gameover' || state.mode === 'grail' || state.mode === 'bossrush_win')) { e.preventDefault(); openMenuAtTab('garage'); }
+      else if (e.code === 'KeyG' && (state.mode === 'gameover' || state.mode === 'grail' || state.mode === 'bossrush_win' || state.mode === 'duel_win')) { e.preventDefault(); openMenuAtTab('garage'); }
       else if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) togglePause(); }
       else if (e.code === 'KeyC' && state.isPractice && state.mode === 'playing') { e.preventDefault(); if (!e.repeat) placeCheckpoint(); }
       else if (e.code === 'KeyD') { e.preventDefault(); if (!e.repeat) toggleDemoMode(); }
       else if (e.code === 'KeyM') sfx.toggle();
       else if (e.code === 'KeyF') toggleFullscreen();
     });
-    window.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') triggerActionRelease(); });
+    window.addEventListener('keyup', (e) => {
+      if (state.isDuel && (e.code === 'ArrowUp' || e.code === 'Enter' || e.code === 'KeyI' || e.code === 'Numpad0')) triggerP2Release();
+      else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') triggerActionRelease();
+    });
     canvas.addEventListener('contextmenu', (e) => { if (state.mode === 'playing' && boss.active) { e.preventDefault(); throwParcel(); } });
     canvas.addEventListener('pointerdown', (e) => {
       if (e.button === 2 && state.mode === 'playing' && boss.active) { e.preventDefault(); throwParcel(); return; }
@@ -3168,6 +3358,10 @@
     window.addEventListener('pointerup', () => triggerActionRelease());
     touchJump.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); triggerActionPress(); });
     touchJump.addEventListener('pointerup', (e) => { e.stopPropagation(); triggerActionRelease(); });
+    if (touchP2) {
+      touchP2.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); triggerP2Press(); });
+      touchP2.addEventListener('pointerup', (e) => { e.stopPropagation(); triggerP2Release(); });
+    }
     touchThrow.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); throwParcel(); });
 
     // =========================================================================
@@ -3216,24 +3410,32 @@
       else { state.styleRank = 'C'; state.styleMult = 1.0; }
     }
 
-    const _gpPrev = { jump: false, throwB: false, pause: false, cp: false };
+    const _gpPrev = { jump: false, throwB: false, pause: false, cp: false, p2Jump: false };
     function pollGamepad() {
       if (!navigator.getGamepads) return;
-      const pads = navigator.getGamepads();
-      let gp = null;
-      for (const p of pads) { if (p && p.connected) { gp = p; break; } }
-      if (!gp) return;
-      const b = gp.buttons;
-      const jumpNow = Boolean((b[0] && b[0].pressed) || (b[7] && b[7].pressed) || (b[12] && b[12].pressed));
-      const throwNow = Boolean((b[1] && b[1].pressed) || (b[2] && b[2].pressed) || (b[5] && b[5].pressed));
-      const cpNow = Boolean(b[3] && b[3].pressed);
-      const pauseNow = Boolean(b[9] && b[9].pressed);
-      if (jumpNow && !_gpPrev.jump) triggerActionPress();
-      else if (!jumpNow && _gpPrev.jump) triggerActionRelease();
-      if (throwNow && !_gpPrev.throwB && state.mode === 'playing' && boss.active) throwParcel();
-      if (cpNow && !_gpPrev.cp && state.isPractice && state.mode === 'playing') placeCheckpoint();
-      if (pauseNow && !_gpPrev.pause) togglePause();
-      _gpPrev.jump = jumpNow; _gpPrev.throwB = throwNow; _gpPrev.cp = cpNow; _gpPrev.pause = pauseNow;
+      const pads = Array.from(navigator.getGamepads()).filter((p) => p && p.connected);
+      const gp = pads[0] || null;
+      if (gp) {
+        const b = gp.buttons;
+        const jumpNow = Boolean((b[0] && b[0].pressed) || (b[7] && b[7].pressed) || (b[12] && b[12].pressed));
+        const throwNow = Boolean((b[1] && b[1].pressed) || (b[2] && b[2].pressed) || (b[5] && b[5].pressed));
+        const cpNow = Boolean(b[3] && b[3].pressed);
+        const pauseNow = Boolean(b[9] && b[9].pressed);
+        if (jumpNow && !_gpPrev.jump) triggerActionPress();
+        else if (!jumpNow && _gpPrev.jump) triggerActionRelease();
+        if (throwNow && !_gpPrev.throwB && state.mode === 'playing' && boss.active) throwParcel();
+        if (cpNow && !_gpPrev.cp && state.isPractice && state.mode === 'playing') placeCheckpoint();
+        if (pauseNow && !_gpPrev.pause) togglePause();
+        _gpPrev.jump = jumpNow; _gpPrev.throwB = throwNow; _gpPrev.cp = cpNow; _gpPrev.pause = pauseNow;
+      }
+      const gp2 = pads[1] || null;
+      if (gp2 && state.isDuel) {
+        const b2 = gp2.buttons;
+        const p2Now = Boolean((b2[0] && b2[0].pressed) || (b2[7] && b2[7].pressed) || (b2[12] && b2[12].pressed));
+        if (p2Now && !_gpPrev.p2Jump) triggerP2Press();
+        else if (!p2Now && _gpPrev.p2Jump) triggerP2Release();
+        _gpPrev.p2Jump = p2Now;
+      }
     }
 
     function addFever(amount) {
@@ -3365,7 +3567,7 @@
         }
         return;
       }
-      if (state.mode === 'grail' || state.mode === 'gameover' || state.mode === 'bossrush_win') {
+      if (state.mode === 'grail' || state.mode === 'gameover' || state.mode === 'bossrush_win' || state.mode === 'duel_win') {
         if (state.gameOverLockTimer > 0) state.gameOverLockTimer = Math.max(0, state.gameOverLockTimer - dt);
         if (state.demoMode && state.mode === 'gameover') {
           state.demoRestartTimer -= dt;
@@ -3397,7 +3599,7 @@
       if (state.portalCooldown > 0) state.portalCooldown = Math.max(0, state.portalCooldown - dt);
       if (state.isEndless && !boss.active && state.modeOverride === 'auto' && state.portals.length === 0 && state.portalCooldown <= 0 && state.levelTimer >= 16) {
         state.levelTimer = 0;
-        const pCycle = ['cube', 'rocket', 'wave', 'ball', 'inverted'];
+        const pCycle = ['cube', 'rocket', 'wave', 'ball', 'spider', 'inverted'];
         let targetM = pCycle[Math.floor(Math.random() * pCycle.length)];
         if (targetM === pm) targetM = pCycle[(pCycle.indexOf(pm) + 1) % pCycle.length];
         let maxObsX = LOGICAL_W + 120;
@@ -3408,7 +3610,7 @@
       }
       if (!state.isEndless && !boss.active && lv.num >= 3 && state.modeOverride === 'auto' && state.portals.length === 0 && state.portalCooldown <= 0) {
         const lvPct = state.levelTimer / lv.dur;
-        const pCycle = ['rocket', 'wave', 'ball', 'inverted', 'cube'];
+        const pCycle = ['rocket', 'wave', 'ball', 'spider', 'inverted', 'cube'];
         const spawnPortalClean = (payload) => {
           let maxObsX = LOGICAL_W + 120;
           for (const o of state.obstacles) maxObsX = Math.max(maxObsX, o.x + o.w + 185);
@@ -3475,9 +3677,37 @@
       }
       let spd = lv.speed * d.speedMult * state.speedPortalMult; if (state.slowMoTimer > 0) spd *= 0.75; if (state.dashTimer > 0) spd *= 1.55;
       state.speed = spd; const dx = state.speed * dt;
-      if (!state.demoMode) state.pilotStats.distanceM = (state.pilotStats.distanceM || 0) + dx * 0.05;
+      if (!state.demoMode && !state.isDuel) {
+        const stepM = dx * 0.05;
+        state.pilotStats.distanceM = (state.pilotStats.distanceM || 0) + stepM;
+        state.runDistM += stepM;
+        if (state.runDistM >= state.nextEnduranceM) {
+          const kmLabel = (state.nextEnduranceM / 1000).toFixed(1);
+          state.nextEnduranceM += 500;
+          state.enduranceMult = Math.min(1.5, Number((state.enduranceMult + 0.08).toFixed(2)));
+          const ePts = Math.round(250 * d.scoreMult);
+          state.bonusPoints += ePts;
+          sfx.playBadge();
+          addPopup(player.x + 80, Math.max(105, player.y - 52), `🛣 ${kmLabel} KM SANS CHUTE • +${ePts} PTS (×${state.enduranceMult.toFixed(1)})`, COLORS.cyan);
+        }
+        if (!Array.isArray(state.pilotStats.claimedKm)) state.pilotStats.claimedKm = [];
+        const totalKm = state.pilotStats.distanceM / 1000;
+        for (const ms of KM_MILESTONES) {
+          if (totalKm >= ms.km && !state.pilotStats.claimedKm.includes(ms.km)) {
+            state.pilotStats.claimedKm.push(ms.km);
+            state.bankedTickets += ms.reward; saveBankedTickets(state.bankedTickets);
+            persistActiveProfile();
+            sfx.playNewRecord();
+            state.badgeToast = { icon: '🛣', title: `PALIER ${ms.km} KM • ${ms.title.toUpperCase()}`, desc: `+${ms.reward} ★ Tickets ajoutés au Garage !`, timer: 3.4 };
+          }
+        }
+      }
+      for (let i = state.teleportBeams.length - 1; i >= 0; i--) {
+        state.teleportBeams[i].life -= dt;
+        if (state.teleportBeams[i].life <= 0) state.teleportBeams.splice(i, 1);
+      }
       const feverMult = state.feverTimer > 0 ? 3 : 1;
-      const overdriveMult = (state.overdriveTimer > 0 ? 2 : 1) * state.permScoreMult * feverMult * state.styleMult;
+      const overdriveMult = (state.overdriveTimer > 0 ? 2 : 1) * state.permScoreMult * feverMult * state.styleMult * (state.enduranceMult || 1.0);
       state.distance += dx * overdriveMult;
       state.score = Math.floor(state.distance * 0.042 * d.scoreMult) + state.bonusPoints;
 
@@ -3850,7 +4080,73 @@
         }
         if (b.x + b.w < -80) { if (b.kind === 'ticket') state.ticketCombo = 0; state.bonuses.splice(i, 1); }
       }
+      if (state.isDuel && player2.active && !updatePlayer2(dt, dx, pm)) return;
       updateParticlesAndPopups(dt);
+    }
+
+    function updatePlayer2(dt, dx, pm) {
+      if (player2.invulnTimer > 0) player2.invulnTimer = Math.max(0, player2.invulnTimer - dt);
+      if (player2.coyoteTimer > 0) player2.coyoteTimer = Math.max(0, player2.coyoteTimer - dt);
+      if (player2.jumpBufferTimer > 0) player2.jumpBufferTimer = Math.max(0, player2.jumpBufferTimer - dt);
+      player2.trail.push({ x: player2.x, y: player2.y, life: pm === 'wave' ? 0.5 : 0.22 });
+      if (player2.trail.length > 28) player2.trail.shift();
+      for (let i = player2.trail.length - 1; i >= 0; i--) { player2.trail[i].x -= dx; player2.trail[i].life -= dt; if (player2.trail[i].life <= 0) player2.trail.splice(i, 1); }
+
+      player2.prevY = player2.y;
+      if (pm === 'wave') {
+        player2.vy = player2.held ? -410 : 410;
+        player2.y += player2.vy * dt;
+        player2.y = Math.max(CEIL_Y + 20, Math.min(GROUND_Y - 20, player2.y));
+        player2.rot = player2.held ? -0.68 : 0.68;
+      } else if (pm === 'rocket') {
+        player2.vy += (player2.held ? -1680 : 1280) * dt;
+        player2.vy = Math.max(-440, Math.min(440, player2.vy));
+        player2.y += player2.vy * dt;
+        if (player2.y - player2.halfH < CEIL_Y) { player2.y = CEIL_Y + player2.halfH; player2.vy = 0; }
+        if (player2.y + player2.halfH > GROUND_Y) { player2.y = GROUND_Y - player2.halfH; player2.vy = 0; }
+        player2.rot = Math.max(-0.42, Math.min(0.42, player2.vy * 0.0011));
+      } else {
+        const wasGr = player2.grounded;
+        if (pm === 'ball' && player2.ballHoverTimer > 0) { player2.ballHoverTimer = Math.max(0, player2.ballHoverTimer - dt); player2.vy = 0; }
+        else { player2.vy += 2650 * player2.gravDir * dt; player2.y += player2.vy * dt; }
+        let landed = false;
+        if (player2.gravDir === 1 && player2.y + player2.halfH >= GROUND_Y) { player2.y = GROUND_Y - player2.halfH; player2.vy = 0; player2.grounded = true; player2.jumpCount = 0; player2.ballCanBrake = true; landed = true; }
+        else if (player2.gravDir === -1 && player2.y - player2.halfH <= CEIL_Y) { player2.y = CEIL_Y + player2.halfH; player2.vy = 0; player2.grounded = true; player2.jumpCount = 0; player2.ballCanBrake = true; landed = true; }
+        const p2L = player2.x - player2.halfW + 6, p2R = player2.x + player2.halfW - 6;
+        for (const obs of state.obstacles) {
+          if (obs.kind !== 'block' || obs.falling || p2R <= obs.x + 4 || p2L >= obs.x + obs.w - 4) continue;
+          const bTop = obs.y - obs.h, bBot = obs.y;
+          if (player2.gravDir === 1 && player2.vy >= 0 && (player2.prevY + player2.halfH) <= bTop + 18 && (player2.y + player2.halfH) >= bTop) { player2.y = bTop - player2.halfH; player2.vy = 0; player2.grounded = true; player2.jumpCount = 0; player2.ballCanBrake = true; landed = true; break; }
+          if (player2.gravDir === -1 && player2.vy <= 0 && (player2.prevY - player2.halfH) >= bBot - 18 && (player2.y - player2.halfH) <= bBot) { player2.y = bBot + player2.halfH; player2.vy = 0; player2.grounded = true; player2.jumpCount = 0; player2.ballCanBrake = true; landed = true; break; }
+        }
+        if (!landed) { player2.grounded = false; if (wasGr && (pm === 'cube' || pm === 'inverted' || pm === 'spider')) player2.coyoteTimer = 0.095; }
+        else if (!wasGr) { player2.squashX = 1.15; player2.squashY = 0.86; if (player2.jumpBufferTimer > 0 && (pm === 'cube' || pm === 'inverted')) { player2.jumpBufferTimer = 0; triggerP2Press(); } }
+        if (pm === 'ball') player2.rot += (dx / 24) * player2.gravDir;
+        else if (pm === 'spider') player2.rot = 0;
+        else player2.rot = player2.grounded ? 0 : Math.max(-0.28, Math.min(0.28, player2.vy * 0.0005 * player2.gravDir));
+      }
+      player2.wheelAngle += dx / 13;
+      player2.squashX += (1 - player2.squashX) * Math.min(1, dt * 14);
+      player2.squashY += (1 - player2.squashY) * Math.min(1, dt * 14);
+
+      const p2Box = { x: player2.x - player2.halfW + 8, y: player2.y - player2.halfH + 8, w: player2.halfW * 2 - 16, h: player2.halfH * 2 - 16 };
+      for (const obs of state.obstacles) {
+        if (obs.kind === 'pad') {
+          if (rectsOverlap(p2Box, { x: obs.x, y: obs.y - obs.h, w: obs.w, h: obs.h })) {
+            player2.vy = -1020 * player2.gravDir; player2.grounded = false; player2.jumpCount = 1;
+            sfx.playPad(); spawnBurst(obs.x + obs.w * 0.5, obs.y - 10, 10, '#38bdf8', COLORS.white);
+          }
+        } else if (obs.kind === 'block') {
+          if (obs.falling) continue;
+          const sideBox = { x: obs.x + 2, y: obs.y - obs.h + 12, w: 16, h: Math.max(4, obs.h - 24) };
+          if (player2.invulnTimer <= 0 && rectsOverlap(p2Box, sideBox)) { endDuel(1); return false; }
+        } else {
+          const pad = obs.type.startsWith('spike') ? 10 : 6;
+          const oBox = { x: obs.x + pad, y: obs.y - obs.h + pad, w: obs.w - pad * 2, h: obs.h - pad * 2 };
+          if (player2.invulnTimer <= 0 && rectsOverlap(p2Box, oBox)) { endDuel(1); return false; }
+        }
+      }
+      return true;
     }
 
     function aiWillHitAt(px, py, tOffset) {
@@ -3960,10 +4256,11 @@
         return;
       }
       player.held = false;
-      if (pm === 'ball') {
+      if (pm === 'ball' || pm === 'spider') {
         if (!player.grounded) return;
         const staySafe = aiSimulateCubeOrBall('stay', pm);
         if (staySafe < 20) {
+          if (pm === 'spider') { handleTapAction(); return; }
           const flipSafe = aiSimulateCubeOrBall('flip', pm);
           if (flipSafe > staySafe) { handleTapAction(); return; }
         }
@@ -4004,6 +4301,7 @@
         }
         return true;
       }
+      if (state.isDuel) { endDuel(2); return false; }
       if (state.isPractice && state.checkpoint && respawnAtCheckpoint()) return true;
       state.mode = 'gameover'; state.hitStopTimer = 0.09; state.gameOverLockTimer = 0.28; state.shakeTimer = 0.34; state.shakeIntensity = 10;
       addPilotXP(Math.max(15, Math.round(state.score / 25)));
@@ -5007,10 +5305,28 @@
         }
       }
 
+      // Vertical Neon Lightning Teleport Beams (Spider Mode!)
+      for (const tb of state.teleportBeams) {
+        const a = Math.max(0, tb.life / tb.maxLife);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = tb.color; ctx.lineWidth = 10 * a; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(tb.x, tb.y1); ctx.lineTo(tb.x, tb.y2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3 * a;
+        ctx.beginPath();
+        ctx.moveTo(tb.x, tb.y1);
+        const midY = (tb.y1 + tb.y2) * 0.5;
+        ctx.lineTo(tb.x + 8, (tb.y1 + midY) * 0.5);
+        ctx.lineTo(tb.x - 8, (midY + tb.y2) * 0.5);
+        ctx.lineTo(tb.x, tb.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.save();
       ctx.translate(player.x, player.y);
       const miniSc = state.miniMode ? 0.74 : 1;
-      ctx.scale(player.squashX * miniSc, player.squashY * miniSc * (pm === 'inverted' || (pm === 'ball' && player.gravDir === -1) ? -1 : 1));
+      ctx.scale(player.squashX * miniSc, player.squashY * miniSc * (pm === 'inverted' || ((pm === 'ball' || pm === 'spider') && player.gravDir === -1) ? -1 : 1));
       ctx.rotate(player.rot);
 
       if (pm === 'wave') {
@@ -5088,6 +5404,35 @@
         ctx.fillStyle = sk.body2; ctx.beginPath(); ctx.arc(0, 0, 11.5, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = COLORS.white; ctx.lineWidth = 1.4; ctx.stroke();
         ctx.fillStyle = COLORS.white; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('25', 0, 1);
+      } else if (pm === 'spider') {
+        // 🕷️ HD CYBER-SPIDER TELEPORT MECH WALKER (4 Articulated Animated Legs + Skin Camo Chassis + Neon Visor!)
+        const gait = state.time * 22;
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (let i = 0; i < 4; i++) {
+          const baseX = -18 + i * 12;
+          const step = Math.sin(gait + i * 1.6) * 7;
+          const lift = Math.max(0, Math.cos(gait + i * 1.6)) * 6;
+          const kneeX = baseX + (i < 2 ? -10 : 10);
+          const footX = baseX + (i < 2 ? -14 : 14) + step;
+          ctx.beginPath();
+          ctx.moveTo(baseX, 4); ctx.lineTo(kneeX, 14 - lift * 0.5); ctx.lineTo(footX, 26 - lift);
+          ctx.stroke();
+          ctx.fillStyle = '#e879f9'; ctx.beginPath(); ctx.arc(kneeX, 14 - lift * 0.5, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+        // Armored Angular Mech Carapace with clipped Skin Camouflage
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-24, 6); ctx.lineTo(-16, -16); ctx.lineTo(14, -18); ctx.lineTo(26, -2); ctx.lineTo(20, 10); ctx.lineTo(-18, 10); ctx.closePath();
+        ctx.fillStyle = sk.body1; ctx.fill();
+        ctx.clip(); drawSkinCamoOverlay(sk, -24, -18, 50, 28); ctx.restore();
+        ctx.strokeStyle = isFever ? COLORS.goldBright : '#e879f9'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-24, 6); ctx.lineTo(-16, -16); ctx.lineTo(14, -18); ctx.lineTo(26, -2); ctx.lineTo(20, 10); ctx.lineTo(-18, 10); ctx.closePath(); ctx.stroke();
+        // Glowing Spider Visor Optics + GT-25 Core
+        ctx.fillStyle = '#0f172a'; roundRect(4, -12, 16, 10, 4); ctx.fill();
+        ctx.fillStyle = '#e879f9'; ctx.beginPath(); ctx.arc(9, -7, 2.5, 0, Math.PI * 2); ctx.arc(15, -7, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = sk.body2; ctx.fillRect(-14, -10, 13, 12);
+        ctx.fillStyle = COLORS.white; ctx.font = '900 8.5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('25', -7.5, -1);
       } else {
         // 🚜 HD REALISTIC INDUSTRIAL FENWICK GT-25 (with Active Skin Camouflage & Hydraulic Mast!)
         ctx.translate(0, 28);
@@ -5253,6 +5598,77 @@
         ctx.fillStyle = COLORS.cyan; ctx.beginPath(); ctx.arc(7, 0, 4, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
+      if (state.isDuel && state.mode === 'playing') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(245, 202, 76, 0.94)'; roundRect(player.x - 16, player.y - 52, 32, 16, 8); ctx.fill();
+        ctx.fillStyle = '#050d1c'; ctx.font = '900 10px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('J1', player.x, player.y - 44);
+        ctx.restore();
+      }
+    }
+
+    function drawPlayer2() {
+      if (!state.isDuel || !player2.active) return;
+      if (player2.invulnTimer > 0 && Math.floor(state.time * 18) % 2 === 0) return;
+      const pm = getPlayMode();
+      if (pm === 'wave' && player2.trail.length > 1) {
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)'; ctx.lineWidth = 14;
+        ctx.beginPath(); player2.trail.forEach((t, i) => i === 0 ? ctx.moveTo(t.x, t.y) : ctx.lineTo(t.x, t.y)); ctx.stroke();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5; ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.restore();
+      } else {
+        for (const tr of player2.trail) {
+          ctx.fillStyle = `rgba(56, 189, 248, ${tr.life * 2.2})`;
+          ctx.beginPath(); ctx.arc(tr.x, tr.y, 8 * tr.life * 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.save();
+      ctx.translate(player2.x, player2.y);
+      const miniSc = state.miniMode ? 0.74 : 1;
+      ctx.scale(player2.squashX * miniSc, player2.squashY * miniSc * (pm === 'inverted' || ((pm === 'ball' || pm === 'spider') && player2.gravDir === -1) ? -1 : 1));
+      ctx.rotate(player2.rot);
+      if (pm === 'wave') {
+        ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(-12, -16); ctx.lineTo(-22, -12); ctx.lineTo(-14, 0); ctx.lineTo(-22, 12); ctx.lineTo(-12, 16); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4; ctx.stroke();
+      } else if (pm === 'rocket') {
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(-26, -8); ctx.lineTo(-26 - (player2.held ? 42 : 16), 0); ctx.lineTo(-26, 8); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.moveTo(-24, -13); ctx.lineTo(14, -13); ctx.quadraticCurveTo(38, 0, 14, 13); ctx.lineTo(-24, 13); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('J2', -6, 3);
+      } else if (pm === 'ball') {
+        ctx.fillStyle = '#0369a1'; ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.2; ctx.stroke();
+        ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#050d1c'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('J2', 0, 1);
+      } else if (pm === 'spider') {
+        const gait = state.time * 22;
+        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 3.5;
+        for (let i = 0; i < 4; i++) {
+          const bx = -16 + i * 11, st = Math.sin(gait + i * 1.6) * 6;
+          ctx.beginPath(); ctx.moveTo(bx, 4); ctx.lineTo(bx + (i < 2 ? -10 : 10), 14); ctx.lineTo(bx + (i < 2 ? -13 : 13) + st, 25); ctx.stroke();
+        }
+        ctx.fillStyle = '#0284c7'; roundRect(-22, -16, 44, 24, 7); ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('J2', 0, 0);
+      } else {
+        ctx.translate(0, 28);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(19, -54, 4, 46); ctx.fillRect(23, -15, 19, 4);
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-22, -32); ctx.lineTo(-16, -56); ctx.lineTo(13, -56); ctx.lineTo(18, -32); ctx.stroke();
+        ctx.fillStyle = '#0284c7'; roundRect(-28, -32, 48, 20, 5); ctx.fill();
+        ctx.fillStyle = '#34d399'; ctx.fillRect(-10, -32, 30, 20);
+        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 1.6; roundRect(-28, -32, 48, 20, 5); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('J2', -18, -19);
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(-17, -10, 10, 0, Math.PI * 2); ctx.arc(10, -10, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-17, -10, 5, 0, Math.PI * 2); ctx.arc(10, -10, 5, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.94)'; roundRect(player2.x - 16, player2.y - 52, 32, 16, 8); ctx.fill();
+      ctx.fillStyle = '#050d1c'; ctx.font = '900 10px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('J2', player2.x, player2.y - 44);
+      ctx.restore();
     }
 
     function drawWheel(wx, wy, r, sk) {
@@ -5851,6 +6267,17 @@
 
       // Active Power-Up HUD Pills (top-left under ceiling rail)
       if (state.mode === 'playing') {
+        if (state.isDuel) {
+          ctx.save();
+          const sw = 210, sx = (LOGICAL_W - sw) * 0.5, sy = CEIL_Y + 8;
+          ctx.fillStyle = 'rgba(5, 13, 28, 0.88)'; roundRect(sx, sy, sw, 28, 14); ctx.fill();
+          ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.font = '900 13px "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = COLORS.goldBright; ctx.fillText(`J1  ${state.duelScore[0]}`, sx + 48, sy + 14);
+          ctx.fillStyle = '#e9d5ff'; ctx.fillText('⚔', sx + 105, sy + 14);
+          ctx.fillStyle = '#38bdf8'; ctx.fillText(`${state.duelScore[1]}  J2`, sx + 162, sy + 14);
+          ctx.restore();
+        }
         const pills = [];
         if (state.isPractice) pills.push({ label: state.checkpoint ? '◆ PRACTICE (CHECKPOINT OK)' : '◆ PRACTICE (TOUCHE C)', color: '#34d399' });
         if (state.isBossRush) pills.push({ label: `⚔ BOSS RUSH ${state.bossRushStage + 1}/3 • ${state.bossRushTime.toFixed(1)}s`, color: '#f87171' });
@@ -5991,6 +6418,22 @@
         ctx.textAlign = 'center'; ctx.fillStyle = COLORS.goldBright; ctx.font = '900 28px "Segoe UI", sans-serif'; ctx.fillText('PAUSE', LOGICAL_W * 0.5, cy + 62);
         ctx.fillStyle = '#cbd5e1'; ctx.font = '600 14px "Segoe UI", sans-serif'; ctx.fillText('Appuyez sur P, ESPACE ou cliquez pour reprendre', LOGICAL_W * 0.5, cy + 116);
         ctx.restore();
+      } else if (state.mode === 'duel_win') {
+        ctx.save(); ctx.fillStyle = 'rgba(5, 13, 28, 0.78)'; ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        const cw = 540, ch = 280, cx = (LOGICAL_W - cw) * 0.5, cy = (LOGICAL_H - ch) * 0.5;
+        const winCol = state.duelWinner === 1 ? COLORS.goldBright : '#38bdf8';
+        ctx.fillStyle = 'rgba(10, 25, 52, 0.97)'; roundRect(cx, cy, cw, ch, 20); ctx.fill();
+        ctx.strokeStyle = winCol; ctx.lineWidth = 3.2; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillStyle = '#c084fc'; ctx.font = '900 14px "Segoe UI", sans-serif';
+        ctx.fillText('🎮 DUEL 2 JOUEURS • GT LOGISTICS 25 ANS', LOGICAL_W * 0.5, cy + 38);
+        ctx.fillStyle = winCol; ctx.font = '900 38px "Segoe UI", sans-serif';
+        ctx.fillText(`🏆 VICTOIRE JOUEUR ${state.duelWinner} !`, LOGICAL_W * 0.5, cy + 98);
+        ctx.fillStyle = COLORS.white; ctx.font = '900 26px "Segoe UI", sans-serif';
+        ctx.fillText(`J1  ${state.duelScore[0]}   ⚔   ${state.duelScore[1]}  J2`, LOGICAL_W * 0.5, cy + 148);
+        ctx.fillStyle = COLORS.red; roundRect(LOGICAL_W * 0.5 - 165, cy + 188, 330, 48, 12); ctx.fill();
+        ctx.fillStyle = COLORS.white; ctx.font = '800 15px "Segoe UI", sans-serif';
+        ctx.fillText('ESPACE / ↑ / CLIC : REVANCHE !', LOGICAL_W * 0.5, cy + 217);
+        ctx.restore();
       } else if (state.mode === 'gameover' && !state.awaitingName && !state.demoMode) {
         ctx.save(); ctx.fillStyle = 'rgba(5, 13, 28, 0.72)'; ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
         const hasTop5 = state.top5.length > 0, cw = 490, ch = 286, pw = 320, gap = 22;
@@ -6004,7 +6447,7 @@
         ctx.textAlign = 'center'; ctx.fillStyle = COLORS.red; ctx.font = '800 13.5px "Segoe UI", sans-serif';
         ctx.fillText(state.isEndless ? 'FIN DE PARCOURS • MODE INFINI' : `FIN DE PARCOURS • NIVEAU ${lv.num}/25 (${pct}%)`, centerX, cy + 36);
         ctx.fillStyle = COLORS.white; ctx.font = '900 42px "Segoe UI", sans-serif'; ctx.fillText(`${Math.floor(state.score).toLocaleString('fr-FR')} PTS`, centerX, cy + 84);
-        ctx.fillStyle = getCurrentBiome().accent; ctx.font = '700 13.5px "Segoe UI", sans-serif'; ctx.fillText(`${lv.name} (${MODE_META[pm].icon} ${MODE_META[pm].label})`, centerX, cy + 120);
+        ctx.fillStyle = getCurrentBiome().accent; ctx.font = '700 13.5px "Segoe UI", sans-serif'; ctx.fillText(`${lv.name} (${MODE_META[pm].icon} ${MODE_META[pm].label}) • ${getDiff().label}`, centerX, cy + 120);
         ctx.fillStyle = COLORS.goldBright; ctx.font = '800 12.5px "Segoe UI", sans-serif';
         ctx.fillText(ptsToTop1 === 0 && state.score >= 50 ? '🏆 RECORD DU JOUR BATTU !' : (top1 > 0 ? `Plus que ${ptsToTop1.toLocaleString('fr-FR')} pts pour battre le #1 !` : `Record du jour : ${Math.floor(state.bestScore).toLocaleString('fr-FR')} pts`), centerX, cy + 148);
         ctx.fillStyle = '#cbd5e1'; ctx.font = '600 12px "Segoe UI", sans-serif';
@@ -6051,6 +6494,7 @@
       drawBonusesAndProjectiles();
       drawBoss();
       drawChampionGhost();
+      drawPlayer2();
       drawPlayer();
       drawHUDAndOverlays();
       if (state.settings.showFps) {
@@ -6086,7 +6530,7 @@
       const headline = state.mode === 'bossrush_win' ? `⚔ ${state.bossRushTime.toFixed(2)} SEC` : `${Math.floor(state.score).toLocaleString('fr-FR')} PTS`;
       g.fillText(headline, 84, 408);
       g.fillStyle = '#e2e8f0'; g.font = '700 26px "Segoe UI", sans-serif';
-      g.fillText(`Niveau atteint : ${lv.num}/25 — ${lv.name}`, 84, 470);
+      g.fillText(`Niveau : ${lv.num}/25 — ${lv.name}  •  Défi : ${getDiff().label}`, 84, 470);
       g.fillStyle = '#cbd5e1'; g.font = '600 22px "Segoe UI", sans-serif';
       g.fillText(`Skin équipé : ${sk.name}   •   Trophées : ${Object.keys(state.unlockedBadges).length}/${Object.keys(BADGE_DEFS).length}   •   ${getDateStamp()}`, 84, 518);
       g.fillStyle = 'rgba(245, 202, 76, 0.85)'; g.font = '800 18px "Segoe UI", sans-serif';
@@ -6098,7 +6542,8 @@
       sfx.playNewRecord();
     }
     function openMenuAtTab(tabId) {
-      state.mode = 'idle'; state.demoMode = false; state.idleAttractTimer = 0;
+      state.mode = 'idle'; state.demoMode = false; state.isDuel = false; state.idleAttractTimer = 0;
+      document.body.classList.remove('duel-active');
       choiceModal.classList.remove('visible'); merchantModal.classList.remove('visible');
       menuNav.querySelectorAll('.menu-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
       document.querySelectorAll('.menu-pane').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabId}`));
