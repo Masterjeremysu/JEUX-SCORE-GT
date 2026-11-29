@@ -3514,7 +3514,8 @@
         skyNight: lin(CEIL_Y, GROUND_Y, [[0, '#040a16'], [1, '#122648']]),
         skyWarehouse: lin(CEIL_Y, GROUND_Y, [[0, '#09172e'], [1, '#1e3c6b']]),
         coneAero: lin(CEIL_Y, GROUND_Y, [[0, 'rgba(255,206,110,0.2)'], [1, 'rgba(200,220,255,0)']]),
-        coneStd: lin(CEIL_Y, GROUND_Y, [[0, 'rgba(245,218,130,0.16)'], [1, 'rgba(200,220,255,0)']])
+        coneStd: lin(CEIL_Y, GROUND_Y, [[0, 'rgba(245,218,130,0.16)'], [1, 'rgba(200,220,255,0)']]),
+        horizonHaze: lin(GROUND_Y - 120, GROUND_Y, [[0, 'rgba(5,13,28,0)'], [1, 'rgba(5,13,28,0.42)']])
       };
     })();
 
@@ -3534,23 +3535,39 @@
         // RICH TRANSPORT & FRET TGV CORRIDOR (NO LONGER EMPTY!)
         ctx.fillStyle = _G.skyTransport; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
 
-        // Glowing golden sunset sun & distant industrial city skyline
+        // Glowing golden sunset sun & distant layered Alpine mountains + industrial skyline
         ctx.fillStyle = _G.sunTransport; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
+        // Far atmospheric mountain range (slowest parallax)
+        ctx.fillStyle = 'rgba(24, 38, 72, 0.55)';
+        const mOff = (state.bgOffset * 0.45) % 640;
+        for (let x = -mOff; x < LOGICAL_W + 640; x += 640) {
+          ctx.beginPath(); ctx.moveTo(x, GROUND_Y); ctx.lineTo(x + 95, 225); ctx.lineTo(x + 210, 278);
+          ctx.lineTo(x + 365, 192); ctx.lineTo(x + 510, 264); ctx.lineTo(x + 640, 218); ctx.lineTo(x + 640, GROUND_Y); ctx.closePath(); ctx.fill();
+        }
 
         // Layered city / logistics hub skyline silhouette
-        ctx.fillStyle = 'rgba(12, 24, 48, 0.75)';
+        ctx.fillStyle = 'rgba(12, 24, 48, 0.78)';
         for (let x = -state.bgOffset; x < LOGICAL_W + 640; x += 640) {
           ctx.fillRect(x + 20, 240, 80, 208); ctx.fillRect(x + 115, 200, 65, 248); ctx.fillRect(x + 200, 260, 110, 188);
           ctx.fillRect(x + 340, 210, 90, 238); ctx.fillRect(x + 455, 250, 140, 198);
-          // Lit office windows
-          ctx.fillStyle = 'rgba(245,202,76,0.45)';
+          // Rooftop warning beacons & lit office windows
+          ctx.fillStyle = 'rgba(245,202,76,0.5)';
           for (let wy = 220; wy < 320; wy += 18) { ctx.fillRect(x + 128, wy, 10, 6); ctx.fillRect(x + 150, wy, 10, 6); ctx.fillRect(x + 360, wy + 12, 12, 6); }
-          ctx.fillStyle = 'rgba(12, 24, 48, 0.75)';
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(x + 147, 196, 2.5, 0, Math.PI * 2); ctx.arc(x + 385, 206, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(12, 24, 48, 0.78)';
         }
 
-        // Elevated Concrete Railway Viaduct + Streaking High-Speed TGV Freight Train!
+        // Elevated Concrete Railway Viaduct with catenary power masts, arches & High-Speed TGV!
         ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 286, LOGICAL_W, 14);
-        for (let x = -state.midOffset; x < LOGICAL_W + 210; x += 210) ctx.fillRect(x + 90, 300, 22, GROUND_Y - 300);
+        ctx.fillStyle = '#334155'; ctx.fillRect(0, 284, LOGICAL_W, 3);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, 244); ctx.lineTo(LOGICAL_W, 244); ctx.stroke();
+        for (let x = -state.midOffset; x < LOGICAL_W + 210; x += 210) {
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 90, 300, 22, GROUND_Y - 300);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(x + 93, 300, 5, GROUND_Y - 300);
+          // Catenary steel power mast
+          ctx.fillStyle = '#475569'; ctx.fillRect(x + 98, 236, 4, 50); ctx.fillRect(x + 92, 242, 16, 3);
+        }
         // Aerodynamic Realistic High-Speed TGV Train streaking across the viaduct!
         const tx = state.tgvX;
         // Soft headlight beam cone
@@ -3606,6 +3623,14 @@
           ctx.fillStyle = isY ? '#facc15' : '#38bdf8'; ctx.font = '700 9.5px monospace'; ctx.textAlign = 'left';
           ctx.fillText(isY ? 'LITHO • UV SAFE' : 'ISO 4 • +15.2 Pa', bx + 25, by + 150);
           ctx.fillStyle = '#22c55e'; ctx.fillText('TEMP : 21.0°C OK', bx + 25, by + 163);
+        }
+        // Overhead OHT Robotic FOUP Carrier Pods gliding along cleanroom ceiling rail!
+        ctx.fillStyle = '#334155'; ctx.fillRect(0, CEIL_Y + 6, LOGICAL_W, 5);
+        for (let x = -state.ohtOffset; x < LOGICAL_W + 440; x += 440) {
+          ctx.fillStyle = '#e2e8f0'; roundRect(x + 120, CEIL_Y + 11, 56, 22, 5); ctx.fill();
+          ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(x + 128, CEIL_Y + 18, 40, 5);
+          ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(x + 168, CEIL_Y + 16, 2.5, 0, Math.PI * 2); ctx.fill();
         }
         ctx.fillStyle = _G.floorCea; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
         ctx.fillStyle = '#0284c7'; for (let x = -state.fgOffset; x < LOGICAL_W + 160; x += 80) ctx.fillRect(x, GROUND_Y + 20, 44, 5);
@@ -3688,8 +3713,12 @@
           const rx = x + 96, ry = 160;
           ctx.fillStyle = '#05140b'; ctx.beginPath(); ctx.arc(rx, ry, 36, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.strokeStyle = 'rgba(132, 204, 22, 0.25)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(rx, ry, 22, 0, Math.PI * 2); ctx.stroke();
           const ang = (state.time * 2.4) % (Math.PI * 2);
-          ctx.strokeStyle = '#a3e635'; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(ang) * 34, ry + Math.sin(ang) * 34); ctx.stroke();
+          ctx.fillStyle = 'rgba(163, 230, 53, 0.22)';
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.arc(rx, ry, 34, ang - 0.55, ang); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(ang) * 34, ry + Math.sin(ang) * 34); ctx.stroke();
         }
         for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
           ctx.fillStyle = '#1f3025'; roundRect(x + 40, 286, 175, GROUND_Y - 286, 5); ctx.fill();
@@ -3706,24 +3735,50 @@
         ctx.fillStyle = _G.floorPrestige; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
         ctx.fillStyle = COLORS.goldBright; ctx.fillRect(0, GROUND_Y, LOGICAL_W, 3);
       } else {
-        // Warehouse, Aero, Night Industry
+        // Warehouse, Aero, Night Industry (Multi-Layer Realistic Industrial Depth!)
         const isNight = b === 'night_indus', isAero = b === 'aero';
         ctx.fillStyle = isAero ? _G.skyAero : isNight ? _G.skyNight : _G.skyWarehouse;
         ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
 
+        // Far Layer 1: Steel Roof Trusses & Structural Diagonal Girders
+        ctx.strokeStyle = isNight ? 'rgba(96, 165, 250, 0.14)' : 'rgba(148, 163, 184, 0.18)';
+        ctx.lineWidth = 2.5;
+        for (let x = -(state.bgOffset % 160); x < LOGICAL_W + 160; x += 160) {
+          ctx.beginPath();
+          ctx.moveTo(x, CEIL_Y); ctx.lineTo(x + 80, CEIL_Y + 46); ctx.lineTo(x + 160, CEIL_Y);
+          ctx.moveTo(x, CEIL_Y + 46); ctx.lineTo(x + 160, CEIL_Y + 46);
+          ctx.stroke();
+        }
+        // Moving Overhead Industrial Bridge Crane (state.craneX)
+        ctx.fillStyle = '#ca8a04'; ctx.fillRect(state.craneX - 42, CEIL_Y + 38, 84, 10);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(state.craneX - 10, CEIL_Y + 48, 20, 12);
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(state.craneX, CEIL_Y + 60); ctx.lineTo(state.craneX, CEIL_Y + 106); ctx.stroke();
+        ctx.fillStyle = '#334155'; roundRect(state.craneX - 24, CEIL_Y + 106, 48, 18, 3); ctx.fill();
+        ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(state.craneX - 22, CEIL_Y + 119, 44, 3);
+
+        // Mid Layer 2: Volumetric High-Bay LED Fixtures & Detailed Multi-Bay Pallet Racks
         for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
           const lx = x + 210;
           ctx.fillStyle = isAero ? _G.coneAero : _G.coneStd;
-          ctx.beginPath(); ctx.moveTo(lx - 26, CEIL_Y); ctx.lineTo(lx + 26, CEIL_Y); ctx.lineTo(lx + 155, GROUND_Y); ctx.lineTo(lx - 155, GROUND_Y); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(lx - 26, CEIL_Y + 46); ctx.lineTo(lx + 26, CEIL_Y + 46); ctx.lineTo(lx + 155, GROUND_Y); ctx.lineTo(lx - 155, GROUND_Y); ctx.closePath(); ctx.fill();
+          // High-bay LED luminaire housing
+          ctx.fillStyle = '#334155'; ctx.fillRect(lx - 26, CEIL_Y + 42, 52, 6);
+          ctx.fillStyle = '#fef08a'; ctx.fillRect(lx - 20, CEIL_Y + 47, 40, 2.5);
           const rx = x + 28, rw = 264;
-          ctx.fillStyle = '#0f2342'; ctx.fillRect(rx, 216, 9, GROUND_Y - 216); ctx.fillRect(rx + rw * 0.5 - 4, 216, 8, GROUND_Y - 216); ctx.fillRect(rx + rw - 9, 216, 9, GROUND_Y - 216);
+          ctx.fillStyle = '#0c1b33'; ctx.fillRect(rx, 212, 9, GROUND_Y - 212); ctx.fillRect(rx + rw * 0.5 - 4, 212, 8, GROUND_Y - 212); ctx.fillRect(rx + rw - 9, 212, 9, GROUND_Y - 212);
+          // Safety yellow rack leg protectors at floor base
+          ctx.fillStyle = COLORS.hazardYellow;
+          ctx.fillRect(rx - 1, GROUND_Y - 24, 11, 24); ctx.fillRect(rx + rw - 10, GROUND_Y - 24, 11, 24);
           for (const sy of [262, 330, 396]) {
             for (const [ox, cw, ch, col] of [[16, 48, 40, '#1e3a5f'], [70, 46, 30, '#1d4ed8'], [144, 52, 38, '#1b355c'], [202, 44, 30, '#253e66']]) {
               ctx.fillStyle = col; ctx.fillRect(rx + ox + 2, sy - ch, cw - 4, ch - 5);
+              ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(rx + ox + 5, sy - ch + 4, 12, 5);
             }
-            ctx.fillStyle = isNight ? 'rgba(96,165,250,0.45)' : 'rgba(212,160,23,0.58)'; ctx.fillRect(rx, sy, rw, 6);
+            ctx.fillStyle = isNight ? 'rgba(96,165,250,0.45)' : 'rgba(212,160,23,0.62)'; ctx.fillRect(rx, sy, rw, 6);
           }
         }
+        ctx.fillStyle = _G.horizonHaze; ctx.fillRect(0, GROUND_Y - 120, LOGICAL_W, 120);
         drawConcreteFloor(isNight ? 0.24 : 0.04);
       }
 
@@ -4315,28 +4370,78 @@
     function drawPortals() {
       for (const pt of state.portals) {
         const pCol = pt.targetMode === 'rocket' ? '#fb923c' : (pt.targetMode === 'wave' ? COLORS.cyan : (pt.targetMode === 'ball' ? '#e879f9' : (pt.targetMode === 'inverted' ? '#facc15' : '#34d399')));
+        const mm = MODE_META[pt.targetMode];
+        // UX PRE-ALERT: right-edge incoming warning pill while portal is still off-screen!
+        if (!pt.used && pt.x > LOGICAL_W - 10) {
+          const eta = Math.max(0.1, (pt.x - player.x) / Math.max(300, state.speed));
+          const pulseA = 0.72 + Math.sin(state.time * 14) * 0.28;
+          ctx.save();
+          ctx.globalAlpha = pulseA;
+          const pw = 186, ph = 38, px = LOGICAL_W - pw - 16, py = 104;
+          ctx.fillStyle = 'rgba(5, 13, 28, 0.92)'; roundRect(px, py, pw, ph, 10); ctx.fill();
+          ctx.strokeStyle = pCol; ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.fillStyle = pCol; ctx.fillRect(px + 2, py + 6, 4, ph - 12);
+          ctx.font = '900 11px "Segoe UI", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = COLORS.white; ctx.fillText(`${mm.icon} PORTAIL ${mm.label.toUpperCase()}`, px + 14, py + 14);
+          ctx.fillStyle = pCol; ctx.font = '800 10px monospace';
+          ctx.fillText(`◀ APPROCHE • ${eta.toFixed(1)}s`, px + 14, py + 28);
+          ctx.restore();
+          continue;
+        }
+        if (pt.x < -80 || pt.x > LOGICAL_W + 90) continue;
+
         const cy = (CEIL_Y + GROUND_Y) * 0.5;
-        const rx = 24 + Math.sin(state.time * 9) * 3;
-        const ry = (GROUND_Y - CEIL_Y) * 0.44;
+        const gateH = GROUND_Y - CEIL_Y;
+        const halfH = gateH * 0.5;
+        const pulse = Math.sin(state.time * 10);
         ctx.save();
         ctx.translate(pt.x, cy);
-        // Outer neon gate glow
-        ctx.fillStyle = pCol + '22';
-        ctx.beginPath(); ctx.ellipse(0, 0, rx + 14, ry + 8, 0, 0, Math.PI * 2); ctx.fill();
-        // Twin energy rings
-        ctx.strokeStyle = pCol; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = COLORS.white; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.68, ry * 0.88, 0, 0, Math.PI * 2); ctx.stroke();
-        // Floating mode badge at portal center
-        const mm = MODE_META[pt.targetMode];
-        ctx.fillStyle = 'rgba(5, 13, 28, 0.9)'; roundRect(-38, -22, 76, 44, 12); ctx.fill();
-        ctx.strokeStyle = pCol; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = COLORS.white; ctx.font = '900 18px "Segoe UI", sans-serif';
+
+        // 1. Soft Luminous Energy Curtain spanning ceiling-to-floor
+        ctx.fillStyle = pCol + '1c';
+        ctx.fillRect(-18, -halfH + 16, 36, gateH - 32);
+        ctx.fillStyle = pCol + '2e';
+        ctx.fillRect(-7, -halfH + 16, 14, gateH - 32);
+
+        // 2. Animated Plasma Energy Chevrons & Shimmer Filaments inside the gate
+        ctx.strokeStyle = pCol; ctx.lineWidth = 2.2;
+        for (let c = 0; c < 6; c++) {
+          const offset = ((state.time * 120 + c * (gateH / 6)) % (gateH - 44)) - (halfH - 22);
+          ctx.globalAlpha = 0.35 + (1 - Math.abs(offset) / halfH) * 0.55;
+          ctx.beginPath(); ctx.moveTo(-11, offset + 7); ctx.lineTo(0, offset - 5); ctx.lineTo(11, offset + 7); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // 3. Twin Heavy Brushed-Titanium Industrial Arch Frames
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 11;
+        ctx.beginPath(); ctx.ellipse(0, 0, 26, halfH - 12, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.ellipse(0, 0, 26, halfH - 12, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = pCol; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.ellipse(0, 0, 21 + pulse * 1.4, halfH - 16, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = COLORS.white; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(0, 0, 15, halfH - 22, 0, 0, Math.PI * 2); ctx.stroke();
+
+        // 4. Armored Ceiling & Floor Steel Emitter Anchors (with glowing plasma lenses)
+        for (const dir of [-1, 1]) {
+          const by = dir === -1 ? -halfH : halfH - 18;
+          ctx.fillStyle = '#0f172a'; roundRect(-36, by, 72, 18, 4); ctx.fill();
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.8; ctx.stroke();
+          ctx.fillStyle = '#334155'; ctx.fillRect(-30, by + 3, 60, 5);
+          // Glowing emitter lens
+          ctx.fillStyle = pCol; ctx.fillRect(-20, dir === -1 ? by + 13 : by + 1, 40, 4);
+          ctx.fillStyle = COLORS.white; ctx.fillRect(-10, dir === -1 ? by + 14 : by + 2, 20, 2);
+          // Bolt rivets
+          ctx.fillStyle = '#94a3b8'; ctx.fillRect(-32, by + 7, 3, 3); ctx.fillRect(29, by + 7, 3, 3);
+        }
+
+        // 5. Top-Mounted Holo-Signage Plate (never blocks center flight corridor!)
+        const hy = -halfH + 24;
+        ctx.fillStyle = 'rgba(5, 13, 28, 0.92)'; roundRect(-44, hy, 88, 26, 7); ctx.fill();
+        ctx.strokeStyle = pCol; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = COLORS.white; ctx.font = '900 11px "Segoe UI", sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(mm.icon, 0, -5);
-        ctx.fillStyle = pCol; ctx.font = '900 9px "Segoe UI", sans-serif';
-        ctx.fillText(mm.label.toUpperCase(), 0, 12);
+        ctx.fillText(`${mm.icon} ${mm.label.toUpperCase()}`, 0, hy + 13.5);
         ctx.restore();
       }
     }
