@@ -229,6 +229,14 @@
       .welcome-shell { grid-template-columns: 1fr; }
       .welcome-controls-box { grid-template-columns: 1fr; }
     }
+    @media (max-height: 500px) {
+      .welcome-overlay { padding: 6px 10px; }
+      .welcome-hero, .welcome-side { padding: 10px 12px; gap: 6px; }
+      .welcome-logo { width: 42px; height: 42px; }
+      .welcome-title { font-size: 19px; }
+      .welcome-pitch, .welcome-features { display: none; }
+      .welcome-play-btn, .welcome-demo-btn { padding: 8px 12px; font-size: 12px; }
+    }
     canvas#gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
 
     /* Modals — Pro Game Card UI */
@@ -1649,7 +1657,7 @@
         addPopup(player.x + 65, player.y - 52, '★ OVERDRIVE ×2 (7s) !', COLORS.goldBright);
       } else if (picked.id === 'shield') {
         player.hasShield = true; state.shieldFlash = 0.6; sfx.playShieldPickup();
-        addPopup(player.x + 65, player.y - 52, '🛡 BOUCLIER EPI + CHOC !', COLORS.cyan);
+        addPopup(player.x + 65, player.y - 52, '◈ BOUCLIER EPI + CHOC !', COLORS.cyan);
       } else if (picked.id === 'drone') {
         state.droneTimer = 10; state.droneFireCooldown = 0.5; sfx.playBonus(2);
         addPopup(player.x + 65, player.y - 52, '🛸 DRONE ESCORTE GT (10s) !', '#c084fc');
@@ -1746,7 +1754,7 @@
       const sm = getDiff().scoreMult * state.permScoreMult * (state.overdriveTimer > 0 ? 2 : 1);
       if (opt.id === 'double_shield') {
         player.hasShield = true; state.extraShields = Math.min(2, state.extraShields + 1); state.shieldFlash = 0.6; sfx.playShieldPickup();
-        addPopup(player.x + 65, player.y - 54, '🛡 DOUBLE BOUCLIER EPI !', COLORS.cyan);
+        addPopup(player.x + 65, player.y - 54, '◈ DOUBLE BOUCLIER EPI !', COLORS.cyan);
       } else if (opt.id === 'perm_mult') {
         state.permScoreMult = Math.min(1.3, Math.round((state.permScoreMult + 0.10) * 100) / 100); state.goldFlash = 0.55; sfx.playNewRecord();
         addPopup(player.x + 65, player.y - 54, `📈 SCORE RUN ×${state.permScoreMult.toFixed(2)} !`, COLORS.goldBright);
@@ -2321,7 +2329,7 @@
           } else if (b.kind === 'shield') {
             player.hasShield = true; state.shieldFlash = 0.55; sfx.playShieldPickup();
             spawnBurst(b.x + 22, b.y + 22, 18, COLORS.cyan, COLORS.white);
-            addPopup(b.x + 15, b.y - 8, '🛡 BOUCLIER EPI', COLORS.cyan);
+            addPopup(b.x + 15, b.y - 8, '◈ BOUCLIER EPI', COLORS.cyan);
           }
           continue;
         }
@@ -2460,7 +2468,7 @@
         player.invulnTimer = 1.3; state.hitStopTimer = 0.08; state.shakeTimer = 0.26; state.shakeIntensity = 8; state.shieldFlash = 0.75;
         sfx.playShieldBreak(); spawnBurst(obs.x + obs.w * 0.5, obs.y - obs.h * 0.5, 24, COLORS.cyan, COLORS.white);
         state.shockwaves.push({ x: player.x, y: player.y, r: 24, maxR: 420, life: 0.52, maxLife: 0.52, color: COLORS.cyan });
-        addPopup(player.x + 58, player.y - 54, '🛡 ONDE DE CHOC EPI !', COLORS.cyan);
+        addPopup(player.x + 58, player.y - 54, '◈ ONDE DE CHOC EPI !', COLORS.cyan);
         state.obstacles.splice(idx, 1);
         // Clear all hazards within 420px ahead so player is never trapped right after shield break!
         for (let k = state.obstacles.length - 1; k >= 0; k--) {
@@ -2501,29 +2509,47 @@
       ctx.quadraticCurveTo(x, y, x + rad, y); ctx.closePath();
     }
 
+    // Pre-rendered offscreen circular logo cache (zero per-frame clip/arc overhead!)
+    let _logoOffscreen = null;
+    function getLogoOffscreen() {
+      if (_logoOffscreen) return _logoOffscreen;
+      if (!brandLogoImg || !brandLogoImg.complete || brandLogoImg.naturalWidth === 0) return null;
+      const sz = 160, oc = document.createElement('canvas'); oc.width = sz; oc.height = sz;
+      const octx = oc.getContext('2d'), r = sz * 0.5 - 4, c = sz * 0.5;
+      octx.fillStyle = '#ffffff'; octx.beginPath(); octx.arc(c, c, r, 0, Math.PI * 2); octx.fill();
+      octx.save(); octx.beginPath(); octx.arc(c, c, r - 2, 0, Math.PI * 2); octx.clip();
+      octx.drawImage(brandLogoImg, c - r, c - r, r * 2, r * 2); octx.restore();
+      octx.strokeStyle = COLORS.goldBright; octx.lineWidth = 4.5; octx.beginPath(); octx.arc(c, c, r, 0, Math.PI * 2); octx.stroke();
+      _logoOffscreen = oc;
+      return oc;
+    }
+
     function drawCircularLogo(cx, cy, radius, ringColor = COLORS.goldBright, alpha = 1) {
-      if (!brandLogoImg || !brandLogoImg.complete || brandLogoImg.naturalWidth === 0) return;
+      const oc = getLogoOffscreen(); if (!oc) return;
       ctx.save(); ctx.globalAlpha = alpha;
-      ctx.fillStyle = 'rgba(4,10,22,0.52)'; ctx.beginPath(); ctx.arc(cx, cy + 5, radius + 3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fill();
-      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, radius - 1.5, 0, Math.PI * 2); ctx.clip();
-      ctx.drawImage(brandLogoImg, cx - radius, cy - radius, radius * 2, radius * 2); ctx.restore();
-      ctx.strokeStyle = ringColor; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
+      ctx.drawImage(oc, cx - radius, cy - radius, radius * 2, radius * 2);
       ctx.restore();
     }
 
-    // Cached static gradients (eliminates ~1,000+ CanvasGradient allocations/sec for locked 60 FPS!)
+    // Cached static gradients (ZERO per-frame CanvasGradient allocations across the entire engine!)
     const _G = (() => {
       const lin = (y0, y1, stops) => { const g = ctx.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
       const sun = ctx.createRadialGradient(LOGICAL_W * 0.72, GROUND_Y - 80, 10, LOGICAL_W * 0.72, GROUND_Y - 80, 220);
       sun.addColorStop(0, 'rgba(254,215,170,0.45)'); sun.addColorStop(1, 'rgba(251,146,60,0)');
+      const orbGlow = ctx.createRadialGradient(0, 0, 4, 0, 0, 32);
+      orbGlow.addColorStop(0, 'rgba(245,202,76,0.75)'); orbGlow.addColorStop(1, 'rgba(245,202,76,0)');
       return {
         ceil: lin(0, CEIL_Y, [[0, '#040a16'], [1, '#0f2342']]),
         floorConcrete: lin(GROUND_Y, LOGICAL_H, [[0, '#e2e8f0'], [0.45, '#cbd5e1'], [1, '#94a3b8']]),
         floorCea: lin(GROUND_Y, LOGICAL_H, [[0, '#f0f9ff'], [1, '#38bdf8']]),
         floorPrestige: lin(GROUND_Y, LOGICAL_H, [[0, '#1e293b'], [1, '#071326']]),
         skyTransport: lin(CEIL_Y, GROUND_Y, [[0, '#071329'], [0.45, '#1a2f57'], [0.82, '#7c2d12'], [1, '#c2410c']]),
-        sunTransport: sun,
+        sunTransport: sun, orbGlow,
+        rocketHull: lin(-16, 16, [[0, '#ffffff'], [1, '#94a3b8']]),
+        bossHit: lin(-44, 44, [[0, '#ffffff'], [1, '#fef08a']]),
+        bossOht: lin(-44, 44, [[0, '#f8fafc'], [0.55, '#cbd5e1'], [1, '#64748b']]),
+        bossDrone: lin(-40, 40, [[0, '#1e3a5f'], [0.5, '#0c1e3a'], [1, '#050d1c']]),
+        bossTitan: lin(-46, 46, [[0, '#334155'], [0.5, '#0f172a'], [1, '#020617']]),
         skyCea: lin(CEIL_Y, GROUND_Y, [[0, '#0a1e38'], [1, '#1d466e']]),
         winCea: lin(74, 208, [[0, '#7dd3fc'], [1, '#f0f9ff']]),
         machCea: lin(224, GROUND_Y, [[0, '#f8fafc'], [1, '#cbd5e1']]),
@@ -2749,8 +2775,7 @@
         const fl = player.held ? 42 + Math.random() * 14 : 14;
         ctx.fillStyle = player.held ? '#fef08a' : COLORS.red;
         ctx.beginPath(); ctx.moveTo(-30, -7); ctx.lineTo(-30 - fl, 0); ctx.lineTo(-30, 7); ctx.closePath(); ctx.fill();
-        const rg = ctx.createLinearGradient(-28, -16, -28, 16); rg.addColorStop(0, '#ffffff'); rg.addColorStop(1, '#94a3b8');
-        ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(-28, -15); ctx.lineTo(18, -15); ctx.quadraticCurveTo(40, 0, 18, 15); ctx.lineTo(-28, 15); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = _G.rocketHull; ctx.beginPath(); ctx.moveTo(-28, -15); ctx.lineTo(18, -15); ctx.quadraticCurveTo(40, 0, 18, 15); ctx.lineTo(-28, 15); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = COLORS.navy; ctx.lineWidth = 2; ctx.stroke();
         ctx.fillStyle = COLORS.red;
         ctx.beginPath(); ctx.moveTo(-28, -15); ctx.lineTo(-38, -25); ctx.lineTo(-12, -15); ctx.closePath(); ctx.fill();
@@ -2830,9 +2855,7 @@
         if (orb.used) continue;
         const pulse = 1 + Math.sin(state.time * 10) * 0.1;
         ctx.save(); ctx.translate(orb.x, orb.y); ctx.scale(pulse, pulse);
-        const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 32);
-        g.addColorStop(0, 'rgba(245,202,76,0.75)'); g.addColorStop(1, 'rgba(245,202,76,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = _G.orbGlow; ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = COLORS.white; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, orb.r, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = COLORS.goldBright; ctx.beginPath(); ctx.arc(0, 0, orb.r * 0.65, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
@@ -3013,10 +3036,7 @@
         ctx.moveTo(30, 38); ctx.lineTo(42 + grip, 56); ctx.lineTo(24 + grip, 66);
         ctx.stroke();
         // Main brushed-white ISO-4 pod chassis
-        const cg = ctx.createLinearGradient(-76, -44, -76, 44);
-        if (hit) { cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#fef08a'); }
-        else { cg.addColorStop(0, '#f8fafc'); cg.addColorStop(0.55, '#cbd5e1'); cg.addColorStop(1, '#64748b'); }
-        ctx.fillStyle = cg; roundRect(-76, -42, 152, 82, 14); ctx.fill();
+        ctx.fillStyle = hit ? _G.bossHit : _G.bossOht; roundRect(-76, -42, 152, 82, 14); ctx.fill();
         ctx.fillStyle = '#0284c7'; ctx.fillRect(-74, -26, 148, 7);
         ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(-70, 28, 140, 6);
         ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6; roundRect(-76, -42, 152, 82, 14); ctx.stroke();
@@ -3043,10 +3063,7 @@
         ctx.fillStyle = '#1e293b'; roundRect(-56, 36, 46, 16, 4); ctx.fill();
         ctx.fillStyle = '#ef4444'; ctx.fillRect(-64, 41, 12, 6);
         // Armored GT Navy & Red Drone Hull
-        const cg = ctx.createLinearGradient(-78, -40, -78, 40);
-        if (hit) { cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#fef08a'); }
-        else { cg.addColorStop(0, '#1e3a5f'); cg.addColorStop(0.5, '#0c1e3a'); cg.addColorStop(1, '#050d1c'); }
-        ctx.fillStyle = cg; roundRect(-78, -38, 156, 76, 16); ctx.fill();
+        ctx.fillStyle = hit ? _G.bossHit : _G.bossDrone; roundRect(-78, -38, 156, 76, 16); ctx.fill();
         ctx.fillStyle = COLORS.red; ctx.fillRect(-76, -12, 152, 10);
         ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.6; roundRect(-78, -38, 156, 76, 16); ctx.stroke();
         // Cooling vents & rivets
@@ -3067,10 +3084,7 @@
         ctx.fillStyle = '#1e293b'; roundRect(-56, -58, 48, 20, 5); ctx.fill(); roundRect(12, -58, 48, 20, 5); ctx.fill();
         ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2; ctx.strokeRect(-55, -57, 46, 18); ctx.strokeRect(13, -57, 46, 18);
         // Heavy Dark-Titanium Layered Hull with Gold 25 Ans Trim
-        const cg = ctx.createLinearGradient(-82, -46, -82, 46);
-        if (hit) { cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#fef08a'); }
-        else { cg.addColorStop(0, '#334155'); cg.addColorStop(0.5, '#0f172a'); cg.addColorStop(1, '#020617'); }
-        ctx.fillStyle = cg; roundRect(-82, -44, 164, 88, 14); ctx.fill();
+        ctx.fillStyle = hit ? _G.bossHit : _G.bossTitan; roundRect(-82, -44, 164, 88, 14); ctx.fill();
         ctx.fillStyle = 'rgba(245, 202, 76, 0.14)'; ctx.fillRect(-76, -38, 152, 18);
         ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 3; roundRect(-82, -44, 164, 88, 14); ctx.stroke();
         // Spinning Plasma Reactor Core!
