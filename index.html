@@ -953,7 +953,7 @@
       bulldozerTimer: 0, overdriveTimer: 0, droneTimer: 0, droneFireCooldown: 0,
       rocketBoostTimer: 0, jetpackTimer: 0, superParcelCharges: 0, rerollUsed: false,
       startGraceInput: 0, skipNextDt: false,
-      demoMode: false, demoChooseTimer: 0, idleAttractTimer: 0, hudPinnedOpen: false,
+      demoMode: false, demoChooseTimer: 0, demoRestartTimer: 0, idleAttractTimer: 0, hudPinnedOpen: false,
       tickets: 0, merchantTimer: 48, merchantOffers: [], extraShields: 0, permScoreMult: 1.0, demoShopTimer: 0,
       bgOffset: 0, midOffset: 0, fgOffset: 0,
       craneX: 280, craneDir: 1, ohtOffset: 0, cloudOffset: 0, tgvX: -400,
@@ -1885,7 +1885,17 @@
         }
         return;
       }
-      if (state.mode === 'grail' || state.mode === 'gameover') { if (state.gameOverLockTimer > 0) state.gameOverLockTimer = Math.max(0, state.gameOverLockTimer - dt); updateParticlesAndPopups(dt); return; }
+      if (state.mode === 'grail' || state.mode === 'gameover') {
+        if (state.gameOverLockTimer > 0) state.gameOverLockTimer = Math.max(0, state.gameOverLockTimer - dt);
+        if (state.demoMode && state.mode === 'gameover') {
+          state.demoRestartTimer -= dt;
+          if (state.demoRestartTimer <= 0) {
+            const nextShowcase = (state.levelIdx + 1) % (LEVELS.length - 1);
+            startLevel(nextShowcase, false);
+          }
+        }
+        updateParticlesAndPopups(dt); return;
+      }
 
       const d = getDiff();
       state.runTime += dt; state.levelTimer += dt;
@@ -2140,42 +2150,41 @@
         return;
       }
       player.held = false;
+      const lookAhead = Math.max(135, state.speed * 0.34);
       if (pm === 'ball') {
         if (!player.grounded) return;
         for (const obs of state.obstacles) {
           const dist = obs.x - player.x;
-          if (dist > 25 && dist < 135 && obs.kind === 'hazard') {
-            const onMySide = (player.gravDir === 1 && obs.y > GROUND_Y - 70) || (player.gravDir === -1 && obs.y - obs.h < CEIL_Y + 70);
-            if (onMySide) { handleTapAction(); return; }
+          if (dist > 18 && dist < lookAhead && obs.kind === 'hazard') {
+            const oTop = obs.y - obs.h, oBot = obs.y;
+            const overlapsBand = (player.y + player.halfH + 10 > oTop) && (player.y - player.halfH - 10 < oBot);
+            if (overlapsBand) { handleTapAction(); return; }
           }
         }
         return;
       }
-      // Cube & Inverted AI: jump off crumbling platforms & over spikes/walls!
+      // Smart Cube & Inverted AI: runs under overhead cranes/high lasers, jumps cleanly over blocking hazards & crumbling decks!
       for (const obs of state.obstacles) {
-        if (obs.fragile && obs.crumbling && !obs.falling && player.grounded && Math.abs(player.x - (obs.x + obs.w * 0.5)) < obs.w * 0.55) {
+        if (obs.falling) continue;
+        if (obs.fragile && obs.crumbling && player.grounded && Math.abs(player.x - (obs.x + obs.w * 0.5)) < obs.w * 0.55) {
           handleTapAction(); return;
         }
         const dist = obs.x - player.x;
-        if (dist > 20 && dist < 145) {
-          const onFloor = player.gravDir === 1 && obs.y > GROUND_Y - 80;
-          const onCeil = player.gravDir === -1 && (obs.y - obs.h) < CEIL_Y + 80;
-          if ((obs.kind === 'hazard' || obs.kind === 'block') && (onFloor || onCeil)) {
-            if (player.grounded || (player.jumpCount < 2 && dist < 75 && obs.kind === 'hazard')) { handleTapAction(); return; }
+        if (dist > 14 && dist < lookAhead) {
+          const oTop = obs.y - obs.h, oBot = obs.y;
+          const pTop = player.y - player.halfH, pBot = player.y + player.halfH;
+          // Only jump if this obstacle actually threatens our current vertical band (so we run safely under high cranes/lasers!)
+          const threatensUs = (pBot + 6 > oTop) && (pTop - 6 < oBot);
+          if (!threatensUs) continue;
+          if (obs.kind === 'block' || obs.kind === 'hazard') {
+            if (player.grounded) { handleTapAction(); return; }
+            if (player.jumpCount < 2 && dist < lookAhead * 0.55 && obs.kind === 'hazard') { handleTapAction(); return; }
           }
         }
       }
     }
 
     function consumeShieldOrDie(obs, idx) {
-      if (state.demoMode) {
-        // Immortal showcase in Demo Auto mode: flashy shockwave & keep cruising!
-        player.invulnTimer = 0.85;
-        state.shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 220, life: 0.4, maxLife: 0.4, color: COLORS.cyan });
-        spawnBurst(obs.x + obs.w * 0.5, obs.y - obs.h * 0.5, 16, COLORS.cyan, COLORS.goldBright);
-        state.obstacles.splice(idx, 1);
-        return true;
-      }
       if (player.hasShield) {
         if (state.extraShields > 0) { state.extraShields--; player.hasShield = true; }
         else player.hasShield = false;
@@ -2196,7 +2205,12 @@
       }
       state.mode = 'gameover'; state.hitStopTimer = 0.09; state.gameOverLockTimer = 0.28; state.shakeTimer = 0.34; state.shakeIntensity = 10;
       sfx.playGameOver(); spawnBurst(player.x, player.y, 28, COLORS.red, COLORS.goldBright);
-      if (qualifiesForTop5(state.score)) openNameModal();
+      if (state.demoMode) {
+        state.demoRestartTimer = 1.35;
+        addPopup(player.x + 40, Math.max(120, player.y - 45), '↻ RELANCE DÉMO AUTO...', COLORS.goldBright);
+      } else if (qualifiesForTop5(state.score)) {
+        openNameModal();
+      }
       updateHUD(); return false;
     }
 
@@ -2889,7 +2903,7 @@
         ctx.textAlign = 'center'; ctx.fillStyle = COLORS.goldBright; ctx.font = '900 28px "Segoe UI", sans-serif'; ctx.fillText('PAUSE', LOGICAL_W * 0.5, cy + 62);
         ctx.fillStyle = '#cbd5e1'; ctx.font = '600 14px "Segoe UI", sans-serif'; ctx.fillText('Appuyez sur P, ESPACE ou cliquez pour reprendre', LOGICAL_W * 0.5, cy + 116);
         ctx.restore();
-      } else if (state.mode === 'gameover' && !state.awaitingName) {
+      } else if (state.mode === 'gameover' && !state.awaitingName && !state.demoMode) {
         ctx.save(); ctx.fillStyle = 'rgba(5, 13, 28, 0.72)'; ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
         const hasTop5 = state.top5.length > 0, cw = 490, ch = 286, pw = 320, gap = 22;
         const totalW = hasTop5 ? cw + gap + pw : cw, cx = (LOGICAL_W - totalW) * 0.5, cy = (LOGICAL_H - ch) * 0.5, centerX = cx + cw * 0.5;
