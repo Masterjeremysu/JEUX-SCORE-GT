@@ -34,81 +34,112 @@
     .app-shell {
       width: 100%; height: 100%;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: clamp(6px, 1.2vw, 18px); gap: clamp(7px, 1.1vh, 13px);
+      padding: clamp(5px, 0.8vw, 12px); gap: 8px;
+      transition: padding 0.25s ease, gap 0.25s ease;
     }
+    body.hud-collapsed .app-shell { padding: 4px 6px; gap: 0; }
 
     .app-shell:fullscreen {
       background: radial-gradient(circle at 50% 0%, #152d54 0%, var(--gt-navy) 55%, var(--gt-navy-deep) 100%);
-      padding: clamp(12px, 2vw, 32px);
+      padding: clamp(6px, 1vw, 14px);
     }
+    body.hud-collapsed .app-shell:fullscreen { padding: 4px 6px; }
 
     .hud-bar {
-      width: 100%; max-width: 1440px;
-      display: flex; align-items: center; justify-content: space-between; gap: 9px;
-      padding: 8px 14px;
-      background: rgba(5, 13, 28, 0.92);
+      width: 100%; max-width: 1680px;
+      display: flex; align-items: center; justify-content: space-between; gap: 7px;
+      padding: 6px 12px;
+      background: rgba(5, 13, 28, 0.94);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-bottom: 2px solid rgba(212, 160, 23, 0.55);
-      border-radius: 14px; backdrop-filter: blur(12px);
-      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+      border-radius: 13px; backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
       flex-wrap: wrap;
+      max-height: 140px; opacity: 1; overflow: hidden;
+      transition: max-height 0.26s ease, opacity 0.2s ease, padding 0.24s ease, border-width 0.2s ease, margin 0.24s ease;
+    }
+    body.hud-collapsed .hud-bar {
+      max-height: 0 !important; opacity: 0 !important;
+      padding-top: 0 !important; padding-bottom: 0 !important;
+      border-width: 0 !important; pointer-events: none;
     }
 
-    .brand-group { display: flex; align-items: center; gap: 10px; }
+    .brand-group { display: flex; align-items: center; gap: 8px; }
     .brand-logo {
       display: flex; align-items: center; justify-content: center;
-      width: 44px; height: 44px; border-radius: 50%;
+      width: 38px; height: 38px; border-radius: 50%;
       background: #ffffff; border: 2px solid var(--gt-gold-bright);
-      box-shadow: 0 4px 16px rgba(212, 160, 23, 0.42), 0 0 0 3px rgba(12, 30, 58, 0.7);
+      box-shadow: 0 3px 12px rgba(212, 160, 23, 0.4), 0 0 0 2px rgba(12, 30, 58, 0.7);
       overflow: hidden; flex-shrink: 0; padding: 1px;
     }
     .brand-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; display: block; }
 
-    .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
-    .brand-title { font-size: clamp(13px, 1.25vw, 17px); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; display: flex; align-items: center; gap: 7px; }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.12; }
+    .brand-title { font-size: clamp(12px, 1.1vw, 15px); font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
     .badge-25 {
-      display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+      display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 999px;
       background: linear-gradient(135deg, var(--gt-gold) 0%, var(--gt-gold-bright) 100%);
-      color: var(--gt-navy-deep); font-size: 10px; font-weight: 900; letter-spacing: 0.08em;
+      color: var(--gt-navy-deep); font-size: 9.5px; font-weight: 900; letter-spacing: 0.06em;
     }
-    .brand-sub { font-size: clamp(10px, 0.85vw, 12px); color: var(--gt-slate); margin-top: 2px; }
+    .brand-sub { font-size: clamp(9.5px, 0.78vw, 11px); color: var(--gt-slate); margin-top: 2px; max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .selectors-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .selectors-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .select-pill {
-      display: flex; align-items: center; gap: 5px;
+      display: flex; align-items: center; gap: 4px;
       background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 9px; padding: 0 8px; height: 32px;
+      border-radius: 8px; padding: 0 7px; height: 30px;
     }
-    .select-pill label { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: var(--gt-gold-bright); white-space: nowrap; }
-    .hud-select { appearance: none; background: transparent; border: none; color: var(--gt-white); font-size: 11.5px; font-weight: 700; cursor: pointer; outline: none; padding-right: 3px; max-width: 235px; }
+    .select-pill label { font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gt-gold-bright); white-space: nowrap; }
+    .hud-select { appearance: none; background: transparent; border: none; color: var(--gt-white); font-size: 11px; font-weight: 700; cursor: pointer; outline: none; padding-right: 2px; max-width: 175px; }
     .hud-select option { background: #0c1e3a; color: #ffffff; }
 
-    .hud-right { display: flex; align-items: center; gap: clamp(7px, 1vw, 14px); margin-left: auto; }
-    .score-panel { display: flex; align-items: center; gap: clamp(8px, 1.1vw, 14px); }
-    .score-box { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.08; }
-    .score-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--gt-slate); }
-    .score-value { font-variant-numeric: tabular-nums; font-size: clamp(16px, 1.65vw, 23px); font-weight: 800; color: var(--gt-white); letter-spacing: 0.04em; }
+    .hud-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .score-panel { display: flex; align-items: center; gap: 9px; }
+    .score-box { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.05; }
+    .score-label { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gt-slate); }
+    .score-value { font-variant-numeric: tabular-nums; font-size: clamp(15px, 1.4vw, 20px); font-weight: 800; color: var(--gt-white); letter-spacing: 0.04em; }
     .score-box.best .score-label, .score-box.best .score-value { color: var(--gt-gold-bright); }
-    .hud-divider { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.14); }
+    .hud-divider { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.14); }
 
-    .controls-group { display: flex; align-items: center; gap: 5px; }
+    .controls-group { display: flex; align-items: center; gap: 4px; }
     .icon-btn {
       appearance: none; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06);
-      color: var(--gt-white); height: 32px; padding: 0 9px; border-radius: 9px;
-      font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+      color: var(--gt-white); height: 30px; padding: 0 8px; border-radius: 8px;
+      font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap;
     }
     .icon-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(212, 160, 23, 0.6); }
     .icon-btn.muted { color: var(--gt-slate); border-color: rgba(255, 255, 255, 0.08); }
     .icon-btn.active { background: rgba(212, 160, 23, 0.22); border-color: var(--gt-gold-bright); color: var(--gt-gold-bright); }
-    .icon-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .icon-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
 
-    .stage-wrapper { width: 100%; max-width: 1440px; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+    .stage-wrapper { width: 100%; max-width: 1680px; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
     .canvas-frame {
       width: 100%; max-height: 100%; aspect-ratio: 1280 / 540; position: relative;
-      border-radius: 16px; overflow: hidden; background: #050d1c;
+      border-radius: 14px; overflow: hidden; background: #050d1c;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 28px 68px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(212, 160, 23, 0.24) inset;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(212, 160, 23, 0.22) inset;
     }
+    body.hud-collapsed .canvas-frame { border-radius: 12px; }
+
+    /* Compact Floating Mini-HUD Pill when Top Bar is Folded */
+    .floating-hud {
+      position: absolute; top: 8px; right: 10px; z-index: 18;
+      display: none; align-items: center; gap: 8px;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(5, 13, 28, 0.84); border: 1px solid rgba(245, 202, 76, 0.45);
+      backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      font-variant-numeric: tabular-nums;
+    }
+    body.hud-collapsed .floating-hud { display: inline-flex; }
+    .fh-score { font-size: 13px; font-weight: 900; color: var(--gt-white); letter-spacing: 0.04em; }
+    .fh-best { font-size: 12px; font-weight: 800; color: var(--gt-gold-bright); }
+    .fh-sep { width: 1px; height: 14px; background: rgba(255, 255, 255, 0.18); }
+    .fh-btn {
+      appearance: none; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.08);
+      color: var(--gt-white); height: 24px; padding: 0 8px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .fh-btn:hover { background: rgba(245, 202, 76, 0.24); border-color: var(--gt-gold-bright); color: var(--gt-gold-bright); }
     canvas#gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
 
     /* Modals — Pro Game Card UI */
@@ -234,7 +265,12 @@
     .touch-icon-btn.throw { display: none; border-color: var(--gt-gold-bright); background: linear-gradient(135deg, #d4a017 0%, #f5ca4c 100%); color: var(--gt-navy-deep); }
     .touch-icon-btn.throw.visible { display: flex; }
 
-    .footer-hints { width: 100%; max-width: 1440px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: clamp(10.5px, 0.88vw, 12px); color: var(--gt-slate); padding: 0 6px; flex-wrap: wrap; }
+    .footer-hints {
+      width: 100%; max-width: 1680px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; font-size: clamp(10px, 0.82vw, 11.5px); color: var(--gt-slate); padding: 0 6px; flex-wrap: wrap;
+      max-height: 44px; opacity: 1; overflow: hidden; transition: max-height 0.24s ease, opacity 0.2s ease;
+    }
+    body.hud-collapsed .footer-hints { max-height: 0 !important; opacity: 0 !important; pointer-events: none; }
     body.is-touch .footer-hints { display: none; }
     .hint-list { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .hint-item { display: inline-flex; align-items: center; gap: 4px; }
@@ -323,6 +359,10 @@
             <svg id="iconFsExit" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
             <span id="fsLabel">Plein écran</span>
           </button>
+          <button class="icon-btn" id="btnCollapseHud" type="button" title="Replier le bandeau pour agrandir la piste">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="18 15 12 9 6 15"></polyline></svg>
+            <span>Replier</span>
+          </button>
         </div>
       </div>
     </header>
@@ -330,6 +370,14 @@
     <main class="stage-wrapper">
       <div class="canvas-frame" id="canvasFrame">
         <canvas id="gameCanvas" aria-label="GT Logistics 25 Ans — Geometry Dash"></canvas>
+
+        <div class="floating-hud" id="floatingHud">
+          <span class="fh-score" id="fhScore">00000</span>
+          <span class="fh-sep"></span>
+          <span class="fh-best" id="fhBest">★ 00000</span>
+          <span class="fh-sep"></span>
+          <button class="fh-btn" id="btnExpandHud" type="button" title="Afficher le bandeau complet">▼ Menu</button>
+        </div>
 
         <div class="choice-modal" id="choiceModal" role="dialog" aria-modal="true">
           <div class="choice-panel">
@@ -565,6 +613,10 @@
 
     const btnDemo = document.getElementById('btnDemo');
     const demoLabel = document.getElementById('demoLabel');
+    const btnCollapseHud = document.getElementById('btnCollapseHud');
+    const btnExpandHud = document.getElementById('btnExpandHud');
+    const fhScore = document.getElementById('fhScore');
+    const fhBest = document.getElementById('fhBest');
     const btnPause = document.getElementById('btnPause');
     const iconPause = document.getElementById('iconPause');
     const iconPlay = document.getElementById('iconPlay');
@@ -799,7 +851,7 @@
       bulldozerTimer: 0, overdriveTimer: 0, droneTimer: 0, droneFireCooldown: 0,
       rocketBoostTimer: 0, jetpackTimer: 0, superParcelCharges: 0, rerollUsed: false,
       startGraceInput: 0, skipNextDt: false,
-      demoMode: false, demoChooseTimer: 0, idleAttractTimer: 0,
+      demoMode: false, demoChooseTimer: 0, idleAttractTimer: 0, hudPinnedOpen: false,
       bgOffset: 0, midOffset: 0, fgOffset: 0,
       craneX: 280, craneDir: 1, ohtOffset: 0, cloudOffset: 0, tgvX: -400,
       chunkCooldown: 0.7, bonusTimer: 3.4, lastChunkId: -1,
@@ -857,13 +909,21 @@
     function formatScore(n) { return String(Math.floor(n)).padStart(5, '0'); }
 
     // Dirty-checked HUD cache: eliminates 60 FPS DOM thrashing!
-    const _hudCache = { score: '', best: '', zone: '', touchLabel: '', showBoss: null, superReady: null, showReset: null, isPaused: null, demo: null };
+    const _hudCache = { score: '', best: '', zone: '', touchLabel: '', showBoss: null, superReady: null, showReset: null, isPaused: null, demo: null, collapsed: null };
     function updateHUD() {
       const lv = getCurrentLevel(), bm = getCurrentBiome(), pm = getPlayMode(), mm = MODE_META[pm];
       const scStr = formatScore(state.score);
-      if (scStr !== _hudCache.score) { _hudCache.score = scStr; hudScore.textContent = scStr; }
+      if (scStr !== _hudCache.score) { _hudCache.score = scStr; hudScore.textContent = scStr; fhScore.textContent = scStr; }
       const bestStr = formatScore(state.bestScore);
-      if (bestStr !== _hudCache.best) { _hudCache.best = bestStr; hudBest.textContent = bestStr; }
+      if (bestStr !== _hudCache.best) { _hudCache.best = bestStr; hudBest.textContent = bestStr; fhBest.textContent = `★ ${bestStr}`; }
+
+      // Auto-fold top HUD bar during active gameplay for a bigger, cleaner game stage!
+      const shouldCollapse = (state.mode === 'playing') && !state.hudPinnedOpen;
+      if (shouldCollapse !== _hudCache.collapsed) {
+        _hudCache.collapsed = shouldCollapse;
+        document.body.classList.toggle('hud-collapsed', shouldCollapse);
+        setTimeout(resizeCanvas, 260);
+      }
       const zoneStr = state.demoMode
         ? `🤖 DÉMO AUTO • Niv. ${lv.num}/25 : ${lv.name} • ${mm.icon} ${mm.label}`
         : state.isEndless
@@ -948,6 +1008,7 @@
       player.held = false; player.justPressed = false;
       state.startGraceInput = 0.16; // Prevents startup click/Space from causing an unintended hop!
       state.skipNextDt = true;      // Prevents first-frame dt spike / stutter!
+      state.hudPinnedOpen = false;  // Auto-fold top HUD bar smoothly when gameplay starts!
       player.invulnTimer = 0.7; player.parcelCooldown = 0;
       if (lv.biome === 'cea_wafer') unlockBadge('iso4');
 
@@ -1393,7 +1454,9 @@
         updateHUD();
       }
     }
-    btnDemo.addEventListener('click', (e) => { e.stopPropagation(); toggleDemoMode(); btnDemo.blur(); });
+    btnDemo.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = false; toggleDemoMode(); btnDemo.blur(); });
+    btnCollapseHud.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = false; document.body.classList.add('hud-collapsed'); _hudCache.collapsed = true; setTimeout(resizeCanvas, 260); btnCollapseHud.blur(); });
+    btnExpandHud.addEventListener('click', (e) => { e.stopPropagation(); state.hudPinnedOpen = true; document.body.classList.remove('hud-collapsed'); _hudCache.collapsed = false; setTimeout(resizeCanvas, 260); btnExpandHud.blur(); });
     btnPause.addEventListener('click', (e) => { e.stopPropagation(); togglePause(); btnPause.blur(); });
     btnSound.addEventListener('click', (e) => { e.stopPropagation(); sfx.toggle(); btnSound.blur(); });
     btnFullscreen.addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(); btnFullscreen.blur(); });
