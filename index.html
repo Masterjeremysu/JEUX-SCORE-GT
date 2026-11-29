@@ -708,9 +708,9 @@
     };
 
     const BOSS_CONFIGS = {
-      oht_arm:    { id: 'oht_arm',    name: 'BRAS-ROBOT OHT • SALLE BLANCHE', tag: 'OHT-ISO4', baseHp: 7,  bonusPts: 450, color: '#0e3a5c', accent: '#38bdf8', dodges: true, shield: false, osc: 3.0 },
-      mega_drone: { id: 'mega_drone', name: 'MÉGA-DRONE PIC DE COMMANDES',    tag: 'DRONE-GT', baseHp: 9,  bonusPts: 600, color: '#0c1e3a', accent: '#e30613', dodges: true, shield: false, osc: 3.5 },
-      titan_25:   { id: 'titan_25',   name: 'TITAN AUTOMATISÉ GT-25',         tag: 'TITAN-25', baseHp: 11, bonusPts: 900, color: '#1e293b', accent: '#f5ca4c', dodges: true, shield: true,  osc: 3.1 }
+      oht_arm:    { id: 'oht_arm',    name: 'BRAS-ROBOT OHT • SALLE BLANCHE', tag: 'OHT-ISO4', baseHp: 6,  bonusPts: 450, color: '#0e3a5c', accent: '#38bdf8', dodges: true, shield: false, osc: 2.5 },
+      mega_drone: { id: 'mega_drone', name: 'MÉGA-DRONE PIC DE COMMANDES',    tag: 'DRONE-GT', baseHp: 8,  bonusPts: 600, color: '#0c1e3a', accent: '#e30613', dodges: true, shield: false, osc: 2.9 },
+      titan_25:   { id: 'titan_25',   name: 'TITAN AUTOMATISÉ GT-25',         tag: 'TITAN-25', baseHp: 10, bonusPts: 900, color: '#1e293b', accent: '#f5ca4c', dodges: true, shield: true,  osc: 2.6 }
     };
 
     const MYSTERY_CHOICES = [
@@ -2159,12 +2159,32 @@
         if (boss.config.shield) { boss.shieldCycle = (boss.shieldCycle + dt) % 5.2; boss.shieldUp = boss.shieldCycle > 3.6; } else boss.shieldUp = false;
 
         boss.attackTimer -= dt;
-        if (boss.attackTimer <= 0.42 && boss.telegraphTimer <= 0) { boss.telegraphTimer = 0.42; boss.dashOffset = -42; }
+        if (boss.attackTimer <= 0.62 && boss.telegraphTimer <= 0) {
+          boss.telegraphTimer = 0.62;
+          boss.dashOffset = -32;
+          // Alternate fair attacks: ground hazard drop vs telegraphed plasma bolt (low jumpable OR high duckable!)
+          boss.nextAttack = boss.nextAttack === 'bolt' ? 'ground' : 'bolt';
+          boss.aimY = Math.random() < 0.6 ? (GROUND_Y - 34) : (GROUND_Y - 102);
+        }
         if (boss.telegraphTimer > 0) boss.telegraphTimer = Math.max(0, boss.telegraphTimer - dt);
 
         if (boss.attackTimer <= 0) {
-          state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: lv.biome, x: boss.x - 20, y: GROUND_Y, w: 64, h: 44 });
-          boss.attackTimer = (1.35 + Math.random() * 0.4) * d.bossCadence * (enraged ? 0.8 : 1.0);
+          if (boss.nextAttack === 'bolt') {
+            // Fair, clearly-telegraphed Boss Plasma/Laser Shot!
+            const boltY = boss.aimY || (GROUND_Y - 34);
+            state.obstacles.push({ kind: 'hazard', type: 'boss_bolt', biome: lv.biome, x: boss.x - 68, y: boltY + 14, w: 44, h: 24, boltColor: boss.config.accent });
+            sfx.playThrow(false);
+            spawnBurst(boss.x - 68, boltY, 10, boss.config.accent, COLORS.white);
+          } else {
+            // Thematic Ground Drop (Spike or Spinning Saw for Mega-Drone/Titan)
+            if (boss.config.id === 'oht_arm') {
+              state.obstacles.push({ kind: 'hazard', type: 'spike_up', biome: lv.biome, x: boss.x - 24, y: GROUND_Y, w: 54, h: 42 });
+            } else {
+              state.obstacles.push({ kind: 'hazard', type: 'saw', biome: lv.biome, x: boss.x - 24, y: GROUND_Y + 6, w: 58, h: 58 });
+            }
+          }
+          // Fair, readable cadence (never impossible or spammy!)
+          boss.attackTimer = (1.75 + Math.random() * 0.45) * d.bossCadence * (enraged ? 0.88 : 1.0);
         }
 
         const bBox = { x: boss.x - boss.w * 0.5, y: boss.y - boss.h * 0.5, w: boss.w, h: boss.h };
@@ -2903,6 +2923,13 @@
           ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(-11.5, -1.5, 2, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#cbd5e1'; ctx.font = '800 8.5px monospace'; ctx.textAlign = 'left'; ctx.fillText('GT-SEC', 1, 3);
           ctx.restore();
+        } else if (type === 'boss_bolt') {
+          // Glowing Boss Plasma / Laser Energy Bolt with fiery trail!
+          const cy = y - h * 0.5, col = obs.boltColor || COLORS.red;
+          ctx.fillStyle = `${col}33`; roundRect(x - 6, y - h - 4, w + 24, h + 8, 14); ctx.fill();
+          ctx.fillStyle = col; roundRect(x, y - h + 2, w, h - 4, 10); ctx.fill();
+          ctx.fillStyle = '#fef9c3'; roundRect(x + 4, cy - 4, w - 12, 8, 4); ctx.fill();
+          ctx.fillStyle = COLORS.white; ctx.beginPath(); ctx.arc(x + 9, cy, 4.5, 0, Math.PI * 2); ctx.fill();
         } else if (type === 'spike_up' || type === 'spike_down') {
           const count = w > 55 ? 2 : 1, sw = w / count, isDown = type === 'spike_down';
           for (let i = 0; i < count; i++) {
@@ -2927,25 +2954,116 @@
     function drawBoss() {
       if (!boss.active || !boss.config) return;
       const cfg = boss.config;
-      ctx.save(); ctx.translate(boss.x, boss.y);
-      if (cfg.id === 'oht_arm') {
-        ctx.fillStyle = '#334155'; ctx.fillRect(-10, -boss.y, 20, boss.y - 38);
-        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-14, -boss.y + 42); ctx.lineTo(-14, -40); ctx.moveTo(14, -boss.y + 42); ctx.lineTo(14, -40); ctx.stroke();
-        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-28, 36); ctx.lineTo(-36, 54); ctx.lineTo(-22, 62); ctx.moveTo(28, 36); ctx.lineTo(36, 54); ctx.lineTo(22, 62); ctx.stroke();
-      } else {
-        ctx.strokeStyle = '#334155'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-64, -44); ctx.lineTo(64, -44); ctx.moveTo(-52, -44); ctx.lineTo(-52, -56); ctx.moveTo(52, -44); ctx.lineTo(52, -56); ctx.stroke();
-        const bw = 38 + Math.sin(state.time * 48) * 16; ctx.fillStyle = 'rgba(226,232,240,0.88)'; ctx.fillRect(-52 - bw, -60, bw * 2, 4); ctx.fillRect(52 - bw, -60, bw * 2, 4);
+      const hit = boss.hitFlash > 0.2;
+
+      // Clear, Fair Attack Telegraph Laser Line BEFORE Boss fires!
+      if (boss.telegraphTimer > 0 && boss.nextAttack === 'bolt') {
+        const ty = boss.aimY || (GROUND_Y - 34);
+        const blink = 0.45 + Math.sin(state.time * 36) * 0.4;
+        ctx.save();
+        ctx.strokeStyle = cfg.accent; ctx.globalAlpha = blink; ctx.lineWidth = 2.5;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath(); ctx.moveTo(boss.x - 66, ty); ctx.lineTo(80, ty); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = cfg.accent; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText('⚠ TIR LASER', boss.x - 78, ty - 8);
+        ctx.restore();
       }
-      const cg = ctx.createLinearGradient(-74, -42, -74, 42);
-      if (boss.hitFlash > 0.2) { cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#fef08a'); }
-      else if (cfg.id === 'oht_arm') { cg.addColorStop(0, '#f8fafc'); cg.addColorStop(1, '#64748b'); }
-      else { cg.addColorStop(0, '#1e3a5f'); cg.addColorStop(1, '#071326'); }
-      ctx.fillStyle = cg; roundRect(-74, -42, 148, 82, 16); ctx.fill();
-      ctx.strokeStyle = cfg.accent; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = '#071326'; ctx.beginPath(); ctx.arc(-32, -4, 21, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = cfg.accent; ctx.beginPath(); ctx.arc(-32, -4, 13, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = cfg.id === 'oht_arm' ? COLORS.navy : COLORS.goldBright; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(cfg.tag, 2, -6);
-      if (boss.shieldUp) { ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(-38, 0, 68, Math.PI * 0.62, Math.PI * 1.38); ctx.stroke(); }
+
+      ctx.save(); ctx.translate(boss.x, boss.y);
+
+      if (cfg.id === 'oht_arm') {
+        // 1. HD REALISTIC CLEANROOM OHT ROBOTIC ARM (ISO-4)
+        // Telescopic overhead steel rail + hydraulic piston rings + optical fiber conduits
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(-16, -boss.y + CEIL_Y, 32, boss.y - CEIL_Y - 40);
+        ctx.fillStyle = '#475569'; ctx.fillRect(-10, -boss.y + CEIL_Y, 10, boss.y - CEIL_Y - 40);
+        ctx.fillStyle = '#94a3b8';
+        for (let py = -55; py > -boss.y + CEIL_Y + 20; py -= 28) ctx.fillRect(-18, py, 36, 5);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(-20, -boss.y + CEIL_Y + 12); ctx.lineTo(-20, -40); ctx.moveTo(20, -boss.y + CEIL_Y + 12); ctx.lineTo(20, -40); ctx.stroke();
+        // Articulated steel wafer pincers underneath
+        const grip = Math.sin(state.time * 4) * 5;
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-30, 38); ctx.lineTo(-42 - grip, 56); ctx.lineTo(-24 - grip, 66);
+        ctx.moveTo(30, 38); ctx.lineTo(42 + grip, 56); ctx.lineTo(24 + grip, 66);
+        ctx.stroke();
+        // Main brushed-white ISO-4 pod chassis
+        const cg = ctx.createLinearGradient(-76, -44, -76, 44);
+        if (hit) { cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#fef08a'); }
+        else { cg.addColorStop(0, '#f8fafc'); cg.addColorStop(0.55, '#cbd5e1'); cg.addColorStop(1, '#64748b'); }
+        ctx.fillStyle = cg; roundRect(-76, -42, 152, 82, 14); ctx.fill();
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(-74, -26, 148, 7);
+        ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(-70, 28, 140, 6);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6; roundRect(-76, -42, 152, 82, 14); ctx.stroke();
+        // Lidar Optical Eye with depth & glint
+        ctx.fillStyle = '#071326'; ctx.beginPath(); ctx.arc(-34, 0, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = boss.telegraphTimer > 0 ? '#ef4444' : '#38bdf8';
+        ctx.beginPath(); ctx.arc(-34, 0, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-39, -5, 4, 0, Math.PI * 2); ctx.fill();
+        // Telemetry LCD panel
+        ctx.fillStyle = '#0f172a'; roundRect(2, -14, 62, 32, 5); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.font = '900 11px monospace'; ctx.textAlign = 'center'; ctx.fillText(cfg.tag, 33, 0);
+        ctx.fillStyle = '#22c55e'; ctx.font = '700 8.5px monospace'; ctx.fillText('ISO-4 ACTIVE', 33, 12);
+      } else if (cfg.id === 'mega_drone') {
+        // 2. HD REALISTIC QUAD-ROTOR INDUSTRIAL CARGO MEGA-DRONE
+        const rw = 42 + Math.sin(state.time * 52) * 14;
+        // Carbon-fiber rotor struts + coaxial twin turbines
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(-84, -36); ctx.lineTo(84, -36); ctx.moveTo(-66, -36); ctx.lineTo(-66, -54); ctx.moveTo(66, -36); ctx.lineTo(66, -54); ctx.stroke();
+        ctx.fillStyle = '#475569'; roundRect(-76, -58, 20, 8, 3); ctx.fill(); roundRect(56, -58, 20, 8, 3); ctx.fill();
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.85)'; ctx.fillRect(-66 - rw, -62, rw * 2, 4); ctx.fillRect(66 - rw, -62, rw * 2, 4);
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.35)'; ctx.fillRect(-66 - rw * 0.7, -58, rw * 1.4, 2); ctx.fillRect(66 - rw * 0.7, -58, rw * 1.4, 2);
+        // Underside cargo cannon turret
+        ctx.fillStyle = '#1e293b'; roundRect(-56, 36, 46, 16, 4); ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(-64, 41, 12, 6);
+        // Armored GT Navy & Red Drone Hull
+        const cg = ctx.createLinearGradient(-78, -40, -78, 40);
+        if (hit) { cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#fef08a'); }
+        else { cg.addColorStop(0, '#1e3a5f'); cg.addColorStop(0.5, '#0c1e3a'); cg.addColorStop(1, '#050d1c'); }
+        ctx.fillStyle = cg; roundRect(-78, -38, 156, 76, 16); ctx.fill();
+        ctx.fillStyle = COLORS.red; ctx.fillRect(-76, -12, 152, 10);
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.6; roundRect(-78, -38, 156, 76, 16); ctx.stroke();
+        // Cooling vents & rivets
+        ctx.fillStyle = '#0f172a';
+        for (let vx = 18; vx <= 54; vx += 12) ctx.fillRect(vx, 8, 7, 18);
+        // Glowing red targeting optic
+        ctx.fillStyle = '#050d1c'; ctx.beginPath(); ctx.arc(-36, 2, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = boss.telegraphTimer > 0 ? '#fef08a' : '#ef4444'; ctx.beginPath(); ctx.arc(-36, 2, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-41, -3, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = COLORS.goldBright; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(cfg.tag, 6, -16);
+      } else {
+        // 3. HD REALISTIC TITAN AUTOMATISÉ GT-25 (FINAL MECH JUGGERNAUT!)
+        // Rear exhaust thrusters
+        const fl = 22 + Math.random() * 14;
+        ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.moveTo(78, -20); ctx.lineTo(78 + fl, -12); ctx.lineTo(78, -4); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(78, 8); ctx.lineTo(78 + fl, 16); ctx.lineTo(78, 24); ctx.closePath(); ctx.fill();
+        // Shoulder missile/crate pods
+        ctx.fillStyle = '#1e293b'; roundRect(-56, -58, 48, 20, 5); ctx.fill(); roundRect(12, -58, 48, 20, 5); ctx.fill();
+        ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 2; ctx.strokeRect(-55, -57, 46, 18); ctx.strokeRect(13, -57, 46, 18);
+        // Heavy Dark-Titanium Layered Hull with Gold 25 Ans Trim
+        const cg = ctx.createLinearGradient(-82, -46, -82, 46);
+        if (hit) { cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#fef08a'); }
+        else { cg.addColorStop(0, '#334155'); cg.addColorStop(0.5, '#0f172a'); cg.addColorStop(1, '#020617'); }
+        ctx.fillStyle = cg; roundRect(-82, -44, 164, 88, 14); ctx.fill();
+        ctx.fillStyle = 'rgba(245, 202, 76, 0.14)'; ctx.fillRect(-76, -38, 152, 18);
+        ctx.strokeStyle = COLORS.goldBright; ctx.lineWidth = 3; roundRect(-82, -44, 164, 88, 14); ctx.stroke();
+        // Spinning Plasma Reactor Core!
+        ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(-36, 0, 25, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = boss.telegraphTimer > 0 ? '#ef4444' : COLORS.goldBright; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = boss.telegraphTimer > 0 ? '#ef4444' : '#f5ca4c'; ctx.beginPath(); ctx.arc(-36, 0, 14 + Math.sin(state.time * 12) * 2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-36, 0, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = COLORS.goldBright; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('TITAN-25', 2, -6);
+        ctx.fillStyle = '#94a3b8'; ctx.font = '800 9.5px monospace'; ctx.fillText('GT LOGISTICS', 2, 14);
+      }
+
+      if (boss.shieldUp) {
+        ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(-38, 0, 74, Math.PI * 0.58, Math.PI * 1.42); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(-38, 0, 69, Math.PI * 0.62, Math.PI * 1.38); ctx.stroke();
+      }
       ctx.restore();
 
       const bw = 380, bx = (LOGICAL_W - bw) * 0.5;
