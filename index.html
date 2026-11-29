@@ -3964,12 +3964,25 @@
           roundRect(x + 40, CEIL_Y + 34, 140, 16, 8); ctx.fill();
           roundRect(x + 175, CEIL_Y + 62, 110, 12, 6); ctx.fill();
         }
-        // Far atmospheric mountain range (slowest parallax)
+        // Far atmospheric mountain range + giant spinning Wind Turbines on the ridges!
         ctx.fillStyle = 'rgba(24, 38, 72, 0.55)';
         const mOff = (state.bgOffset * 0.45) % 640;
         for (let x = -mOff; x < LOGICAL_W + 640; x += 640) {
           ctx.beginPath(); ctx.moveTo(x, GROUND_Y); ctx.lineTo(x + 95, 225); ctx.lineTo(x + 210, 278);
           ctx.lineTo(x + 365, 192); ctx.lineTo(x + 510, 264); ctx.lineTo(x + 640, 218); ctx.lineTo(x + 640, GROUND_Y); ctx.closePath(); ctx.fill();
+          // Giant Wind Turbines with spinning 3-blade rotors on mountain crests
+          for (const [wx, wy, sc] of [[x + 95, 225, 1], [x + 365, 192, 1.15]]) {
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+            ctx.fillRect(wx - 2, wy - 44 * sc, 4, 44 * sc);
+            ctx.save(); ctx.translate(wx, wy - 44 * sc); ctx.rotate(state.time * 2.1 + wx * 0.01);
+            ctx.strokeStyle = 'rgba(241, 245, 249, 0.72)'; ctx.lineWidth = 2.2;
+            for (let b3 = 0; b3 < 3; b3++) {
+              ctx.rotate((Math.PI * 2) / 3);
+              ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -24 * sc); ctx.stroke();
+            }
+            ctx.restore();
+            ctx.fillStyle = 'rgba(24, 38, 72, 0.55)';
+          }
         }
 
         // Layered city / logistics hub skyline silhouette
@@ -3992,6 +4005,9 @@
         for (let x = -state.midOffset; x < LOGICAL_W + 210; x += 210) {
           ctx.fillStyle = '#0f172a'; ctx.fillRect(x + 90, 300, 22, GROUND_Y - 300);
           ctx.fillStyle = '#1e293b'; ctx.fillRect(x + 93, 300, 5, GROUND_Y - 300);
+          // Concrete viaduct bridge arch between piers
+          ctx.strokeStyle = 'rgba(30, 41, 59, 0.85)'; ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(x + 206, 332, 96, Math.PI, 0); ctx.stroke();
           // Catenary steel power mast
           ctx.fillStyle = '#475569'; ctx.fillRect(x + 98, 236, 4, 50); ctx.fillRect(x + 92, 242, 16, 3);
         }
@@ -4057,6 +4073,12 @@
             ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(wx, 422, 5.5, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(wx, 422, 2.5, 0, Math.PI * 2); ctx.fill();
           }
+          // Illuminated French Highway Overhead Gantry Sign above the semi-trucks
+          ctx.fillStyle = '#334155'; ctx.fillRect(tx0 + 298, 308, 6, GROUND_Y - 308);
+          ctx.fillStyle = '#0c4a6e'; roundRect(tx0 + 235, 304, 132, 24, 4); ctx.fill();
+          ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.font = '800 8.5px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('BORDEAUX • LYON • GT 25', tx0 + 301, 319);
         }
         ctx.fillStyle = _G.horizonHaze; ctx.fillRect(0, GROUND_Y - 110, LOGICAL_W, 110);
         drawConcreteFloor(0.08);
@@ -4079,9 +4101,18 @@
           for (let w = 0; w < 3; w++) {
             const wx = bx + 20 + w * 78;
             ctx.fillStyle = isY ? '#221a06' : '#09182e'; roundRect(wx, by + 38, 62, 82, 6); ctx.fill();
-            ctx.fillStyle = isY ? '#facc15' : '#38bdf8'; ctx.beginPath(); ctx.arc(wx + 31, by + 79, 17, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx + 6, by + 76 + Math.sin(state.time * 2.8 + w) * 9); ctx.lineTo(wx + 26, by + 79); ctx.stroke();
+            ctx.fillStyle = isY ? '#facc15' : '#38bdf8'; ctx.beginPath(); ctx.arc(wx + 31, by + 84, 17, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(wx + 31, by + 84, 11, 0, Math.PI * 2); ctx.stroke();
+            // Live UV/Blue Lithography Scanning Laser Beam etching the silicon wafer!
+            const scanX = wx + 31 + Math.sin(state.time * 4.5 + w * 1.7) * 11;
+            ctx.strokeStyle = isY ? '#fef08a' : '#7dd3fc'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(wx + 31, by + 40); ctx.lineTo(scanX, by + 84); ctx.stroke();
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(scanX, by + 84, 2.5, 0, Math.PI * 2); ctx.fill();
           }
+          // ISO-4 White-Suited Cleanroom Technician behind observation console
+          ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(bx + 204, by + 144, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(bx + 200, by + 142, 8, 3.5); // Visor
+          ctx.fillStyle = '#f8fafc'; roundRect(bx + 194, by + 152, 20, 22, 5); ctx.fill();
           ctx.fillStyle = '#071326'; roundRect(bx + 18, by + 136, 134, 34, 5); ctx.fill();
           ctx.fillStyle = isY ? '#facc15' : '#38bdf8'; ctx.font = '700 9.5px monospace'; ctx.textAlign = 'left';
           ctx.fillText(isY ? 'LITHO • UV SAFE' : 'ISO 4 • +15.2 Pa', bx + 25, by + 150);
@@ -4097,9 +4128,67 @@
         }
         ctx.fillStyle = _G.floorCea; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
         ctx.fillStyle = '#0284c7'; for (let x = -state.fgOffset; x < LOGICAL_W + 160; x += 80) ctx.fillRect(x, GROUND_Y + 20, 44, 5);
-      } else if (b === 'geometry' || b === 'space') {
-        // ×10,000 GEOMETRY DASH CYBER & HYPER-SPACE VISUAL OVERHAUL (BEAT-SYNCED, 60 FPS!)
-        const isSpace = b === 'space';
+      } else if (b === 'space') {
+        // ULTRA-REALISTIC LOW-EARTH ORBIT, GLOWING EARTH CURVATURE & ISS SPACE STATION!
+        ctx.fillStyle = _G.skySpace; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
+        const t = state.time;
+        // 1. Deep Multi-Layer Starfield
+        for (let i = 0; i < 48; i++) {
+          const spd = i % 3 === 0 ? 1.3 : (i % 3 === 1 ? 0.65 : 0.3);
+          const sx = ((i * 197 - state.bgOffset * spd) % LOGICAL_W + LOGICAL_W) % LOGICAL_W;
+          const sy = CEIL_Y + 12 + ((i * 83) % (GROUND_Y - CEIL_Y - 120));
+          ctx.fillStyle = i % 5 === 0 ? '#fde68a' : 'rgba(224, 242, 254, 0.85)';
+          const sz = i % 4 === 0 ? 2.4 : 1.4;
+          ctx.fillRect(sx, sy, sz, sz);
+        }
+        // 2. Massive Glowing Earth Horizon Curve + Cyan Atmospheric Limb + Cloud Bands!
+        const ex = LOGICAL_W * 0.52, ey = GROUND_Y + 690, er = 820;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y); ctx.clip();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)'; ctx.lineWidth = 28;
+        ctx.beginPath(); ctx.arc(ex, ey, er + 10, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+        ctx.fillStyle = '#0c4a6e'; ctx.beginPath(); ctx.arc(ex, ey, er, Math.PI * 1.1, Math.PI * 1.9); ctx.fill();
+        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(ex, ey, er, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+        // Drifting orbital white cloud bands along Earth curve
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.32)';
+        for (let c = 0; c < 6; c++) {
+          const cx = ((c * 240 - state.bgOffset * 0.35) % (LOGICAL_W + 260) + LOGICAL_W + 260) % (LOGICAL_W + 260) - 130;
+          const cy = GROUND_Y - 52 + Math.pow((cx - ex) / 520, 2) * 58 + (c % 2) * 14;
+          roundRect(cx, cy, 110 + (c % 3) * 35, 10, 5); ctx.fill();
+        }
+        ctx.restore();
+        // 3. ISS-Style Orbital Space Station gliding in slow parallax (Golden Solar Arrays!)
+        const ix = LOGICAL_W - ((t * 28) % (LOGICAL_W + 460)) + 200, iy = 154;
+        ctx.save(); ctx.translate(ix, iy);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-125, 0); ctx.lineTo(125, 0); ctx.stroke();
+        // Twin Golden Solar Panel Wings (Left & Right)
+        for (const sx of [-106, -68, 44, 82]) {
+          ctx.fillStyle = '#b45309'; ctx.fillRect(sx, -48, 22, 42); ctx.fillRect(sx, 6, 22, 42);
+          ctx.strokeStyle = '#f5ca4c'; ctx.lineWidth = 1.2; ctx.strokeRect(sx, -48, 22, 42); ctx.strokeRect(sx, 6, 22, 42);
+          ctx.strokeStyle = 'rgba(254, 240, 138, 0.4)';
+          ctx.beginPath(); ctx.moveTo(sx + 11, -48); ctx.lineTo(sx + 11, -6); ctx.moveTo(sx + 11, 6); ctx.lineTo(sx + 11, 48); ctx.stroke();
+        }
+        // Central Pressurized Station Modules + Cupola
+        ctx.fillStyle = '#e2e8f0'; roundRect(-32, -10, 64, 20, 6); ctx.fill();
+        ctx.fillStyle = '#cbd5e1'; roundRect(-10, -24, 20, 48, 5); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        // 4. Rotating GT-25 Orbital Satellite
+        const satX = ((t * 54) % (LOGICAL_W + 300)) - 120, satY = 232 + Math.sin(t * 1.4) * 10;
+        ctx.save(); ctx.translate(satX, satY); ctx.rotate(Math.sin(t * 0.9) * 0.25);
+        ctx.fillStyle = '#1d4ed8'; ctx.fillRect(-38, -6, 26, 12); ctx.fillRect(12, -6, 26, 12);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1; ctx.strokeRect(-38, -6, 26, 12); ctx.strokeRect(12, -6, 26, 12);
+        ctx.fillStyle = '#f5ca4c'; roundRect(-10, -9, 20, 18, 3); ctx.fill();
+        ctx.fillStyle = '#ef4444'; if (Math.floor(t * 4) % 2 === 0) { ctx.beginPath(); ctx.arc(0, -13, 2.5, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+        // 5. Orbital Station Hull Floor Deck
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, GROUND_Y, LOGICAL_W, 3.5);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        for (let x = -state.fgOffset; x < LOGICAL_W + 160; x += 80) ctx.fillRect(x, GROUND_Y + 16, 48, 4);
+      } else if (b === 'geometry') {
+        // ×10,000 GEOMETRY DASH CYBER VISUAL OVERHAUL (BEAT-SYNCED, 60 FPS!)
+        const isSpace = false;
         ctx.fillStyle = isSpace ? _G.skySpace : (pulse > 0.35 ? _G.skyGeoPulse : _G.skyGeo);
         ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
 
@@ -4350,20 +4439,80 @@
         for (let x = -state.fgOffset; x < LOGICAL_W + 80; x += 80) {
           ctx.beginPath(); ctx.moveTo(x, GROUND_Y + 25); ctx.lineTo(x + 16, GROUND_Y + 16); ctx.lineTo(x + 26, GROUND_Y + 16); ctx.lineTo(x + 10, GROUND_Y + 25); ctx.lineTo(x + 26, GROUND_Y + 34); ctx.lineTo(x + 16, GROUND_Y + 34); ctx.closePath(); ctx.fill();
         }
+      } else if (b === 'aero') {
+        // ULTRA-REALISTIC AIRBUS / AEROSPACE ASSEMBLY HANGAR (A350 FUSELAGE, SPINNING JET TURBINES & TAKEOFF!)
+        ctx.fillStyle = _G.skyAero; ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
+        const t = state.time;
+        // 1. Panoramic Sunset Airport Glass Windows + Commercial Airliner Taking Off Outside!
+        for (let x = -state.bgOffset; x < LOGICAL_W + 640; x += 640) {
+          ctx.fillStyle = 'rgba(255, 237, 213, 0.14)'; ctx.fillRect(x + 28, CEIL_Y + 20, 584, 150);
+          ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.strokeRect(x + 28, CEIL_Y + 20, 584, 150);
+          for (let mx = x + 174; mx < x + 600; mx += 146) { ctx.beginPath(); ctx.moveTo(mx, CEIL_Y + 20); ctx.lineTo(mx, CEIL_Y + 170); ctx.stroke(); }
+        }
+        // Distant commercial airliner climbing at sunset with contrail
+        const ax = ((t * 115) % (LOGICAL_W + 420)) - 160;
+        const ay = 165 - (ax / LOGICAL_W) * 65;
+        ctx.save(); ctx.translate(ax, ay); ctx.rotate(-0.12);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-26, 2); ctx.lineTo(-140, 2); ctx.stroke();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.moveTo(32, 0); ctx.lineTo(-24, -4); ctx.lineTo(-32, -14); ctx.lineTo(-28, 3); ctx.lineTo(24, 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = COLORS.red; ctx.fillRect(-30, -12, 5, 7);
+        ctx.restore();
+
+        // 2. Giant A350 Widebody Airliner Fuselage on Yellow Industrial Assembly Cradles + Spinning Jet Turbine Stands!
+        for (let x = -state.midOffset; x < LOGICAL_W + 520; x += 520) {
+          const fx = x + 30;
+          // Volumetric warm hangar spotlight
+          ctx.fillStyle = _G.coneAero;
+          ctx.beginPath(); ctx.moveTo(fx + 190, CEIL_Y); ctx.lineTo(fx + 240, CEIL_Y); ctx.lineTo(fx + 380, GROUND_Y); ctx.lineTo(fx + 60, GROUND_Y); ctx.closePath(); ctx.fill();
+          // Giant A350 Fuselage & Swept Tail Fin
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.moveTo(fx + 20, 344); ctx.quadraticCurveTo(fx + 20, 290, fx + 78, 290);
+          ctx.lineTo(fx + 290, 290); ctx.lineTo(fx + 340, 312); ctx.lineTo(fx + 340, 354);
+          ctx.lineTo(fx + 62, 354); ctx.quadraticCurveTo(fx + 20, 354, fx + 20, 344); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(fx + 44, 336, 292, 18);
+          // Tail fin with GT AERO 25 livery
+          ctx.fillStyle = '#0c1e3a';
+          ctx.beginPath(); ctx.moveTo(fx + 270, 292); ctx.lineTo(fx + 318, 212); ctx.lineTo(fx + 348, 212); ctx.lineTo(fx + 332, 308); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = COLORS.red; ctx.fillRect(fx + 308, 236, 30, 8);
+          ctx.fillStyle = COLORS.goldBright; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('25', fx + 322, 266);
+          // Cockpit glass + row of passenger windows
+          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.moveTo(fx + 26, 318); ctx.lineTo(fx + 52, 304); ctx.lineTo(fx + 60, 318); ctx.closePath(); ctx.fill();
+          for (let wx = fx + 78; wx < fx + 268; wx += 14) { roundRect(wx, 310, 7, 10, 3); ctx.fill(); }
+          // Yellow assembly cradles & scaffolding walkways
+          ctx.fillStyle = '#ca8a04';
+          ctx.fillRect(fx + 76, 354, 14, GROUND_Y - 354); ctx.fillRect(fx + 244, 354, 14, GROUND_Y - 354);
+          ctx.fillRect(fx + 56, 376, 224, 6);
+          // Jet Engine Turbine on Workshop Test Stand with SPINNING FAN BLADES!
+          const ex = fx + 422, ey = 392;
+          ctx.fillStyle = '#334155'; ctx.fillRect(ex - 16, ey + 24, 32, GROUND_Y - (ey + 24));
+          ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(ex, ey, 28, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3.5; ctx.stroke();
+          ctx.save(); ctx.translate(ex, ey); ctx.rotate(t * 16);
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.4;
+          for (let fb = 0; fb < 8; fb++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(22, 4); ctx.stroke(); }
+          ctx.fillStyle = COLORS.goldBright; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = _G.horizonHaze; ctx.fillRect(0, GROUND_Y - 110, LOGICAL_W, 110);
+        drawConcreteFloor(0.05);
       } else {
-        // Warehouse, Aero, Night Industry (Multi-Layer Realistic Industrial Depth!)
-        const isNight = b === 'night_indus', isAero = b === 'aero';
-        ctx.fillStyle = isAero ? _G.skyAero : isNight ? _G.skyNight : _G.skyWarehouse;
+        // Warehouse & Night Industry (Multi-Layer Realistic Industrial Depth + Docks, Conveyors & AGV Robots!)
+        const isNight = b === 'night_indus';
+        ctx.fillStyle = isNight ? _G.skyNight : _G.skyWarehouse;
         ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
 
-        // Far Layer 1: Steel Roof Trusses & Structural Diagonal Girders
-        ctx.strokeStyle = isNight ? 'rgba(96, 165, 250, 0.14)' : 'rgba(148, 163, 184, 0.18)';
+        // Far Layer 1: Steel Roof Trusses, Skylights & Numbered Loading Docks (QUAI 01 / QUAI 02)
+        ctx.strokeStyle = isNight ? 'rgba(96, 165, 250, 0.16)' : 'rgba(148, 163, 184, 0.18)';
         ctx.lineWidth = 2.5;
         for (let x = -(state.bgOffset % 160); x < LOGICAL_W + 160; x += 160) {
           ctx.beginPath();
           ctx.moveTo(x, CEIL_Y); ctx.lineTo(x + 80, CEIL_Y + 46); ctx.lineTo(x + 160, CEIL_Y);
           ctx.moveTo(x, CEIL_Y + 46); ctx.lineTo(x + 160, CEIL_Y + 46);
           ctx.stroke();
+          if (isNight) { ctx.fillStyle = 'rgba(148, 163, 184, 0.25)'; ctx.fillRect(x + 74, CEIL_Y + 12, 2, 2); ctx.fillRect(x + 112, CEIL_Y + 20, 2, 2); }
         }
         // Moving Overhead Industrial Bridge Crane (state.craneX)
         ctx.fillStyle = '#ca8a04'; ctx.fillRect(state.craneX - 42, CEIL_Y + 38, 84, 10);
@@ -4373,17 +4522,25 @@
         ctx.fillStyle = '#334155'; roundRect(state.craneX - 24, CEIL_Y + 106, 48, 18, 3); ctx.fill();
         ctx.fillStyle = COLORS.hazardYellow; ctx.fillRect(state.craneX - 22, CEIL_Y + 119, 44, 3);
 
-        // Mid Layer 2: Volumetric High-Bay LED Fixtures & Detailed Multi-Bay Pallet Racks
+        // Mid Layer 2: Volumetric High-Bay LED Fixtures, Loading Docks & Detailed Multi-Bay Pallet Racks
+        let bayIdx = 0;
         for (let x = -state.midOffset; x < LOGICAL_W + 420; x += 420) {
+          bayIdx++;
           const lx = x + 210;
-          ctx.fillStyle = isAero ? _G.coneAero : _G.coneStd;
+          ctx.fillStyle = _G.coneStd;
           ctx.beginPath(); ctx.moveTo(lx - 26, CEIL_Y + 46); ctx.lineTo(lx + 26, CEIL_Y + 46); ctx.lineTo(lx + 155, GROUND_Y); ctx.lineTo(lx - 155, GROUND_Y); ctx.closePath(); ctx.fill();
-          // High-bay LED luminaire housing
           ctx.fillStyle = '#334155'; ctx.fillRect(lx - 26, CEIL_Y + 42, 52, 6);
           ctx.fillStyle = '#fef08a'; ctx.fillRect(lx - 20, CEIL_Y + 47, 40, 2.5);
+          // Background Loading Dock Door with Status Light (QUAI 01 / 02)
+          const dxQ = x + 312;
+          ctx.fillStyle = '#091529'; roundRect(dxQ, 294, 88, GROUND_Y - 294, 4); ctx.fill();
+          ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = 'rgba(148,163,184,0.16)'; for (let sy = 304; sy < 350; sy += 12) ctx.fillRect(dxQ + 4, sy, 80, 7);
+          ctx.fillStyle = bayIdx % 2 === 0 ? '#22c55e' : '#ef4444'; ctx.beginPath(); ctx.arc(dxQ + 10, 286, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#cbd5e1'; ctx.font = '800 9px monospace'; ctx.textAlign = 'left'; ctx.fillText(`QUAI 0${(bayIdx % 4) + 1}`, dxQ + 18, 289);
+
           const rx = x + 28, rw = 264;
           ctx.fillStyle = '#0c1b33'; ctx.fillRect(rx, 212, 9, GROUND_Y - 212); ctx.fillRect(rx + rw * 0.5 - 4, 212, 8, GROUND_Y - 212); ctx.fillRect(rx + rw - 9, 212, 9, GROUND_Y - 212);
-          // Safety yellow rack leg protectors at floor base
           ctx.fillStyle = COLORS.hazardYellow;
           ctx.fillRect(rx - 1, GROUND_Y - 24, 11, 24); ctx.fillRect(rx + rw - 10, GROUND_Y - 24, 11, 24);
           for (const sy of [262, 330, 396]) {
@@ -4394,6 +4551,17 @@
             ctx.fillStyle = isNight ? 'rgba(96,165,250,0.45)' : 'rgba(212,160,23,0.62)'; ctx.fillRect(rx, sy, rw, 6);
           }
         }
+        // Automated Background Roller Conveyor + Moving GT Cartons + Autonomous Blue-Beacon AGV Robot!
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(0, GROUND_Y - 22, LOGICAL_W, 5);
+        for (let cx = -state.ohtOffset; cx < LOGICAL_W + 440; cx += 220) {
+          ctx.fillStyle = '#b45309'; roundRect(cx + 40, GROUND_Y - 40, 26, 18, 2); ctx.fill();
+          ctx.fillStyle = '#fde68a'; ctx.fillRect(cx + 45, GROUND_Y - 36, 8, 4);
+        }
+        const agvX = ((state.time * 68) % (LOGICAL_W + 240)) - 120;
+        ctx.fillStyle = '#334155'; roundRect(agvX, GROUND_Y - 16, 42, 12, 3); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(agvX + 34, GROUND_Y - 14, 6, 4);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.4)'; ctx.beginPath(); ctx.arc(agvX + 21, GROUND_Y - 18, 6, 0, Math.PI * 2); ctx.fill();
+
         ctx.fillStyle = _G.horizonHaze; ctx.fillRect(0, GROUND_Y - 120, LOGICAL_W, 120);
         drawConcreteFloor(isNight ? 0.24 : 0.04);
       }
