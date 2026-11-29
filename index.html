@@ -277,6 +277,26 @@
     .lv-card-top { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 900; color: var(--gt-gold-bright); }
     .lv-card-name { font-size: 11px; font-weight: 800; color: var(--gt-white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lv-card-sub { font-size: 9.5px; color: #94a3b8; }
+    .lv-card-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; font-size: 9.5px; font-weight: 800; color: #cbd5e1; }
+    .lv-card-bar { height: 3.5px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin-top: 2px; }
+    .lv-card-bar > div { height: 100%; background: var(--gt-cyan); }
+    .lv-card-bar > div.done { background: var(--gt-gold-bright); }
+    .lv-coins { letter-spacing: 1px; color: var(--gt-gold-bright); }
+    /* Tab Settings */
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .setting-row {
+      background: rgba(4, 11, 26, 0.78); border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px; padding: 10px 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .setting-info { display: flex; flex-direction: column; gap: 2px; }
+    .setting-title { font-size: 12px; font-weight: 900; color: var(--gt-white); }
+    .setting-desc { font-size: 10px; color: #94a3b8; }
+    .setting-range { width: 115px; accent-color: var(--gt-gold-bright); cursor: pointer; }
+    .setting-toggle {
+      appearance: none; min-width: 68px; padding: 5px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 900; cursor: pointer;
+      border: 1.5px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); color: #94a3b8;
+    }
+    .setting-toggle.on { border-color: var(--gt-gold-bright); background: rgba(245, 202, 76, 0.2); color: var(--gt-gold-bright); }
 
     /* Tab 3: Controls & Guide */
     .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -658,8 +678,9 @@
                 <button class="menu-tab-btn active" type="button" data-tab="play">▶ Jouer</button>
                 <button class="menu-tab-btn" type="button" data-tab="levels">25 Niveaux</button>
                 <button class="menu-tab-btn" type="button" data-tab="garage">🔧 Garage</button>
-                <button class="menu-tab-btn" type="button" data-tab="guide">Commandes &amp; Bonus</button>
-                <button class="menu-tab-btn" type="button" data-tab="trophies">🏆 Podium &amp; Badges</button>
+                <button class="menu-tab-btn" type="button" data-tab="trophies">🏆 Podium &amp; Missions</button>
+                <button class="menu-tab-btn" type="button" data-tab="settings">⚙ Paramètres</button>
+                <button class="menu-tab-btn" type="button" data-tab="guide">Aide</button>
               </nav>
             </div>
 
@@ -746,6 +767,37 @@
                 <div class="missions-list" id="menuMissionsGrid"></div>
                 <div class="menu-group-label">Badges GT Logistics 25 Ans à débloquer</div>
                 <div class="badges-grid" id="menuBadgesGrid"></div>
+              </section>
+
+              <!-- TAB 5: PARAMÈTRES -->
+              <section class="menu-pane" id="tab-settings">
+                <div class="menu-group-label">Réglages Audio, Affichage &amp; Moteur Geometry Dash</div>
+                <div class="settings-grid">
+                  <div class="setting-row">
+                    <div class="setting-info"><div class="setting-title">Volume Musique</div><div class="setting-desc" id="lblMusicVol">100 %</div></div>
+                    <input class="setting-range" id="optMusicVol" type="range" min="0" max="100" step="5" value="100" />
+                  </div>
+                  <div class="setting-row">
+                    <div class="setting-info"><div class="setting-title">Volume Effets (SFX)</div><div class="setting-desc" id="lblSfxVol">100 %</div></div>
+                    <input class="setting-range" id="optSfxVol" type="range" min="0" max="100" step="5" value="100" />
+                  </div>
+                  <div class="setting-row">
+                    <div class="setting-info"><div class="setting-title">Tracé des Niveaux</div><div class="setting-desc">Fixe (Geometry Dash) ou Aléatoire</div></div>
+                    <button class="setting-toggle on" id="optDeterministic" type="button">FIXE GD</button>
+                  </div>
+                  <div class="setting-row">
+                    <div class="setting-info"><div class="setting-title">Secousses d’écran</div><div class="setting-desc">Impacts Boss, Bouclier &amp; FEVER</div></div>
+                    <button class="setting-toggle on" id="optShake" type="button">ON</button>
+                  </div>
+                  <div class="setting-row">
+                    <div class="setting-info"><div class="setting-title">Météo &amp; Ambiance</div><div class="setting-desc">Neige TGV, Pluie laser, Météorites</div></div>
+                    <button class="setting-toggle on" id="optWeather" type="button">ON</button>
+                  </div>
+                  <div class="setting-row">
+                    <div class="setting-info"><div class="setting-title">Compteur FPS</div><div class="setting-desc">Affiche la fluidité en direct</div></div>
+                    <button class="setting-toggle" id="optFps" type="button">OFF</button>
+                  </div>
+                </div>
               </section>
             </div>
           </div>
@@ -1085,16 +1137,25 @@
     const menuModePills = document.getElementById('menuModePills');
     if (welcomeLogoImg && brandLogoImg) welcomeLogoImg.src = brandLogoImg.src;
 
-    // Populate interactive 25-level grid in Main Menu
-    LEVELS.forEach((lv, idx) => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = `lv-card${lv.boss ? ' is-boss' : ''}${lv.isGrail ? ' is-grail' : ''}`;
-      const tag = lv.isGrail ? '★ GRAAL' : (lv.boss ? '⚠ BOSS' : MODE_META[lv.mode].icon);
-      card.innerHTML = `<div class="lv-card-top"><span>NIV. ${String(lv.num).padStart(2, '0')}</span><span>${tag}</span></div><div class="lv-card-name">${lv.name}</div><div class="lv-card-sub">${BIOME_META[lv.biome].label}</div>`;
-      card.addEventListener('click', (e) => { e.stopPropagation(); state.demoMode = false; startLevel(idx, false); });
-      menuLevelsGrid.appendChild(card);
-    });
+    // Populate & refresh interactive 25-level grid in Main Menu (with % best & 3 Secret Coins!)
+    function renderMenuLevelsGrid() {
+      if (!menuLevelsGrid) return;
+      menuLevelsGrid.innerHTML = '';
+      LEVELS.forEach((lv, idx) => {
+        const pr = getLvlProg(lv.num);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `lv-card${lv.boss ? ' is-boss' : ''}${lv.isGrail ? ' is-grail' : ''}`;
+        const tag = lv.isGrail ? '★ GRAAL' : (lv.boss ? '⚠ BOSS' : MODE_META[lv.mode].icon);
+        const coinsStr = pr.coins.map((c) => (c ? '★' : '☆')).join('');
+        card.innerHTML = `<div class="lv-card-top"><span>NIV. ${String(lv.num).padStart(2, '0')}</span><span>${tag}</span></div>
+          <div class="lv-card-name">${lv.name}</div>
+          <div class="lv-card-meta"><span>${pr.bestPct >= 100 ? '100% ✓' : `${pr.bestPct}%`}</span><span class="lv-coins">${coinsStr}</span></div>
+          <div class="lv-card-bar"><div class="${pr.bestPct >= 100 ? 'done' : ''}" style="width:${pr.bestPct}%"></div></div>`;
+        card.addEventListener('click', (e) => { e.stopPropagation(); state.demoMode = false; state.isPractice = false; state.checkpoint = null; startLevel(idx, false); });
+        menuLevelsGrid.appendChild(card);
+      });
+    }
 
     // Menu tab switching
     const menuGarageGrid = document.getElementById('menuGarageGrid');
@@ -1156,6 +1217,8 @@
         if (pane) pane.classList.add('active');
         if (btn.dataset.tab === 'trophies') renderMenuBadges();
         if (btn.dataset.tab === 'garage') renderMenuGarage();
+        if (btn.dataset.tab === 'levels') renderMenuLevelsGrid();
+        if (btn.dataset.tab === 'settings') syncSettingsUI();
         sfx.playClick();
       });
     });
@@ -1193,6 +1256,41 @@
     function saveDailyMissions(m) { try { localStorage.setItem(getMissionsKey(), JSON.stringify(m)); } catch {} }
     function loadBestBossRush() { try { return parseFloat(localStorage.getItem('gt_logistics_25ans_bossrush_best') || '0') || 0; } catch { return 0; } }
     function saveBestBossRush(sec) { try { localStorage.setItem('gt_logistics_25ans_bossrush_best', sec.toFixed(2)); } catch {} }
+    function loadSettings() {
+      const def = { musicVol: 100, sfxVol: 100, deterministic: true, shake: true, weather: true, showFps: false };
+      try { const r = localStorage.getItem('gt_logistics_25ans_settings'); return r ? { ...def, ...JSON.parse(r) } : def; } catch { return def; }
+    }
+    function saveSettings(s) { try { localStorage.setItem('gt_logistics_25ans_settings', JSON.stringify(s)); } catch {} }
+    function loadLevelProgress() { try { const r = localStorage.getItem('gt_logistics_25ans_lvl_prog'); return r ? JSON.parse(r) : {}; } catch { return {}; } }
+    function saveLevelProgress(p) { try { localStorage.setItem('gt_logistics_25ans_lvl_prog', JSON.stringify(p)); } catch {} }
+    function getLvlProg(lvNum) {
+      const k = String(lvNum);
+      if (!state.levelProgress[k]) state.levelProgress[k] = { bestPct: 0, attempts: 0, coins: [false, false, false] };
+      return state.levelProgress[k];
+    }
+    const optMusicVol = document.getElementById('optMusicVol');
+    const lblMusicVol = document.getElementById('lblMusicVol');
+    const optSfxVol = document.getElementById('optSfxVol');
+    const lblSfxVol = document.getElementById('lblSfxVol');
+    const optDeterministic = document.getElementById('optDeterministic');
+    const optShake = document.getElementById('optShake');
+    const optWeather = document.getElementById('optWeather');
+    const optFps = document.getElementById('optFps');
+    function syncSettingsUI() {
+      const s = state.settings;
+      if (optMusicVol) { optMusicVol.value = String(s.musicVol); lblMusicVol.textContent = `${s.musicVol} %`; }
+      if (optSfxVol) { optSfxVol.value = String(s.sfxVol); lblSfxVol.textContent = `${s.sfxVol} %`; }
+      if (optDeterministic) { optDeterministic.classList.toggle('on', s.deterministic); optDeterministic.textContent = s.deterministic ? 'FIXE GD' : 'ALÉATOIRE'; }
+      if (optShake) { optShake.classList.toggle('on', s.shake); optShake.textContent = s.shake ? 'ON' : 'OFF'; }
+      if (optWeather) { optWeather.classList.toggle('on', s.weather); optWeather.textContent = s.weather ? 'ON' : 'OFF'; }
+      if (optFps) { optFps.classList.toggle('on', s.showFps); optFps.textContent = s.showFps ? 'ON' : 'OFF'; }
+    }
+    if (optMusicVol) optMusicVol.addEventListener('input', () => { state.settings.musicVol = parseInt(optMusicVol.value, 10); saveSettings(state.settings); syncSettingsUI(); });
+    if (optSfxVol) optSfxVol.addEventListener('input', () => { state.settings.sfxVol = parseInt(optSfxVol.value, 10); saveSettings(state.settings); syncSettingsUI(); sfx.playClick(); });
+    if (optDeterministic) optDeterministic.addEventListener('click', (e) => { e.stopPropagation(); state.settings.deterministic = !state.settings.deterministic; saveSettings(state.settings); syncSettingsUI(); sfx.playClick(); });
+    if (optShake) optShake.addEventListener('click', (e) => { e.stopPropagation(); state.settings.shake = !state.settings.shake; saveSettings(state.settings); syncSettingsUI(); sfx.playClick(); });
+    if (optWeather) optWeather.addEventListener('click', (e) => { e.stopPropagation(); state.settings.weather = !state.settings.weather; saveSettings(state.settings); syncSettingsUI(); sfx.playClick(); });
+    if (optFps) optFps.addEventListener('click', (e) => { e.stopPropagation(); state.settings.showFps = !state.settings.showFps; saveSettings(state.settings); syncSettingsUI(); sfx.playClick(); });
     function progressMission(id, delta = 1) {
       if (state.demoMode || state.isPractice) return;
       const def = MISSION_DEFS.find((m) => m.id === id);
@@ -1387,19 +1485,25 @@
         iconSoundOn.style.display = this.enabled ? '' : 'none'; iconSoundOff.style.display = this.enabled ? 'none' : '';
         soundLabel.textContent = this.enabled ? 'Son ON' : 'Son OFF'; btnSound.classList.toggle('muted', !this.enabled);
       }
-      playTone(f1, f2, dur, type = 'triangle', peak = 0.12, delay = 0) {
+      playTone(f1, f2, dur, type = 'triangle', peak = 0.12, delay = 0, isMusic = false) {
         const ac = this.ensureContext(); if (!ac) return;
+        const volScale = isMusic ? (state?.settings ? state.settings.musicVol / 100 : 1) : (state?.settings ? state.settings.sfxVol / 100 : 1);
+        const effPeak = peak * volScale;
+        if (effPeak <= 0.0005) return;
         const now = ac.currentTime + delay, osc = ac.createOscillator(), g = ac.createGain();
         osc.type = type; osc.frequency.setValueAtTime(f1, now);
         if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + dur);
-        g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(peak, now + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(effPeak, now + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
         osc.connect(g); g.connect(ac.destination); osc.start(now); osc.stop(now + dur + 0.015);
       }
-      playHat(peak = 0.018, dur = 0.035) {
+      playHat(peak = 0.018, dur = 0.035, isMusic = true) {
         if (!this.ctx || !this.noiseBuf) return;
+        const volScale = isMusic ? (state?.settings ? state.settings.musicVol / 100 : 1) : (state?.settings ? state.settings.sfxVol / 100 : 1);
+        const effPeak = peak * volScale;
+        if (effPeak <= 0.0005) return;
         const now = this.ctx.currentTime, src = this.ctx.createBufferSource(), g = this.ctx.createGain();
         src.buffer = this.noiseBuf;
-        g.gain.setValueAtTime(peak, now); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        g.gain.setValueAtTime(effPeak, now); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
         src.connect(g); g.connect(this.ctx.destination); src.start(now); src.stop(now + dur + 0.01);
       }
       getTrackIdForContext(biomeId, isBoss, isGrail) {
@@ -1423,19 +1527,19 @@
         // Kick on 0, 4, 8, 12 (+ extra kick on 14 for boss/cyber!)
         if (st % 4 === 0 || ((tid === 'boss' || tid === 'cyber') && st === 14)) {
           this.beatPulse = 1.0;
-          this.playTone(135, 42, 0.085, 'sine', 0.065);
+          this.playTone(135, 42, 0.085, 'sine', 0.065, 0, true);
         }
         // Snare / crisp hi-hat groove
-        if (st === 4 || st === 12) this.playHat(0.028, 0.055);
-        else if (st % 2 === 1) this.playHat(0.012, 0.025);
+        if (st === 4 || st === 12) this.playHat(0.028, 0.055, true);
+        else if (st % 2 === 1) this.playHat(0.012, 0.025, true);
         // Bassline on even steps (or every step for transport/cyber/boss)
         const bNote = tr.bass[st];
         if (bNote && (st % 2 === 0 || tid === 'transport' || tid === 'cyber' || tid === 'boss')) {
-          this.playTone(bNote, bNote * 0.99, tr.stepDur * 0.85, 'triangle', tr.bassVol);
+          this.playTone(bNote, bNote * 0.99, tr.stepDur * 0.85, 'triangle', tr.bassVol, 0, true);
         }
         // Melodic lead / Geometry Dash arp
         const lNote = tr.lead[st];
-        if (lNote) this.playTone(lNote, lNote, tr.stepDur * 0.65, tr.leadWave, tr.leadVol);
+        if (lNote) this.playTone(lNote, lNote, tr.stepDur * 0.65, tr.leadWave, tr.leadVol, 0, true);
       }
       playClick() { this.playTone(520, 680, 0.07, 'sine', 0.08); }
       playJump(dbl = false) { if (dbl) { this.playTone(410, 820, 0.12, 'triangle', 0.11); } else this.playTone(240, 540, 0.12, 'triangle', 0.12); }
@@ -1456,6 +1560,8 @@
       playCrumble() { this.playTone(190, 75, 0.16, 'sawtooth', 0.08, 0); this.playHat(0.03, 0.05); }
       playNearMiss() { this.playTone(760, 1480, 0.09, 'sine', 0.085, 0); this.playTone(1120, 1680, 0.08, 'triangle', 0.06, 0.03); }
       playFever() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => this.playTone(n, n * 1.03, 0.18, 'sawtooth', 0.08, i * 0.055)); }
+      playPortal() { this.playTone(280, 920, 0.22, 'sine', 0.13, 0); this.playTone(560, 1420, 0.18, 'triangle', 0.10, 0.05); }
+      playSecretCoin() { [659.25, 987.77, 1318.5, 1567.98].forEach((n, i) => this.playTone(n, n, 0.15, 'triangle', 0.12, i * 0.05)); }
       playNewRecord() { [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.playTone(n, n, 0.16, 'triangle', 0.12, i * 0.08)); }
       playGameOver() { this.playTone(240, 95, 0.24, 'sawtooth', 0.11, 0); this.playTone(150, 62, 0.34, 'triangle', 0.13, 0.08); }
     }
@@ -1481,6 +1587,9 @@
       missions: loadDailyMissions(),
       isBossRush: false, bossRushStage: 0, bossRushTime: 0, bestBossRush: loadBestBossRush(),
       isPractice: false, checkpoint: null,
+      settings: loadSettings(), levelProgress: loadLevelProgress(),
+      rngSeed: 1337, portals: [], activePortalMode: null, spawnedPortals: [false, false], spawnedCoins: [false, false, false],
+      attemptNum: 1, attemptBannerX: -999, fps: 60, fpsFrames: 0, fpsAcc: 0,
       magnetTimer: 0, doubleParcelTimer: 0, slowMoTimer: 0,
       bulldozerTimer: 0, overdriveTimer: 0, droneTimer: 0, droneFireCooldown: 0,
       rocketBoostTimer: 0, jetpackTimer: 0, superParcelCharges: 0, rerollUsed: false,
@@ -1522,7 +1631,9 @@
     }
     function getCurrentBiome() { return BIOME_META[getCurrentLevel().biome] || BIOME_META.warehouse; }
     function getBasePlayMode() {
-      return state.modeOverride !== 'auto' ? state.modeOverride : getCurrentLevel().mode;
+      if (state.modeOverride !== 'auto') return state.modeOverride;
+      if (state.activePortalMode) return state.activePortalMode;
+      return getCurrentLevel().mode;
     }
     function getPlayMode() {
       if (state.rocketBoostTimer > 0) return 'rocket';
@@ -1635,6 +1746,8 @@
         demoLabel.textContent = state.demoMode ? 'Stop Démo' : 'Démo Auto';
       }
     }
+    renderMenuLevelsGrid();
+    syncSettingsUI();
     updateHUD();
 
     // =========================================================================
@@ -1660,7 +1773,20 @@
       if (!state.isEndless) { state.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx)); levelSelect.value = String(state.levelIdx); }
       else levelSelect.value = 'endless';
 
-      const lv = getCurrentLevel(), pm = getPlayMode(), d = getDiff();
+      const lv = getCurrentLevel();
+      state.activePortalMode = null; state.portals.length = 0;
+      state.spawnedPortals = [false, false]; state.spawnedCoins = [false, false, false];
+      seedLevelRNG(lv.num);
+      if (!state.demoMode && !state.isEndless) {
+        const pr = getLvlProg(lv.num);
+        pr.attempts = (pr.attempts || 0) + 1;
+        state.attemptNum = pr.attempts;
+        state.attemptBannerX = 560;
+        saveLevelProgress(state.levelProgress);
+      } else {
+        state.attemptBannerX = -999;
+      }
+      const pm = getPlayMode(), d = getDiff();
       state.mode = 'playing'; state.levelTimer = 0; state.speed = lv.speed * d.speedMult;
       state.chunkCooldown = 0.75; state.bonusTimer = 3.5;
       state.obstacles.length = 0; state.orbs.length = 0; state.bonuses.length = 0; state.projectiles.length = 0; state.trail.length = 0;
@@ -1709,6 +1835,10 @@
       state.score = Math.floor(state.distance * 0.042 * getDiff().scoreMult) + state.bonusPoints;
       if (!state.demoMode && state.score > state.bestScore) state.bestScore = state.score;
 
+      if (!state.demoMode && !state.isPractice && !state.isEndless) {
+        const pr = getLvlProg(lv.num);
+        if (pr.bestPct < 100) { pr.bestPct = 100; saveLevelProgress(state.levelProgress); }
+      }
       if (lv.isGrail || state.levelIdx >= LEVELS.length - 1) {
         if (state.demoMode) { startLevel(0, false); return; } // Loop seamlessly in TV Demo mode!
         state.mode = 'grail'; state.goldFlash = 1.0; state.projectiles.length = 0;
@@ -1720,8 +1850,11 @@
       // 100% SEAMLESS & COHERENT TRANSITION INTO NEXT LEVEL (ZERO STALE OBJECTS!)
       state.levelIdx++;
       levelSelect.value = String(state.levelIdx);
-      state.rocketBoostTimer = 0; // Never carry temporary rocket boost into next level
-      const nextLv = getCurrentLevel(), nextPm = getPlayMode();
+      state.rocketBoostTimer = 0; state.activePortalMode = null; state.portals.length = 0;
+      state.spawnedPortals = [false, false]; state.spawnedCoins = [false, false, false];
+      const nextLv = getCurrentLevel();
+      seedLevelRNG(nextLv.num);
+      const nextPm = getPlayMode();
       state.levelTimer = 0; state.chunkCooldown = 1.0; state.lastChunkId = -1;
       state.obstacles.length = 0; state.orbs.length = 0; state.projectiles.length = 0;
       state.trail.length = 0; state.shockwaves.length = 0;
@@ -1775,10 +1908,20 @@
     // =========================================================================
     // TRUE PROCEDURAL NON-PATTERN GENERATOR (NO FIXED JUMP RHYTHM, ALWAYS FAIR!)
     // =========================================================================
-    function rand(min, max) { return min + Math.random() * (max - min); }
+    function seedLevelRNG(lvNum) {
+      state.rngSeed = ((lvNum * 2654435761) ^ 0x9e3779b9) >>> 0;
+    }
+    function lvlRand() {
+      if (state.isEndless || !state.settings.deterministic) return Math.random();
+      let t = (state.rngSeed += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    function rand(min, max) { return min + lvlRand() * (max - min); }
     function pickNoRepeat(arr) {
-      const idx = Math.floor(Math.random() * arr.length);
-      if (arr.length > 1 && arr[idx] === state.lastChunkId) return arr[(idx + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length];
+      const idx = Math.floor(lvlRand() * arr.length);
+      if (arr.length > 1 && arr[idx] === state.lastChunkId) return arr[(idx + 1 + Math.floor(lvlRand() * (arr.length - 1))) % arr.length];
       state.lastChunkId = arr[idx];
       return arr[idx];
     }
@@ -2615,6 +2758,39 @@
       const d = getDiff();
       state.runTime += dt; state.levelTimer += dt;
       if (state.isBossRush) state.bossRushTime += dt;
+      if (state.attemptBannerX > -420) state.attemptBannerX -= state.speed * dt;
+      if (!state.demoMode && !state.isPractice && !state.isEndless && !boss.active) {
+        const curPct = Math.min(99, Math.floor((state.levelTimer / lv.dur) * 100));
+        const pr = getLvlProg(lv.num);
+        if (curPct > pr.bestPct) { pr.bestPct = curPct; if (curPct % 5 === 0) saveLevelProgress(state.levelProgress); }
+      }
+      // Mid-Level Geometry Dash Transformation Portals (at 35% and 70% on levels 3+!)
+      if (!state.isEndless && !boss.active && lv.num >= 3 && state.modeOverride === 'auto') {
+        const lvPct = state.levelTimer / lv.dur;
+        const pCycle = ['rocket', 'wave', 'ball', 'inverted', 'cube'];
+        if (!state.spawnedPortals[0] && lvPct >= 0.35) {
+          state.spawnedPortals[0] = true;
+          let targetM = pCycle[(lv.num) % pCycle.length];
+          if (targetM === pm) targetM = pCycle[(lv.num + 1) % pCycle.length];
+          state.portals.push({ x: LOGICAL_W + 90, targetMode: targetM, used: false });
+        } else if (!state.spawnedPortals[1] && lvPct >= 0.70) {
+          state.spawnedPortals[1] = true;
+          const targetM = lv.mode; // Return to level's signature mode for the final stretch!
+          if (targetM !== pm) state.portals.push({ x: LOGICAL_W + 90, targetMode: targetM, used: false });
+        }
+      }
+      // 3 Secret Star Coins per level (at 25%, 55%, 82%!)
+      if (!state.isEndless && !boss.active) {
+        const lvPct = state.levelTimer / lv.dur;
+        const coinMarks = [0.25, 0.55, 0.82];
+        for (let ci = 0; ci < 3; ci++) {
+          if (!state.spawnedCoins[ci] && lvPct >= coinMarks[ci]) {
+            state.spawnedCoins[ci] = true;
+            const cy = ci === 1 ? (CEIL_Y + 95) : (GROUND_Y - 145);
+            state.bonuses.push({ kind: 'secret_coin', coinIdx: ci, x: LOGICAL_W + 100, y: cy, baseY: cy, w: 42, h: 42, phase: ci * 1.4, collected: false });
+          }
+        }
+      }
       if (state.nearMissCooldown > 0) state.nearMissCooldown = Math.max(0, state.nearMissCooldown - dt);
       if (state.feverTimer > 0) state.feverTimer = Math.max(0, state.feverTimer - dt);
       else if (state.fever > 0) state.fever = Math.max(0, state.fever - dt * 1.8);
@@ -2829,6 +3005,25 @@
         state.orbs[i].x -= dx;
         if (state.orbs[i].x < -60) state.orbs.splice(i, 1);
       }
+      // Mid-Level Transformation Portals update & activation!
+      for (let i = state.portals.length - 1; i >= 0; i--) {
+        const pt = state.portals[i];
+        pt.x -= dx;
+        if (!pt.used && Math.abs(pt.x - player.x) < 36) {
+          pt.used = true;
+          state.activePortalMode = pt.targetMode;
+          player.invulnTimer = Math.max(player.invulnTimer, 0.65);
+          state.obstacles = state.obstacles.filter((o) => o.x < player.x - 40 || o.x > player.x + 320);
+          applyPlayModeSetup(pt.targetMode);
+          const pCol = pt.targetMode === 'rocket' ? '#fb923c' : (pt.targetMode === 'wave' ? COLORS.cyan : (pt.targetMode === 'ball' ? '#e879f9' : (pt.targetMode === 'inverted' ? '#facc15' : '#34d399')));
+          sfx.playPortal();
+          state.shockwaves.push({ x: player.x, y: player.y, r: 24, maxR: 220, life: 0.45, maxLife: 0.45, color: pCol });
+          spawnBurst(player.x, player.y, 22, pCol, COLORS.white);
+          addPopup(player.x + 70, Math.max(105, player.y - 48), `◈ PORTAIL : ${MODE_META[pt.targetMode].label.toUpperCase()} !`, pCol);
+          updateHUD();
+        }
+        if (pt.x < -80) state.portals.splice(i, 1);
+      }
 
       for (let i = state.obstacles.length - 1; i >= 0; i--) {
         const obs = state.obstacles[i]; obs.x -= dx;
@@ -2906,6 +3101,22 @@
           b.collected = true; state.bonuses.splice(i, 1);
           if (b.kind === 'merchant') { spawnBurst(b.x + 40, b.y + 26, 26, COLORS.goldBright, COLORS.white); openMerchantShop(); return; }
           if (b.kind === 'mystery') { spawnBurst(b.x + 23, b.y + 23, 22, COLORS.goldBright, COLORS.cyan); openMysteryChoices(); return; }
+          if (b.kind === 'secret_coin') {
+            const pts = Math.round(200 * d.scoreMult * feverMult);
+            state.bonusPoints += pts; state.goldFlash = 0.55; addFever(24);
+            if (!state.demoMode && !state.isPractice) {
+              const pr = getLvlProg(lv.num);
+              if (!pr.coins[b.coinIdx]) {
+                pr.coins[b.coinIdx] = true;
+                saveLevelProgress(state.levelProgress);
+                state.bankedTickets += 2; saveBankedTickets(state.bankedTickets);
+              }
+            }
+            sfx.playSecretCoin();
+            spawnBurst(b.x + 21, b.y + 21, 24, COLORS.goldBright, COLORS.white);
+            addPopup(b.x + 20, b.y - 12, `★ PIÈCE SECRÈTE ${b.coinIdx + 1}/3 ! +${pts}`, COLORS.goldBright);
+            continue;
+          }
           if (b.kind === 'ticket') {
             state.ticketCombo = Math.min(3, state.ticketCombo + 1); state.tickets += 1; if (boss.active) state.superCharge = 3;
             if (!state.demoMode && !state.isPractice) { state.bankedTickets += 1; saveBankedTickets(state.bankedTickets); }
@@ -3370,6 +3581,17 @@
     }
 
     function drawDynamicWeather(bId) {
+      // Iconic Geometry Dash scrolling "ESSAI #X" background watermark!
+      if (state.mode === 'playing' && state.attemptBannerX > -380 && state.attemptBannerX < LOGICAL_W + 300) {
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = COLORS.white;
+        ctx.font = '900 52px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`ESSAI #${state.attemptNum}`, state.attemptBannerX, 175);
+        ctx.restore();
+      }
+      if (!state.settings.weather) return;
       const t = state.time;
       ctx.save();
       if (bId === 'transport') {
@@ -3939,10 +4161,51 @@
       ctx.fillStyle = cfg.accent; roundRect(bx, 30, bw * Math.max(0, boss.hp / boss.maxHp), 9, 5); ctx.fill();
     }
 
+    function drawPortals() {
+      for (const pt of state.portals) {
+        const pCol = pt.targetMode === 'rocket' ? '#fb923c' : (pt.targetMode === 'wave' ? COLORS.cyan : (pt.targetMode === 'ball' ? '#e879f9' : (pt.targetMode === 'inverted' ? '#facc15' : '#34d399')));
+        const cy = (CEIL_Y + GROUND_Y) * 0.5;
+        const rx = 24 + Math.sin(state.time * 9) * 3;
+        const ry = (GROUND_Y - CEIL_Y) * 0.44;
+        ctx.save();
+        ctx.translate(pt.x, cy);
+        // Outer neon gate glow
+        ctx.fillStyle = pCol + '22';
+        ctx.beginPath(); ctx.ellipse(0, 0, rx + 14, ry + 8, 0, 0, Math.PI * 2); ctx.fill();
+        // Twin energy rings
+        ctx.strokeStyle = pCol; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = COLORS.white; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.68, ry * 0.88, 0, 0, Math.PI * 2); ctx.stroke();
+        // Floating mode badge at portal center
+        const mm = MODE_META[pt.targetMode];
+        ctx.fillStyle = 'rgba(5, 13, 28, 0.9)'; roundRect(-38, -22, 76, 44, 12); ctx.fill();
+        ctx.strokeStyle = pCol; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = COLORS.white; ctx.font = '900 18px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(mm.icon, 0, -5);
+        ctx.fillStyle = pCol; ctx.font = '900 9px "Segoe UI", sans-serif';
+        ctx.fillText(mm.label.toUpperCase(), 0, 12);
+        ctx.restore();
+      }
+    }
+
     function drawBonusesAndProjectiles() {
       for (const b of state.bonuses) {
         ctx.save(); ctx.translate(b.x + b.w * 0.5, b.y + b.h * 0.5);
-        if (b.kind === 'ticket') {
+        if (b.kind === 'secret_coin') {
+          const lv = getCurrentLevel();
+          const already = !state.isEndless && getLvlProg(lv.num).coins[b.coinIdx];
+          if (already) ctx.globalAlpha = 0.48;
+          const spinW = Math.max(0.32, Math.abs(Math.cos(state.time * 4.5 + b.coinIdx)));
+          ctx.fillStyle = 'rgba(245, 202, 76, 0.28)'; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+          ctx.scale(spinW, 1);
+          ctx.fillStyle = '#f5ca4c'; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#0c1e3a'; ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('★', 0, 1);
+        } else if (b.kind === 'ticket') {
           // Realistic Notched Golden VIP 25 Ans Ticket with Specular Shine!
           ctx.fillStyle = 'rgba(245, 202, 76, 0.22)'; ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#eab308'; roundRect(-26, -14, 52, 28, 5); ctx.fill();
@@ -4201,17 +4464,24 @@
     function render() {
       ctx.save();
       ctx.scale(canvas.width / LOGICAL_W, canvas.height / LOGICAL_H);
-      if (state.shakeTimer > 0) {
+      if (state.settings.shake && state.shakeTimer > 0) {
         const mag = state.shakeIntensity * (state.shakeTimer / 0.34);
         ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
       }
       drawBiome();
+      drawPortals();
       drawObstaclesAndOrbs();
       drawBonusesAndProjectiles();
       drawBoss();
       drawChampionGhost();
       drawPlayer();
       drawHUDAndOverlays();
+      if (state.settings.showFps) {
+        ctx.fillStyle = 'rgba(5, 13, 28, 0.85)'; roundRect(12, 10, 68, 22, 6); ctx.fill();
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = '#34d399'; ctx.font = '900 11px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(`${state.fps} FPS`, 46, 21);
+      }
       ctx.restore();
     }
 
@@ -4261,6 +4531,8 @@
         rawDt = 1 / 60;
       }
       // Cap at 33ms & sub-step if > 20ms for silky-smooth locked 60 FPS physics!
+      state.fpsFrames++; state.fpsAcc += rawDt;
+      if (state.fpsAcc >= 0.4) { state.fps = Math.min(240, Math.round(state.fpsFrames / state.fpsAcc)); state.fpsFrames = 0; state.fpsAcc = 0; }
       const dt = Math.min(rawDt, 0.033);
       if (dt > 0.02) {
         update(dt * 0.5);
