@@ -730,12 +730,38 @@
       .choice-grid { grid-template-columns: 1fr; gap: 8px; } .choice-card { flex-direction: row; text-align: left; padding: 10px 12px; }
     }
     @media (max-height: 500px) {
-      .app-shell { padding: 5px 10px; gap: 5px; } .hud-bar { padding: 5px 10px; gap: 6px; flex-wrap: nowrap; }
-      .brand-logo { width: 30px; height: 30px; } .brand-sub, .footer-hints, .select-pill label, .icon-btn span { display: none; }
-      .select-pill { height: 26px; padding: 0 5px; } .icon-btn { height: 26px; padding: 0 6px; } .score-value { font-size: 15px; }
+      .app-shell { padding: 4px 8px; gap: 4px; height: 100dvh; } .hud-bar { padding: 4px 8px; gap: 6px; flex-wrap: nowrap; }
+      .brand-logo { width: 28px; height: 28px; } .brand-sub, .footer-hints, .select-pill label, .icon-btn span { display: none; }
+      .select-pill { height: 26px; padding: 0 5px; } .icon-btn { height: 26px; padding: 0 6px; } .score-value { font-size: 14px; }
       .canvas-frame { width: auto; height: 100%; max-width: 100%; aspect-ratio: 1280 / 540; }
-      .touch-icon-btn { width: 48px; height: 48px; } .touch-icon-btn.jump { width: 56px; height: 56px; }
+      .touch-icon-btn { width: 46px; height: 46px; } .touch-icon-btn.jump { width: 54px; height: 54px; }
+      .gameover-dock { bottom: 6px; gap: 5px; }
+      .go-dock-btn { padding: 5px 10px; font-size: 10px; }
+      .choice-modal, .name-modal { padding: 6px; align-items: flex-start; overflow-y: auto; }
+      .choice-panel { padding: 10px 12px 9px; border-radius: 14px; max-height: calc(100dvh - 12px); overflow-y: auto; }
+      .choice-sub { display: none; }
+      .choice-grid { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+      .choice-card { flex-direction: column; text-align: center; padding: 7px 6px; gap: 4px; border-radius: 11px; }
+      .choice-icon-wrap { width: 34px; height: 34px; border-radius: 9px; } .choice-icon-wrap svg { width: 20px; height: 20px; }
+      .choice-title { font-size: 11px; } .choice-desc { font-size: 9.5px; min-height: 0; line-height: 1.2; }
+      .choice-footer { margin-top: 7px; padding-top: 6px; } .choice-grace-hint { display: none; }
+      .merchant-wallet { padding: 3px 10px; font-size: 11px; margin-bottom: 6px; }
+      .name-card { padding: 10px 14px; border-radius: 14px; max-width: 460px; margin: auto 0; }
+      .name-badge { font-size: 10px; padding: 3px 9px; }
+      .name-score { font-size: 22px; margin: 4px 0 2px; }
+      .name-prompt { font-size: 11px; margin: 2px 0 8px; }
+      .name-form { flex-direction: row; gap: 6px; }
+      .name-input { padding: 7px 10px; font-size: 14px; min-width: 0; flex: 1; }
+      .name-submit { padding: 7px 14px; font-size: 12px; white-space: nowrap; }
+      .profile-list { max-height: 76px; margin-bottom: 6px; }
     }
+    body.kbd-open .name-modal.visible {
+      position: fixed; inset: 0 0 auto 0; height: var(--vv-h, 52dvh); z-index: 95;
+      align-items: flex-start; justify-content: center; padding: 6px 10px; overflow-y: auto;
+    }
+    body.kbd-open .name-card { padding: 8px 12px; margin: 0 auto; }
+    body.kbd-open .name-prompt, body.kbd-open .profile-list { display: none; }
+    body.kbd-open .name-score { font-size: 17px; margin: 2px 0 6px; }
   </style>
 </head>
 <body>
@@ -1065,7 +1091,7 @@
             <p class="name-prompt" style="margin-top:6px;">Choisissez votre profil ou créez-en un nouveau (chacun garde ses Skins, Upgrades, XP &amp; Pièces Secrètes) :</p>
             <div class="profile-list" id="profileList"></div>
             <form class="name-form" id="profileForm" autocomplete="off">
-              <input class="name-input" id="profileInput" type="text" maxlength="14" placeholder="Nouveau prénom..." aria-label="Nouveau prénom pilote" />
+              <input class="name-input" id="profileInput" type="text" maxlength="14" enterkeyhint="done" placeholder="Nouveau prénom..." aria-label="Nouveau prénom pilote" />
               <button class="name-submit" type="submit">Créer / Jouer</button>
             </form>
             <button class="choice-reroll-btn" id="btnCloseProfile" type="button" style="margin-top:10px;">Fermer</button>
@@ -1078,7 +1104,7 @@
             <div class="name-score" id="nameScoreDisplay">0 PTS</div>
             <p class="name-prompt">Entrez votre Prénom ou Pseudo pour le podium du jour :</p>
             <form class="name-form" id="nameForm" autocomplete="off">
-              <input class="name-input" id="nameInput" type="text" maxlength="14" placeholder="Votre prénom..." aria-label="Votre prénom ou pseudo" />
+              <input class="name-input" id="nameInput" type="text" maxlength="14" enterkeyhint="done" placeholder="Votre prénom..." aria-label="Votre prénom ou pseudo" />
               <button class="name-submit" type="submit">Valider</button>
             </form>
           </div>
@@ -1557,9 +1583,12 @@
       if (!profileModal) return;
       persistActiveProfile(); renderProfileModal();
       profileModal.classList.add('visible');
-      if (profileInput) { profileInput.value = ''; setTimeout(() => profileInput.focus(), 40); }
+      if (profileInput) {
+        profileInput.value = '';
+        if (!document.body.classList.contains('is-touch')) setTimeout(() => profileInput.focus(), 40);
+      }
     }
-    function closeProfileModal() { if (profileModal) profileModal.classList.remove('visible'); }
+    function closeProfileModal() { if (profileModal) profileModal.classList.remove('visible'); document.body.classList.remove('kbd-open'); }
     if (menuVaultPill) menuVaultPill.addEventListener('click', (e) => { e.stopPropagation(); openProfileModal(); sfx.playClick(); });
     if (btnCloseProfile) btnCloseProfile.addEventListener('click', (e) => { e.stopPropagation(); closeProfileModal(); });
     if (profileForm) profileForm.addEventListener('submit', (e) => { e.preventDefault(); if (profileInput && profileInput.value.trim()) { switchActiveProfile(profileInput.value); sfx.playNewRecord(); } closeProfileModal(); });
@@ -3009,9 +3038,27 @@
       nameScoreDisplay.textContent = `${Math.floor(state.score).toLocaleString('fr-FR')} PTS`;
       try { nameInput.value = state.activeProfile || localStorage.getItem('gt_logistics_last_player') || ''; } catch { nameInput.value = ''; }
       nameModal.classList.add('visible'); updateHUD();
-      setTimeout(() => { nameInput.focus(); nameInput.select(); }, 40);
+      // On Android/iOS touch devices, don't force-open the virtual keyboard if a name is already pre-filled!
+      if (!document.body.classList.contains('is-touch') || !nameInput.value.trim()) {
+        setTimeout(() => { nameInput.focus(); nameInput.select(); }, 40);
+      }
     }
-    function closeNameModal() { state.awaitingName = false; nameModal.classList.remove('visible'); state.gameOverLockTimer = 0.25; updateHUD(); }
+    function closeNameModal() { state.awaitingName = false; nameModal.classList.remove('visible'); document.body.classList.remove('kbd-open'); state.gameOverLockTimer = 0.25; updateHUD(); }
+    if (window.visualViewport) {
+      const syncVisualViewport = () => {
+        const vh = window.visualViewport.height;
+        document.documentElement.style.setProperty('--vv-h', `${Math.round(vh)}px`);
+        const isKbd = vh < window.innerHeight * 0.78 && (document.activeElement === nameInput || document.activeElement === profileInput);
+        document.body.classList.toggle('kbd-open', isKbd);
+      };
+      window.visualViewport.addEventListener('resize', syncVisualViewport);
+      window.visualViewport.addEventListener('scroll', syncVisualViewport);
+      [nameInput, profileInput].forEach((el) => {
+        if (!el) return;
+        el.addEventListener('focus', () => setTimeout(syncVisualViewport, 120));
+        el.addEventListener('blur', () => { document.body.classList.remove('kbd-open'); setTimeout(resizeCanvas, 120); });
+      });
+    }
     nameForm.addEventListener('submit', (e) => { e.preventDefault(); insertTop5Entry(nameInput.value, state.score); sfx.playBonus(2); closeNameModal(); });
 
     levelSelect.addEventListener('change', () => { const v = levelSelect.value; startLevel(v === 'endless' ? 'endless' : parseInt(v, 10), false); levelSelect.blur(); });
