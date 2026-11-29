@@ -1698,6 +1698,8 @@
       isPractice: false, checkpoint: null,
       settings: loadSettings(), levelProgress: loadLevelProgress(),
       rngSeed: 1337, portals: [], activePortalMode: null, spawnedPortals: [false, false], spawnedCoins: [false, false, false],
+      spawnedFunPortal: false, speedPortalMult: 1.0, miniMode: false,
+      stylePoints: 0, styleRank: 'C', styleMult: 1.0, camZoom: 1.0, camZoomTarget: 1.0,
       attemptNum: 1, attemptBannerX: -999, fps: 60, fpsFrames: 0, fpsAcc: 0,
       magnetTimer: 0, doubleParcelTimer: 0, slowMoTimer: 0,
       bulldozerTimer: 0, overdriveTimer: 0, droneTimer: 0, droneFireCooldown: 0,
@@ -1729,7 +1731,7 @@
       held: false, justPressed: false,
       wheelAngle: 0, rot: 0, beaconPhase: 0,
       squashX: 1, squashY: 1,
-      ballHoverTimer: 0, ballCanBrake: true,
+      ballHoverTimer: 0, ballCanBrake: true, coyoteTimer: 0, jumpBufferTimer: 0,
       hasShield: false, invulnTimer: 0, parcelCooldown: 0
     };
 
@@ -1893,6 +1895,9 @@
       const lv = getCurrentLevel();
       state.activePortalMode = null; state.portals.length = 0;
       state.spawnedPortals = [false, false]; state.spawnedCoins = [false, false, false];
+      state.spawnedFunPortal = false; state.speedPortalMult = 1.0; state.miniMode = false;
+      state.stylePoints = 0; state.styleRank = 'C'; state.styleMult = 1.0; state.camZoom = 1.0; state.camZoomTarget = 1.0;
+      player.coyoteTimer = 0; player.jumpBufferTimer = 0;
       seedLevelRNG(lv.num);
       if (!state.demoMode && !state.isEndless) {
         const pr = getLvlProg(lv.num);
@@ -1969,6 +1974,7 @@
       levelSelect.value = String(state.levelIdx);
       state.rocketBoostTimer = 0; state.activePortalMode = null; state.portals.length = 0;
       state.spawnedPortals = [false, false]; state.spawnedCoins = [false, false, false];
+      state.spawnedFunPortal = false; state.speedPortalMult = 1.0; state.miniMode = false;
       const nextLv = getCurrentLevel();
       seedLevelRNG(nextLv.num);
       const nextPm = getPlayMode();
@@ -2059,9 +2065,9 @@
     }
 
     function getSpawnPlayMode() {
-      // If an uncrossed Portal is already queued on the track, ALL new obstacles behind it match the Portal's target mode!
+      // If an uncrossed Mode Portal is already queued on the track, ALL new obstacles behind it match the Portal's target mode!
       for (let i = state.portals.length - 1; i >= 0; i--) {
-        if (!state.portals[i].used) return state.portals[i].targetMode;
+        if (!state.portals[i].used && state.portals[i].targetMode) return state.portals[i].targetMode;
       }
       return getBasePlayMode();
     }
@@ -2186,10 +2192,10 @@
       const segCount = lvNum <= 3 ? 2 : (lvNum <= 9 ? (Math.random() < 0.65 ? 2 : 3) : (Math.random() < 0.45 ? 2 : 3));
       // Progressive element unlocks across the 25 levels!
       let pool;
-      if (lvNum <= 3) pool = ['block', 'spike', 'pad_jump'];
-      else if (lvNum <= 7) pool = ['block', 'spike', 'saw', 'laser', 'pad_jump'];
-      else if (lvNum <= 14) pool = ['block', 'spike', 'saw', 'laser', 'crate', 'pad_jump'];
-      else pool = ['block', 'spike', 'saw', 'laser', 'drone', 'crate', 'pad_jump'];
+      if (lvNum <= 3) pool = ['block', 'spike', 'pad_jump', 'high_road'];
+      else if (lvNum <= 7) pool = ['block', 'spike', 'saw', 'laser', 'pad_jump', 'high_road'];
+      else if (lvNum <= 14) pool = ['block', 'spike', 'saw', 'laser', 'crate', 'pad_jump', 'high_road'];
+      else pool = ['block', 'spike', 'saw', 'laser', 'drone', 'crate', 'pad_jump', 'high_road'];
 
       let prevElev = 0;
       for (let i = 0; i < segCount; i++) {
@@ -2217,6 +2223,16 @@
           }
           prevElev = elev;
           cursorX += bw + Math.round(rand(135, 205) * easeMult * spdFactor);
+        } else if (elem === 'high_road' && !isInv) {
+          // FUN RISK-REWARD BIFURCATION: safe low runway below OR jump onto the golden high bridge for 3 Tickets!
+          state.obstacles.push({ kind: 'pad', type: 'pad', biome: bId, x: cursorX, y: GROUND_Y, w: 46, h: 16, triggered: false });
+          const bw = 210, elev = 108;
+          state.obstacles.push(makeRandomBlock(bId, cursorX + 105, GROUND_Y - elev, bw, 32, false, lvNum));
+          for (let t = 0; t < 3; t++) {
+            state.bonuses.push({ kind: 'ticket', x: cursorX + 122 + t * 62, y: GROUND_Y - elev - 74, baseY: GROUND_Y - elev - 74, w: 50, h: 30, phase: t * 0.8, collected: false });
+          }
+          prevElev = 0;
+          cursorX += 335 + Math.round(rand(155, 225) * easeMult * spdFactor);
         } else if (elem === 'pad_jump' && !isInv) {
           state.obstacles.push({ kind: 'pad', type: 'pad', biome: bId, x: cursorX, y: GROUND_Y, w: 48, h: 16, triggered: false });
           const hzW = lvNum <= 4 ? 54 : Math.round(rand(62, 92));
@@ -2698,19 +2714,24 @@
         return;
       }
 
-      // Cube or Inverted mode jump + double-jump
-      if (player.grounded) {
-        player.vy = -825 * player.gravDir;
-        player.grounded = false; player.jumpCount = 1;
+      // Cube or Inverted mode jump + Celeste Coyote Time (95ms) + Jump Buffering + Mini-Fenwick snappiness!
+      const canGroundJump = player.grounded || player.coyoteTimer > 0;
+      const jumpPower = state.miniMode ? 785 : 825;
+      if (canGroundJump) {
+        player.vy = -jumpPower * player.gravDir;
+        player.grounded = false; player.coyoteTimer = 0; player.jumpBufferTimer = 0; player.jumpCount = 1;
         player.squashX = 0.85; player.squashY = 1.18;
         sfx.playJump(false);
         spawnDust(player.x, player.y + player.halfH * player.gravDir, 7, getCurrentBiome().accent);
       } else if (player.jumpCount < (state.jetpackTimer > 0 ? 4 : 2)) {
-        player.vy = -730 * player.gravDir;
-        player.jumpCount += 1;
+        player.vy = -(state.miniMode ? 695 : 730) * player.gravDir;
+        player.jumpCount += 1; player.jumpBufferTimer = 0;
         player.squashX = 0.88; player.squashY = 1.14;
         sfx.playJump(true);
         spawnBurst(player.x, player.y, 10, state.jetpackTimer > 0 ? '#34d399' : getCurrentBiome().accent, COLORS.white);
+      } else {
+        // Queue Jump Buffer (115ms) so pressing right before landing fires on the exact landing frame!
+        player.jumpBufferTimer = 0.115;
       }
     }
 
@@ -2772,6 +2793,53 @@
     }
     function addPopup(x, y, text, color = COLORS.goldBright) { state.popups.push({ x, y, text, color, life: 1.15, maxLife: 1.15 }); }
 
+    function triggerHaptic(ms = 22, strong = 0.35) {
+      if (state.demoMode) return;
+      try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+      try {
+        const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+        for (const gp of pads) {
+          if (gp && gp.vibrationActuator && gp.vibrationActuator.playEffect) {
+            gp.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 }).catch(() => {});
+          }
+        }
+      } catch {}
+    }
+
+    function addStyle(pts) {
+      if (state.mode !== 'playing') return;
+      state.stylePoints = Math.min(100, state.stylePoints + pts);
+      updateStyleRank();
+    }
+    function updateStyleRank() {
+      const sp = state.stylePoints;
+      if (sp >= 85) { state.styleRank = 'SS'; state.styleMult = 1.5; }
+      else if (sp >= 65) { state.styleRank = 'S'; state.styleMult = 1.35; }
+      else if (sp >= 40) { state.styleRank = 'A'; state.styleMult = 1.2; }
+      else if (sp >= 20) { state.styleRank = 'B'; state.styleMult = 1.1; }
+      else { state.styleRank = 'C'; state.styleMult = 1.0; }
+    }
+
+    const _gpPrev = { jump: false, throwB: false, pause: false, cp: false };
+    function pollGamepad() {
+      if (!navigator.getGamepads) return;
+      const pads = navigator.getGamepads();
+      let gp = null;
+      for (const p of pads) { if (p && p.connected) { gp = p; break; } }
+      if (!gp) return;
+      const b = gp.buttons;
+      const jumpNow = Boolean((b[0] && b[0].pressed) || (b[7] && b[7].pressed) || (b[12] && b[12].pressed));
+      const throwNow = Boolean((b[1] && b[1].pressed) || (b[2] && b[2].pressed) || (b[5] && b[5].pressed));
+      const cpNow = Boolean(b[3] && b[3].pressed);
+      const pauseNow = Boolean(b[9] && b[9].pressed);
+      if (jumpNow && !_gpPrev.jump) triggerActionPress();
+      else if (!jumpNow && _gpPrev.jump) triggerActionRelease();
+      if (throwNow && !_gpPrev.throwB && state.mode === 'playing' && boss.active) throwParcel();
+      if (cpNow && !_gpPrev.cp && state.isPractice && state.mode === 'playing') placeCheckpoint();
+      if (pauseNow && !_gpPrev.pause) togglePause();
+      _gpPrev.jump = jumpNow; _gpPrev.throwB = throwNow; _gpPrev.cp = cpNow; _gpPrev.pause = pauseNow;
+    }
+
     function addFever(amount) {
       if (state.mode !== 'playing' || state.feverTimer > 0) return;
       state.fever = Math.min(100, state.fever + amount);
@@ -2780,6 +2848,8 @@
         state.feverTimer = 8.0;
         state.goldFlash = 0.72;
         state.shakeTimer = 0.22; state.shakeIntensity = 6;
+        state.camZoom = 1.035;
+        triggerHaptic(55, 0.65);
         progressMission('fever', 1);
         sfx.playFever();
         state.shockwaves.push({ x: player.x, y: player.y, r: 22, maxR: 260, life: 0.48, maxLife: 0.48, color: COLORS.goldBright });
@@ -2791,6 +2861,7 @@
     function rectsOverlap(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
 
     function update(dt) {
+      pollGamepad();
       if (state.bossSlowMoTimer > 0) {
         state.bossSlowMoTimer = Math.max(0, state.bossSlowMoTimer - dt);
         dt *= 0.36;
@@ -2929,6 +3000,15 @@
           const targetM = lv.mode; // Return to level's signature mode for the final stretch!
           if (targetM !== pm) spawnPortalClean(targetM);
         }
+        // Fun Mid-Level Speed / Mini-Fenwick Portal at 52% on levels 4+!
+        if (!state.spawnedFunPortal && lv.num >= 4 && lvPct >= 0.52) {
+          state.spawnedFunPortal = true;
+          const funTypes = ['speed_fast', 'mini', 'speed_slow'];
+          const fType = funTypes[lv.num % funTypes.length];
+          let maxObsX = LOGICAL_W + 90;
+          for (const o of state.obstacles) maxObsX = Math.max(maxObsX, o.x + o.w + 150);
+          state.portals.push({ x: maxObsX, funType: fType, used: false });
+        }
       }
       // 3 Secret Star Coins per level (at 25%, 55%, 82%!)
       if (!state.isEndless && !boss.active) {
@@ -2945,6 +3025,12 @@
       if (state.nearMissCooldown > 0) state.nearMissCooldown = Math.max(0, state.nearMissCooldown - dt);
       if (state.feverTimer > 0) state.feverTimer = Math.max(0, state.feverTimer - dt);
       else if (state.fever > 0) state.fever = Math.max(0, state.fever - dt * 1.8);
+      if (state.stylePoints > 0) { state.stylePoints = Math.max(0, state.stylePoints - dt * 4.2); updateStyleRank(); }
+      if (player.coyoteTimer > 0) player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+      if (player.jumpBufferTimer > 0) player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - dt);
+      // Dynamic Arcade Camera: subtle wide view at high speed/aerial, smooth return to 1.0!
+      state.camZoomTarget = (pm === 'rocket' || pm === 'wave' || state.speedPortalMult > 1.1) ? 0.965 : 1.0;
+      state.camZoom += (state.camZoomTarget - state.camZoom) * Math.min(1, dt * 4.5);
       if (!state.demoMode && state.ghostRec.length < 1800) {
         state.ghostSampleAcc += dt;
         if (state.ghostSampleAcc >= 0.1) {
@@ -2952,10 +3038,10 @@
           state.ghostRec.push([Math.round(player.y), Math.round(player.rot * 100) / 100, pm[0]]);
         }
       }
-      let spd = lv.speed * d.speedMult; if (state.slowMoTimer > 0) spd *= 0.75;
+      let spd = lv.speed * d.speedMult * state.speedPortalMult; if (state.slowMoTimer > 0) spd *= 0.75;
       state.speed = spd; const dx = state.speed * dt;
       const feverMult = state.feverTimer > 0 ? 3 : 1;
-      const overdriveMult = (state.overdriveTimer > 0 ? 2 : 1) * state.permScoreMult * feverMult;
+      const overdriveMult = (state.overdriveTimer > 0 ? 2 : 1) * state.permScoreMult * feverMult * state.styleMult;
       state.distance += dx * overdriveMult;
       state.score = Math.floor(state.distance * 0.042 * d.scoreMult) + state.bonusPoints;
 
@@ -3035,7 +3121,17 @@
             }
           }
         }
-        if (!landed) player.grounded = false;
+        const wasGrounded = player.grounded;
+        if (!landed) {
+          if (wasGrounded && player.vy * player.gravDir >= 0) player.coyoteTimer = 0.095; // Celeste Coyote Time!
+          player.grounded = false;
+        } else {
+          player.coyoteTimer = 0.095;
+          if (player.jumpBufferTimer > 0 && (pm === 'cube' || pm === 'inverted')) {
+            player.jumpBufferTimer = 0;
+            handleTapAction();
+          }
+        }
 
         // Geometry Dash Auto-Jump while holding Space/Click in Cube/Inverted mode!
         if (player.held && player.grounded && (pm === 'cube' || pm === 'inverted')) {
@@ -3095,7 +3191,8 @@
             if (!pr.isSuper) state.superCharge = Math.min(3, state.superCharge + 1);
             const pts = Math.round((pr.isSuper ? 120 : 50) * d.scoreMult * feverMult);
             state.bonusPoints += pts; state.shakeTimer = 0.16; state.shakeIntensity = pr.isSuper ? 8 : 5;
-            addFever(pr.isSuper ? 22 : 14);
+            state.camZoom = pr.isSuper ? 1.032 : 1.018;
+            addFever(pr.isSuper ? 22 : 14); addStyle(pr.isSuper ? 22 : 14); triggerHaptic(pr.isSuper ? 42 : 20, pr.isSuper ? 0.6 : 0.3);
             sfx.playBossHit(pr.isSuper); spawnBurst(pr.x, pr.y, 16, COLORS.goldBright, boss.config.accent);
             addPopup(boss.x, boss.y - 54, pr.isSuper ? `+${pts} ★ SUPER ×2 !` : `+${pts} 📦 IMPACT !`, COLORS.goldBright);
             if (boss.hp <= 0) {
@@ -3156,21 +3253,41 @@
         state.orbs[i].x -= dx;
         if (state.orbs[i].x < -60) state.orbs.splice(i, 1);
       }
-      // Mid-Level Transformation Portals update & activation!
+      // Mid-Level Transformation & Speed/Mini Portals update & activation!
       for (let i = state.portals.length - 1; i >= 0; i--) {
         const pt = state.portals[i];
         pt.x -= dx;
         if (!pt.used && Math.abs(pt.x - player.x) < 36) {
           pt.used = true;
-          state.activePortalMode = pt.targetMode;
-          player.invulnTimer = Math.max(player.invulnTimer, 0.75);
-          purgeIncompatibleObstacles(pt.targetMode, player.x - 40);
-          applyPlayModeSetup(pt.targetMode);
-          const pCol = pt.targetMode === 'rocket' ? '#fb923c' : (pt.targetMode === 'wave' ? COLORS.cyan : (pt.targetMode === 'ball' ? '#e879f9' : (pt.targetMode === 'inverted' ? '#facc15' : '#34d399')));
-          sfx.playPortal();
-          state.shockwaves.push({ x: player.x, y: player.y, r: 24, maxR: 220, life: 0.45, maxLife: 0.45, color: pCol });
-          spawnBurst(player.x, player.y, 22, pCol, COLORS.white);
-          addPopup(player.x + 70, Math.max(105, player.y - 48), `◈ PORTAIL : ${MODE_META[pt.targetMode].label.toUpperCase()} !`, pCol);
+          state.camZoom = 1.03;
+          triggerHaptic(32, 0.45);
+          addStyle(14);
+          if (pt.funType) {
+            sfx.playPortal();
+            if (pt.funType === 'speed_fast') {
+              state.speedPortalMult = 1.22;
+              state.shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 190, life: 0.4, maxLife: 0.4, color: '#fb923c' });
+              addPopup(player.x + 68, Math.max(105, player.y - 48), '»» TURBO VITESSE ×1.22 !', '#fb923c');
+            } else if (pt.funType === 'speed_slow') {
+              state.speedPortalMult = 0.85;
+              state.shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 190, life: 0.4, maxLife: 0.4, color: '#38bdf8' });
+              addPopup(player.x + 68, Math.max(105, player.y - 48), '« PORTAIL ZEN ×0.85 !', '#38bdf8');
+            } else if (pt.funType === 'mini') {
+              state.miniMode = !state.miniMode;
+              state.shockwaves.push({ x: player.x, y: player.y, r: 20, maxR: 190, life: 0.4, maxLife: 0.4, color: '#c084fc' });
+              addPopup(player.x + 68, Math.max(105, player.y - 48), state.miniMode ? '✦ MINI-FENWICK ACTIVÉ !' : '✦ TAILLE NORMALE !', '#c084fc');
+            }
+          } else {
+            state.activePortalMode = pt.targetMode;
+            player.invulnTimer = Math.max(player.invulnTimer, 0.75);
+            purgeIncompatibleObstacles(pt.targetMode, player.x - 40);
+            applyPlayModeSetup(pt.targetMode);
+            const pCol = pt.targetMode === 'rocket' ? '#fb923c' : (pt.targetMode === 'wave' ? COLORS.cyan : (pt.targetMode === 'ball' ? '#e879f9' : (pt.targetMode === 'inverted' ? '#facc15' : '#34d399')));
+            sfx.playPortal();
+            state.shockwaves.push({ x: player.x, y: player.y, r: 24, maxR: 220, life: 0.45, maxLife: 0.45, color: pCol });
+            spawnBurst(player.x, player.y, 22, pCol, COLORS.white);
+            addPopup(player.x + 70, Math.max(105, player.y - 48), `◈ PORTAIL : ${MODE_META[pt.targetMode].label.toUpperCase()} !`, pCol);
+          }
           updateHUD();
         }
         if (pt.x < -80) state.portals.splice(i, 1);
@@ -3230,7 +3347,7 @@
                 state.nearMissCooldown = 0.52;
                 const nmPts = Math.round(75 * d.scoreMult * feverMult);
                 state.bonusPoints += nmPts;
-                addFever(18);
+                addFever(18); addStyle(22); triggerHaptic(18, 0.25);
                 progressMission('nearmiss', 1);
                 sfx.playNearMiss();
                 spawnBurst(player.x, player.y, 10, COLORS.cyan, COLORS.white);
@@ -3271,7 +3388,7 @@
           if (b.kind === 'ticket') {
             state.ticketCombo = Math.min(3, state.ticketCombo + 1); state.tickets += 1; if (boss.active) state.superCharge = 3;
             if (!state.demoMode && !state.isPractice) { state.bankedTickets += 1; saveBankedTickets(state.bankedTickets); }
-            addFever(16);
+            addFever(16); addStyle(16); triggerHaptic(14, 0.2);
             progressMission('tickets', 1);
             const pts = Math.round(state.ticketCombo * 100 * d.scoreMult * state.permScoreMult * (state.overdriveTimer > 0 ? 3 : 1) * feverMult);
             state.bonusPoints += pts; state.goldFlash = 0.4; sfx.playBonus(state.ticketCombo);
@@ -3922,7 +4039,8 @@
 
       ctx.save();
       ctx.translate(player.x, player.y);
-      ctx.scale(player.squashX, player.squashY * (pm === 'inverted' || (pm === 'ball' && player.gravDir === -1) ? -1 : 1));
+      const miniSc = state.miniMode ? 0.74 : 1;
+      ctx.scale(player.squashX * miniSc, player.squashY * miniSc * (pm === 'inverted' || (pm === 'ball' && player.gravDir === -1) ? -1 : 1));
       ctx.rotate(player.rot);
 
       if (pm === 'wave') {
@@ -4369,8 +4487,16 @@
 
     function drawPortals() {
       for (const pt of state.portals) {
-        const pCol = pt.targetMode === 'rocket' ? '#fb923c' : (pt.targetMode === 'wave' ? COLORS.cyan : (pt.targetMode === 'ball' ? '#e879f9' : (pt.targetMode === 'inverted' ? '#facc15' : '#34d399')));
-        const mm = MODE_META[pt.targetMode];
+        let pCol = '#34d399', pIcon = '◈', pLabel = 'PORTAIL';
+        if (pt.funType) {
+          if (pt.funType === 'speed_fast') { pCol = '#fb923c'; pIcon = '»»'; pLabel = 'TURBO'; }
+          else if (pt.funType === 'speed_slow') { pCol = '#38bdf8'; pIcon = '«'; pLabel = 'ZEN'; }
+          else { pCol = '#c084fc'; pIcon = '✦'; pLabel = 'MINI'; }
+        } else {
+          pCol = pt.targetMode === 'rocket' ? '#fb923c' : (pt.targetMode === 'wave' ? COLORS.cyan : (pt.targetMode === 'ball' ? '#e879f9' : (pt.targetMode === 'inverted' ? '#facc15' : '#34d399')));
+          const mm = MODE_META[pt.targetMode];
+          pIcon = mm.icon; pLabel = mm.label.toUpperCase();
+        }
         // UX PRE-ALERT: right-edge incoming warning pill while portal is still off-screen!
         if (!pt.used && pt.x > LOGICAL_W - 10) {
           const eta = Math.max(0.1, (pt.x - player.x) / Math.max(300, state.speed));
@@ -4382,7 +4508,7 @@
           ctx.strokeStyle = pCol; ctx.lineWidth = 2.2; ctx.stroke();
           ctx.fillStyle = pCol; ctx.fillRect(px + 2, py + 6, 4, ph - 12);
           ctx.font = '900 11px "Segoe UI", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.fillStyle = COLORS.white; ctx.fillText(`${mm.icon} PORTAIL ${mm.label.toUpperCase()}`, px + 14, py + 14);
+          ctx.fillStyle = COLORS.white; ctx.fillText(`${pIcon} PORTAIL ${pLabel}`, px + 14, py + 14);
           ctx.fillStyle = pCol; ctx.font = '800 10px monospace';
           ctx.fillText(`◀ APPROCHE • ${eta.toFixed(1)}s`, px + 14, py + 28);
           ctx.restore();
@@ -4441,7 +4567,7 @@
         ctx.strokeStyle = pCol; ctx.lineWidth = 1.8; ctx.stroke();
         ctx.fillStyle = COLORS.white; ctx.font = '900 11px "Segoe UI", sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(`${mm.icon} ${mm.label.toUpperCase()}`, 0, hy + 13.5);
+        ctx.fillText(`${pIcon} ${pLabel}`, 0, hy + 13.5);
         ctx.restore();
       }
     }
@@ -4604,6 +4730,17 @@
         ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; roundRect(fx + 9, fy + 20, fw - 18, 6, 3); ctx.fill();
         ctx.fillStyle = fActive ? COLORS.goldBright : (fPct > 0.7 ? '#e879f9' : COLORS.cyan);
         roundRect(fx + 9, fy + 20, (fw - 18) * fPct, 6, 3); ctx.fill();
+        // Arcade Style Rank Crest (C -> B -> A -> S -> SS 25 ANS!) left of Fever Gauge
+        if (state.stylePoints >= 15 || state.styleRank !== 'C') {
+          const sx = fx - 64, sy = fy;
+          const rCol = state.styleRank === 'SS' ? COLORS.goldBright : (state.styleRank === 'S' ? '#e879f9' : (state.styleRank === 'A' ? COLORS.cyan : (state.styleRank === 'B' ? '#34d399' : '#94a3b8')));
+          ctx.fillStyle = 'rgba(5, 13, 28, 0.9)'; roundRect(sx, sy, 56, 32, 9); ctx.fill();
+          ctx.strokeStyle = rCol; ctx.lineWidth = state.styleRank === 'SS' ? 2.2 : 1.5; ctx.stroke();
+          ctx.fillStyle = rCol; ctx.font = '900 15px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(state.styleRank, sx + 28, sy + 16);
+          ctx.fillStyle = '#e2e8f0'; ctx.font = '800 8.5px monospace';
+          ctx.fillText(`×${state.styleMult.toFixed(1)}`, sx + 28, sy + 27);
+        }
         ctx.restore();
       }
 
@@ -4720,6 +4857,11 @@
     function render() {
       ctx.save();
       ctx.scale(canvas.width / LOGICAL_W, canvas.height / LOGICAL_H);
+      if (Math.abs(state.camZoom - 1) > 0.001) {
+        ctx.translate(LOGICAL_W * 0.5, LOGICAL_H * 0.5);
+        ctx.scale(state.camZoom, state.camZoom);
+        ctx.translate(-LOGICAL_W * 0.5, -LOGICAL_H * 0.5);
+      }
       if (state.settings.shake && state.shakeTimer > 0) {
         const mag = state.shakeIntensity * (state.shakeTimer / 0.34);
         ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
