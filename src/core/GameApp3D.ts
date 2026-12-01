@@ -47,8 +47,8 @@ import { World3D, type Projectile3DState } from '../rendering3d/World3D';
 import { leaderboardService, type GhostSample } from '../services/leaderboardService';
 import { profileService, type ToastNotice } from '../services/profileService';
 
-type AppView = 'menu' | 'garage' | 'playing';
-type DrawerTab = 'none' | 'levels' | 'missions' | 'options' | 'help';
+type AppView = 'menu' | 'garage' | 'levels' | 'playing';
+type DrawerTab = 'none' | 'missions' | 'options' | 'help';
 
 export interface RunOptions {
   levelIdx?: number;
@@ -98,6 +98,8 @@ export class GameApp3D {
   private garageYaw = 0;
   private garageDragging = false;
   private garageLastX = 0;
+  private selectedMapLvIdx = 0;
+  private selectedChapter = 0;
   private runOpts: RunOptions = {};
 
   private levelIdx = 0;
@@ -281,6 +283,8 @@ export class GameApp3D {
       this.updateTitleShowcase(dt);
     } else if (this.view === 'garage') {
       this.updateGarageTurntable(dt);
+    } else if (this.view === 'levels') {
+      this.updateLevelMapShowcase(dt);
     } else {
       this.updateGame(dt);
     }
@@ -356,6 +360,59 @@ export class GameApp3D {
     this.ghostMesh.sync(false, 0, 0, this.timeSec);
 
     this.camRig.updateGarageCamera(dt);
+  }
+
+  private updateLevelMapShowcase(dt: number): void {
+    this.timeSec += dt;
+    const lv = LEVELS[this.selectedMapLvIdx] || LEVELS[0];
+    this.turntableMesh.visible = false;
+    // Live 3D Biome morphs immediately to the selected level's world!
+    this.biome3D.setBiome(lv.biome);
+    this.biome3D.update(13 * dt, this.timeSec);
+
+    // Live 3D vehicle preview matches the selected level's gameplay mode!
+    this.p1.alive = true;
+    this.p1.mode = lv.mode;
+    this.p1.gravityDir = lv.mode === 'inverted' ? -1 : 1;
+    this.p1.x = 640;
+    this.p1.y = lv.mode === 'inverted' ? CEIL_Y + 6 : lv.mode === 'rocket' || lv.mode === 'wave' ? 250 : GROUND_Y - this.p1.h;
+    this.p1.rotation = 0;
+    this.p1.scaleX = 1.05;
+    this.p1.scaleY = 1.05;
+    this.p1Mesh.sync(
+      this.p1,
+      profileService.getProfile().skinId,
+      this.timeSec,
+      dt,
+      false,
+      false,
+      profileService.getCompletionStats().isPlatinum,
+    );
+    this.p1Mesh.root.rotation.y = 0.18;
+    this.p2Mesh.root.visible = false;
+
+    // If the selected level is a Boss level, show the live 3D Boss hovering in the background!
+    if (lv.boss) {
+      const bcfg = BOSS_CONFIGS[lv.boss];
+      this.bossMesh.sync(
+        {
+          cfg: bcfg,
+          x: LOGICAL_W - 220,
+          y: 230 + Math.sin(this.timeSec * 2.2) * 35,
+          hp: bcfg.baseHp,
+          maxHp: bcfg.baseHp,
+          hitFlash: 0,
+          fireTimer: 9,
+          telegraphTimer: 0,
+          shieldActive: bcfg.shield,
+        },
+        this.timeSec,
+      );
+    } else {
+      this.bossMesh.sync(null, this.timeSec);
+    }
+    this.ghostMesh.sync(false, 0, 0, this.timeSec);
+    this.camRig.updateTitleCamera(dt, this.timeSec);
   }
 
   // ===========================================================================
@@ -1465,24 +1522,144 @@ export class GameApp3D {
     });
   }
 
+  private renderCampaignMapUI(): void {
+    const chapters = [
+      { id: 0, title: 'CH.1 • LOGISTIQUE & FRET', sub: 'Niv. 1 – 5', accent: '#f5ca4c' },
+      { id: 1, title: 'CH.2 • HIGH-TECH & ORBITE', sub: 'Niv. 6 – 10', accent: '#38bdf8' },
+      { id: 2, title: 'CH.3 • DÉFENSE & FOLLOW GT', sub: 'Niv. 11 – 15', accent: '#60a5fa' },
+      { id: 3, title: 'CH.4 • CYBER & DATA', sub: 'Niv. 16 – 20', accent: '#e879f9' },
+      { id: 4, title: 'CH.5 • LE GRAAL 25 ANS', sub: 'Niv. 21 – 25', accent: '#fbbf24' },
+    ];
+
+    const startIdx = this.selectedChapter * 5;
+    const chLevels = LEVELS.slice(startIdx, startIdx + 5);
+    const selLv = LEVELS[this.selectedMapLvIdx] || chLevels[0];
+    const selPr = profileService.getLevelProgress(selLv.num);
+    const selMedal = getLevelMedal(selPr);
+    const selBiome = BIOME_META[selLv.biome];
+    const selMode = MODE_META[selLv.mode];
+    const cs = profileService.getCompletionStats();
+    const speedStars = selLv.speed >= 640 ? '⚡⚡⚡⚡' : selLv.speed >= 575 ? '⚡⚡⚡' : selLv.speed >= 515 ? '⚡⚡' : '⚡';
+
+    this.uiOverlay.innerHTML = `
+      <div class="gt-map-hud">
+        <!-- Top Bar -->
+        <header class="gt-map-top">
+          <button id="btnMapBack" class="gt-btn">← RETOUR AU HALL</button>
+          <div class="gt-map-summary">
+            <span class="gt-pill gold">🗺 ${cs.lvDone}/25 Niveaux</span>
+            <span class="gt-pill">⭐ ${cs.totalCoins}/75 Pièces</span>
+            <span class="gt-pill">🥇 ${cs.goldMedals} Or</span>
+          </div>
+        </header>
+
+        <!-- 5 Story Chapter Tabs -->
+        <nav class="gt-chapter-tabs">
+          ${chapters
+            .map((ch) => {
+              const chDone = LEVELS.slice(ch.id * 5, ch.id * 5 + 5).filter((l) => profileService.getLevelProgress(l.num).bestPct >= 100).length;
+              return `<button class="gt-ch-tab ${this.selectedChapter === ch.id ? 'active' : ''}" data-ch="${ch.id}" style="--ch-col:${ch.accent}">
+                <strong>${ch.title}</strong>
+                <span>${ch.sub} • ${chDone}/5</span>
+              </button>`;
+            })
+            .join('')}
+        </nav>
+
+        <!-- Connected 5-Node Journey Path (Zero Scrollbar!) -->
+        <section class="gt-map-road">
+          <div class="gt-road-line"></div>
+          ${chLevels
+            .map((lv, localIdx) => {
+              const absIdx = startIdx + localIdx;
+              const pr = profileService.getLevelProgress(lv.num);
+              const medal = getLevelMedal(pr);
+              const medalIcon = medal === 'gold' ? '🥇' : medal === 'silver' ? '🥈' : medal === 'bronze' ? '🥉' : '';
+              const isSel = absIdx === this.selectedMapLvIdx;
+              const isDone = pr.bestPct >= 100;
+              const bm = BIOME_META[lv.biome];
+              const mm = MODE_META[lv.mode];
+              return `
+                <button class="gt-map-node ${isSel ? 'selected' : ''} ${isDone ? 'done' : ''} ${lv.boss ? 'boss' : ''} ${lv.isGrail ? 'grail' : ''}"
+                        data-map-lv="${absIdx}" style="--node-col:${bm.accent}">
+                  <div class="gt-node-badge">${lv.boss ? '💀 BOSS' : lv.isGrail ? '👑 GRAAL' : `NIV.${lv.num}`}</div>
+                  <div class="gt-node-circle">
+                    <span class="gt-node-icon">${lv.boss ? '⚔' : lv.isGrail ? '🏆' : mm.icon}</span>
+                    <span class="gt-node-pct">${pr.bestPct}%</span>
+                  </div>
+                  <div class="gt-node-title">${lv.name}</div>
+                  <div class="gt-node-stars">${pr.coins.map((c) => (c ? '★' : '☆')).join('')} ${medalIcon}</div>
+                </button>`;
+            })
+            .join('')}
+        </section>
+
+        <!-- Selected Level Mission Briefing Dock -->
+        <footer class="gt-briefing-dock" style="border-color:${selBiome.accent}">
+          <div class="gt-brief-left">
+            <div class="gt-brief-tags">
+              <span class="gt-brief-pill" style="background:${selBiome.accent};color:#050d1c">NIVEAU ${selLv.num}</span>
+              <span class="gt-brief-pill">${selBiome.label}</span>
+              <span class="gt-brief-pill" style="color:${selMode.color}">${selMode.icon} ${selMode.label}</span>
+              <span class="gt-brief-pill">Vitesse ${speedStars}</span>
+              ${selLv.boss ? '<span class="gt-brief-pill boss-tag">⚔ COMBAT DE BOSS</span>' : ''}
+            </div>
+            <h2>${selLv.name}</h2>
+            <div class="gt-brief-stats">
+              <div class="gt-brief-bar"><div style="width:${selPr.bestPct}%;background:${selBiome.accent}"></div></div>
+              <span>Record : <strong>${selPr.bestPct}%</strong> • Essais : ${selPr.attempts} • Pièces : ${selPr.coins.map((c) => (c ? '★' : '☆')).join('')} ${selMedal ? (selMedal === 'gold' ? '🥇' : selMedal === 'silver' ? '🥈' : '🥉') : ''}</span>
+            </div>
+          </div>
+          <div class="gt-brief-actions">
+            <button id="btnMapLaunch" class="gt-btn primary xl">▶ LANCER NIV.${selLv.num}</button>
+            <button id="btnMapPractice" class="gt-btn">🚩 PRACTICE (C)</button>
+          </div>
+        </footer>
+      </div>
+    `;
+
+    this.uiOverlay.querySelector('#btnMapBack')?.addEventListener('click', () => {
+      sfx.playClick();
+      this.view = 'menu';
+      this.renderTitleScreen();
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-ch]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.playClick();
+        this.selectedChapter = Number(b.dataset.ch || 0);
+        this.selectedMapLvIdx = this.selectedChapter * 5;
+        this.renderCampaignMapUI();
+      });
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-map-lv]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.playClick();
+        const idx = Number(b.dataset.mapLv || 0);
+        if (idx === this.selectedMapLvIdx) {
+          // Double-click / click already selected node launches immediately!
+          sfx.unlock();
+          this.startRun({ levelIdx: idx });
+        } else {
+          this.selectedMapLvIdx = idx;
+          this.renderCampaignMapUI();
+        }
+      });
+    });
+    this.uiOverlay.querySelector('#btnMapLaunch')?.addEventListener('click', () => {
+      sfx.unlock();
+      this.startRun({ levelIdx: this.selectedMapLvIdx });
+    });
+    this.uiOverlay.querySelector('#btnMapPractice')?.addEventListener('click', () => {
+      sfx.unlock();
+      this.startRun({ levelIdx: this.selectedMapLvIdx, isPractice: true });
+    });
+  }
+
   private renderDrawerContent(): string {
     const profile = profileService.getProfile();
     const cs = profileService.getCompletionStats();
     const settings = profileService.getSettings();
     const closeBtn = `<div class="gt-drawer-head"><h3>${this.drawer.toUpperCase()}</h3><button id="btnCloseDrawer" class="gt-btn">✕ FERMER</button></div>`;
-
-    if (this.drawer === 'levels') {
-      return `${closeBtn}<div class="gt-levels-grid">${LEVELS.map((lv, idx) => {
-        const pr = profileService.getLevelProgress(lv.num);
-        const m = getLevelMedal(pr);
-        const mi = m === 'gold' ? '🥇' : m === 'silver' ? '🥈' : m === 'bronze' ? '🥉' : '';
-        return `<button class="gt-level-card ${lv.isGrail ? 'grail' : ''}" data-lv-idx="${idx}" style="border-left:4px solid ${BIOME_META[lv.biome].accent}">
-          <div class="gt-lv-top"><strong>NIV.${lv.num} ${mi}</strong><span>${MODE_META[lv.mode].icon} ${pr.bestPct}%</span></div>
-          <div class="gt-lv-name">${lv.name}</div>
-          <div class="gt-lv-bot"><span>${BIOME_META[lv.biome].label}</span><span class="gt-coins">${pr.coins.map((c) => (c ? '★' : '☆')).join('')}</span></div>
-        </button>`;
-      }).join('')}</div>`;
-    }
 
     if (this.drawer === 'missions') {
       const missions = profileService.getDailyMissions();
@@ -1528,7 +1705,15 @@ export class GameApp3D {
     this.uiOverlay.querySelector('#btnPlayCampaign')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: profileService.getProfile().lastLevelIdx }); });
     this.uiOverlay.querySelector('#btnPlayDuel')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: 0, isDuel: true }); });
     this.uiOverlay.querySelector('#btnOpenGarage')?.addEventListener('click', () => { sfx.unlock(); sfx.playClick(); this.view = 'garage'; this.drawer = 'none'; this.renderGarage3DUI(); });
-    this.uiOverlay.querySelector('#btnOpenLevels')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'levels'; this.renderTitleScreen(); });
+    this.uiOverlay.querySelector('#btnOpenLevels')?.addEventListener('click', () => {
+      sfx.unlock();
+      sfx.playClick();
+      this.selectedMapLvIdx = profileService.getProfile().lastLevelIdx || 0;
+      this.selectedChapter = Math.floor(this.selectedMapLvIdx / 5);
+      this.view = 'levels';
+      this.drawer = 'none';
+      this.renderCampaignMapUI();
+    });
     this.uiOverlay.querySelector('#btnOpenMissions')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'missions'; this.renderTitleScreen(); });
     this.uiOverlay.querySelector('#btnOpenOptions')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'options'; this.renderTitleScreen(); });
     this.uiOverlay.querySelector('#btnOpenHelp')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'help'; this.renderTitleScreen(); });
