@@ -345,7 +345,7 @@ export class GameApp3D {
       this.orbs = [];
       this.portals = [];
       this.projectiles = [];
-      this.world3D.sync([], [], [], [], [], [], 0, this.timeSec);
+      this.world3D.sync([], [], [], [], [], [], this.timeSec);
     }
     this.p1Mesh.sync(
       this.p1,
