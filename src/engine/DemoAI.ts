@@ -68,9 +68,16 @@ export class DemoAI {
         targetY = (topLimit + botLimit) * 0.5;
       }
 
-      // Predict vertical position 0.12s ahead for smooth zero-overshoot flight!
-      const predictedY = p.y + p.h * 0.5 + (p.mode === 'rocket' ? p.vy * 0.14 : 0);
-      wantHold = predictedY > targetY + (p.mode === 'wave' ? 3 : 6);
+      // Smooth hysteresis dead-band in Wave mode so the laser draws clean 45° diagonals (zero jitter!)
+      const cy = p.y + p.h * 0.5;
+      if (p.mode === 'wave') {
+        if (cy > targetY + 26) wantHold = true;
+        else if (cy < targetY - 26) wantHold = false;
+        else wantHold = this.lastHeld;
+      } else {
+        const predictedY = cy + p.vy * 0.14;
+        wantHold = predictedY > targetY + 6;
+      }
     } else if (p.mode === 'ball' || p.mode === 'spider') {
       if (this.jumpCd <= 0 && (p.onGround || p.coyoteTimer > 0)) {
         for (const o of obstacles) {

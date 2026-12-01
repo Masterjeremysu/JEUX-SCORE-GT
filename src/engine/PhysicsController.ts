@@ -87,6 +87,7 @@ export class PhysicsController {
 
   public static applyMode(p: PlayerPhysicsState, mode: PlayMode): void {
     p.mode = mode;
+    p.waveTrail.length = 0;
     if (mode === 'inverted') {
       p.gravityDir = -1;
     } else if (mode === 'cube' || mode === 'rocket' || mode === 'wave') {
