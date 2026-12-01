@@ -297,7 +297,9 @@ export class PhysicsController {
       p.y += p.vy * dt;
 
       if (!p.onGround) {
-        p.rotation += gDir * dt * 6.0;
+        // Realistic 3D forklift wheelie pitch (nose lifts on ascent, dips gently on landing — no goofy 360° flip!)
+        const targetPitch = Math.max(-0.24, Math.min(0.18, (p.vy * gDir) / 2400));
+        p.rotation += (targetPitch - p.rotation) * Math.min(1, dt * 14);
       } else {
         p.rotation *= Math.max(0, 1 - dt * 22);
       }
