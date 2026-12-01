@@ -2835,3 +2835,9 @@ body.kbd-open .gt-modal-backdrop {
   margin-top: 2px;
   line-height: 1.25;
 }
+
+/* Dynamic mobile viewport height for true edge-to-edge fullscreen */
+html, body, #app {
+  height: 100dvh;
+  min-height: 100dvh;
+}

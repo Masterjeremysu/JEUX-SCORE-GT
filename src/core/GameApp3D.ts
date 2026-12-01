@@ -1409,6 +1409,33 @@ export class GameApp3D {
     setTimeout(() => el.remove(), 3400);
   }
 
+  private toggleFullscreen(): void {
+    const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => Promise<void> };
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+    try {
+      if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+        (doc.exitFullscreen || doc.webkitExitFullscreen)?.call(doc);
+      } else {
+        (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+        const orient = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+        orient?.lock?.('landscape').catch(() => {});
+      }
+    } catch {
+      // ignore on unsupported browsers (iOS Safari)
+    }
+  }
+
+  private tryAutoMobileFullscreen(): void {
+    if (window.innerWidth <= 960 && !document.fullscreenElement) {
+      const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+      try {
+        (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   private hideOverlay(): void {
     this.uiOverlay.innerHTML = '';
     this.modalOpen = false;
@@ -1440,6 +1467,7 @@ export class GameApp3D {
             <button id="btnSwitchProfile" class="gt-pill" type="button">${cs.isPlatinum ? '👑 ' : '👤 '}${activeName} • Niv.${grade.lv}</button>
             <span class="gt-pill gold">★ ${profile.bankedTickets}</span>
             <span class="gt-pill ${leaderboardService.isOnline() ? 'online' : ''}">${leaderboardService.isOnline() ? '🟢 LIVE' : '💾 LOCAL'}</span>
+            <button id="btnFullscreen" class="gt-pill" type="button" title="Plein écran">⛶</button>
           </div>
         </header>
 
@@ -1499,7 +1527,7 @@ export class GameApp3D {
             }
           </div>
           <div class="gt-tv-qr">
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=84x84&margin=4&data=https%3A%2F%2Fjeux-score-gt-v2.vercel.app" alt="QR Code Mobile" width="68" height="68" loading="lazy" />
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=84x84&margin=4&data=https%3A%2F%2Fjeux-score-gt-v2-sigma.vercel.app" alt="QR Code Mobile" width="68" height="68" loading="lazy" />
             <div>
               <strong>📱 JOUER SUR MOBILE</strong>
               <span>Scannez pour votre propre profil &amp; garage !</span>
@@ -1939,7 +1967,12 @@ export class GameApp3D {
 
   private bindTitleActions(): void {
     this.uiOverlay.querySelector('#btnSwitchProfile')?.addEventListener('click', () => this.openProfileModal());
-    this.uiOverlay.querySelector('#btnPlayCampaign')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: profileService.getProfile().lastLevelIdx }); });
+    this.uiOverlay.querySelector('#btnFullscreen')?.addEventListener('click', () => this.toggleFullscreen());
+    this.uiOverlay.querySelector('#btnPlayCampaign')?.addEventListener('click', () => {
+      sfx.unlock();
+      this.tryAutoMobileFullscreen();
+      this.startRun({ levelIdx: profileService.getProfile().lastLevelIdx });
+    });
     this.uiOverlay.querySelector('#btnPlayDuel')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: 0, isDuel: true }); });
     this.uiOverlay.querySelector('#btnOpenGarage')?.addEventListener('click', () => { sfx.unlock(); sfx.playClick(); this.view = 'garage'; this.drawer = 'none'; this.renderGarage3DUI(); });
     this.uiOverlay.querySelector('#btnOpenLevels')?.addEventListener('click', () => {
