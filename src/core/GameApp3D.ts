@@ -329,14 +329,14 @@ export class GameApp3D {
       : (Date.now() ^ (this.level.num * 9973)) >>> 0;
     this.generator = new LevelGenerator(seed, this.level.mode);
 
-    this.p1 = createPlayerState(220, this.level.mode);
+    this.p1 = createPlayerState(340, this.level.mode);
     const diff = DIFFICULTIES[this.diffId];
     if (diff.startShield || profileService.getUpgradeLevel('armor') >= 3) {
       this.p1.hasShield = true;
     }
 
     if (this.runOpts.isDuel) {
-      this.p2 = createPlayerState(150, this.level.mode);
+      this.p2 = createPlayerState(250, this.level.mode);
       this.p2.hasShield = diff.startShield;
     } else {
       this.p2 = null;
@@ -664,12 +664,12 @@ export class GameApp3D {
     const ghost = leaderboardService.getDailyGhost();
     if (ghost && ghost.samples.length > 0 && !this.runOpts.isDuel) {
       const s = ghost.samples[Math.min(ghost.samples.length - 1, Math.floor(this.timeSec * 20))];
-      this.ghostMesh.sync(Boolean(s), 220, s ? s.y : 400, this.timeSec);
+      this.ghostMesh.sync(Boolean(s), 340, s ? s.y : 400, this.timeSec);
     } else {
       this.ghostMesh.sync(false, 0, 0, this.timeSec);
     }
 
-    // Cinematic 2.5D Camera + Shake + Dynamic Bloom on FEVER
+    // Cinematic 2.5D Camera + Shake + Dynamic Bloom on FEVER (hero framed cleanly in left-third!)
     let sx = 0;
     let sy = 0;
     if (this.shakeTimer > 0 && profileService.getSettings().shake) {
@@ -677,12 +677,12 @@ export class GameApp3D {
       sx = (Math.random() - 0.5) * this.shakeIntensity;
       sy = (Math.random() - 0.5) * this.shakeIntensity;
     }
-    const targetZ = this.feverTimer > 0 ? 27.6 : this.boss ? 31.2 : 29.5;
+    const targetZ = this.feverTimer > 0 ? 32.5 : this.boss ? 36.5 : 34.5;
     this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, dt * 4);
-    this.camera.position.x = sx;
-    this.camera.position.y = 10.6 + sy;
-    this.camera.lookAt(1.8, 9.4, 0);
-    this.bloomPass.strength = this.feverTimer > 0 ? 0.85 : 0.52;
+    this.camera.position.x = -1.5 + sx;
+    this.camera.position.y = 10.2 + sy;
+    this.camera.lookAt(-0.5, 9.0, 0);
+    this.bloomPass.strength = this.feverTimer > 0 ? 0.82 : 0.48;
 
     this.renderHud(progressPct);
   }

@@ -139,27 +139,28 @@ export class Biome3DManager {
 
     // Build Rich 3D Multi-Depth Parallax Scenery!
     if (biome === 'warehouse') {
-      const rackMat = new THREE.MeshStandardMaterial({ color: 0x152c4d, metalness: 0.7, roughness: 0.35 });
-      const boxMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 });
-      const beamMat = new THREE.MeshBasicMaterial({ color: 0xf5ca4c, transparent: true, opacity: 0.14 });
+      const rackMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, metalness: 0.78, roughness: 0.28 });
+      const boxMat = new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.25, roughness: 0.45 });
+      const stripMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 });
       for (let i = 0; i < 10; i++) {
         const g = new THREE.Group();
-        const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 17, 1.4), rackMat);
+        const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 17, 1.4), rackMat);
         pillarL.position.set(-2.4, 8.5, 0);
         const pillarR = pillarL.clone();
         pillarR.position.x = 2.4;
         g.add(pillarL, pillarR);
         for (let sy = 3.5; sy <= 14; sy += 3.5) {
-          const shelf = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.3, 1.5), rackMat);
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.28, 1.5), rackMat);
           shelf.position.set(0, sy, 0);
-          const cargo = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.6, 1.2), boxMat);
-          cargo.position.set((i % 2 === 0 ? -1 : 1) * 0.9, sy + 0.95, 0);
+          const cargo = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.65, 1.3), boxMat);
+          cargo.position.set((i % 2 === 0 ? -1 : 1) * 0.85, sy + 0.95, 0);
           g.add(shelf, cargo);
         }
-        const lightShaft = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 19), beamMat);
-        lightShaft.position.set(0, 9.5, -2);
-        g.add(lightShaft);
-        g.position.set(-55 + i * 12, 0, -9 - (i % 2) * 8);
+        // Subtle vertical cyan LED aisle strip
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 16, 0.12), stripMat);
+        led.position.set(-2.4, 8.5, 0.8);
+        g.add(led);
+        g.position.set(-55 + i * 12, 0, -10 - (i % 2) * 8);
         this.addProp(g, 0.32, 120);
       }
     } else if (biome === 'transport') {
