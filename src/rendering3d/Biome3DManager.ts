@@ -39,6 +39,9 @@ export class Biome3DManager {
   private readonly weatherPos: Float32Array;
   private readonly weatherMat: THREE.PointsMaterial;
   private readonly fireworks: Array<{ group: THREE.Group; phase: number; x: number; y: number }> = [];
+  private droneShowGroup: THREE.Group | null = null;
+  private dataStreamMats: THREE.MeshBasicMaterial[] = [];
+  private beatReactiveProps: THREE.Object3D[] = [];
 
   private currentBiome: BiomeId | null = null;
   private readonly texCache = new Map<string, THREE.CanvasTexture>();
@@ -395,6 +398,9 @@ export class Biome3DManager {
     }
     this.props = [];
     this.fireworks.length = 0;
+    this.droneShowGroup = null;
+    this.dataStreamMats = [];
+    this.beatReactiveProps = [];
 
     const meta = BIOME_META[biome];
     const accent = new THREE.Color(meta.accent);
@@ -506,6 +512,29 @@ export class Biome3DManager {
         crane.add(cab);
         crane.position.set(-40 + c * 42, 17.8, -14);
         this.addProp(crane, 0.52, 130);
+      }
+
+      // Living Background: Automated 3D Parcel Conveyor Belt + Autonomous AGV Robots!
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(136, 0.45, 1.4), rackMat);
+      belt.position.set(0, 2.2, -7.5);
+      this.propsGroup.add(belt);
+      const parcelGeo = new THREE.BoxGeometry(1.3, 1.0, 1.0);
+      for (let p = 0; p < 10; p++) {
+        const box = new THREE.Mesh(parcelGeo, palletMats[p % palletMats.length]);
+        box.position.set(-55 + p * 12, 2.95, -7.5);
+        this.addProp(box, 0.72, 120);
+      }
+      const agvBodyGeo = new THREE.BoxGeometry(2.2, 0.7, 1.2);
+      const agvBeaconGeo = new THREE.SphereGeometry(0.24, 8, 8);
+      const agvBeaconMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      for (let a = 0; a < 3; a++) {
+        const agv = new THREE.Group();
+        agv.add(new THREE.Mesh(agvBodyGeo, cabMat));
+        const bcn = new THREE.Mesh(agvBeaconGeo, agvBeaconMat);
+        bcn.position.set(0, 0.55, 0);
+        agv.add(bcn);
+        agv.position.set(-36 + a * 38, 0.4, -6.2);
+        this.addProp(agv, 0.95, 120);
       }
     } else if (biome === 'transport') {
       // Glowing Sunset Sun + Distant Mountain Peaks + Modern Glass Skyline + Viaduct + Speeding 3D TGV!
@@ -627,9 +656,17 @@ export class Biome3DManager {
       engR.position.z = -5.2;
       const tail = new THREE.Mesh(new THREE.BoxGeometry(4.2, 6.2, 0.4), tailMat);
       tail.position.set(11, 3.8, 0);
-      a350.add(body, nose, wing, engL, engR, tail);
-      a350.position.set(10, 10, -20);
-      this.addProp(a350, 0.2, 135);
+      // Twin condensation contrails behind engines
+      const trailMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.25 });
+      const trailGeo = new THREE.BoxGeometry(18, 0.28, 0.28);
+      const trL = new THREE.Mesh(trailGeo, trailMat);
+      trL.position.set(9, -1.6, 5.2);
+      const trR = trL.clone();
+      trR.position.z = -5.2;
+      a350.add(body, nose, wing, engL, engR, tail, trL, trR);
+      a350.rotation.z = -0.14; // Diagonal takeoff climb!
+      a350.position.set(10, 11.5, -20);
+      this.addProp(a350, 0.28, 135);
     } else if (biome === 'space') {
       const earth = new THREE.Mesh(
         new THREE.SphereGeometry(32, 32, 32),
@@ -664,14 +701,26 @@ export class Biome3DManager {
       const wmsTex = this.createFollowWmsTexture();
       const scrMat = new THREE.MeshStandardMaterial({ map: wmsTex, emissive: 0x2c4da6, emissiveIntensity: 0.4, roughness: 0.2 });
       const rfidMat = new THREE.MeshBasicMaterial({ color: 0x60a5fa, wireframe: true, transparent: true, opacity: 0.35 });
+      const streamMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 });
+      this.dataStreamMats.push(streamMat);
+      const scrGeo = new THREE.BoxGeometry(7.8, 4.8, 0.28);
+      const rfidGeo = new THREE.TorusGeometry(3.2, 0.08, 8, 24);
+      const streamGeo = new THREE.BoxGeometry(12, 0.14, 0.14);
       for (let i = 0; i < 8; i++) {
         const g = new THREE.Group();
-        const screen = new THREE.Mesh(new THREE.BoxGeometry(7.8, 4.8, 0.28), scrMat);
-        const rfid = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.08, 8, 24), rfidMat);
+        const screen = new THREE.Mesh(scrGeo, scrMat);
+        const rfid = new THREE.Mesh(rfidGeo, rfidMat);
         rfid.position.set(0, 0, -1.5);
         g.add(screen, rfid);
         g.position.set(-58 + i * 17, 10.5 + (i % 2) * 2.4, -11 - (i % 2) * 7);
         this.addProp(g, i % 2 === 0 ? 0.34 : 0.2, 136);
+        this.beatReactiveProps.push(g);
+      }
+      // Tron-style Flowing ERP Data Streams (turn Crimson Alert 404 when Boss LE BUG appears!)
+      for (let s = 0; s < 10; s++) {
+        const beam = new THREE.Mesh(streamGeo, streamMat);
+        beam.position.set(-60 + s * 14, 4.5 + (s % 4) * 3.8, -14 - (s % 2) * 5);
+        this.addProp(beam, 1.35, 140);
       }
     } else if (biome === 'geometry') {
       const sun = new THREE.Mesh(new THREE.SphereGeometry(9.5, 28, 28), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
@@ -735,6 +784,31 @@ export class Biome3DManager {
         this.propsGroup.add(fg);
         this.fireworks.push({ group: fg, phase: f * 0.25, x: fx, y: fy });
       }
+
+      // 3D Luminous Drone Show forming a giant "25" in the night sky!
+      const droneGroup = new THREE.Group();
+      const droneGeo = new THREE.OctahedronGeometry(0.32);
+      const droneMatGold = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const droneMatCyan = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const pattern25 = [
+        '1111001111',
+        '0001001000',
+        '1111001111',
+        '1000000001',
+        '1111001111',
+      ];
+      for (let r = 0; r < pattern25.length; r++) {
+        for (let c = 0; c < pattern25[r].length; c++) {
+          if (pattern25[r][c] === '1') {
+            const d = new THREE.Mesh(droneGeo, c < 5 ? droneMatGold : droneMatCyan);
+            d.position.set((c - 4.5) * 1.35, (2 - r) * 1.35, 0);
+            droneGroup.add(d);
+          }
+        }
+      }
+      droneGroup.position.set(4, 15.5, -34);
+      this.propsGroup.add(droneGroup);
+      this.droneShowGroup = droneGroup;
     } else {
       const bMat = new THREE.MeshStandardMaterial({
         map: this.createSkyscraperTexture(),
@@ -774,10 +848,29 @@ export class Biome3DManager {
     this.props.push({ mesh, speedMul, wrapWidth, baseY: mesh.position.y, rotSpeed, swayAmp, swayFreq, phase });
   }
 
-  public update(scrollDeltaWorld: number, time: number, beatPulse = 0): void {
-    // Beat-reactive glowing runway rails & rim backlight!
-    this.floorRailMat.emissiveIntensity = 1.85 + beatPulse * 1.45;
-    this.rimLight.intensity = 1.05 + beatPulse * 0.9;
+  public update(scrollDeltaWorld: number, time: number, beatPulse = 0, bossAlert = false): void {
+    // Beat-reactive glowing runway rails & rim backlight (Crimson Alert during Boss!)
+    this.floorRailMat.emissiveIntensity = 1.85 + beatPulse * 1.55;
+    this.rimLight.intensity = (bossAlert ? 1.55 : 1.05) + beatPulse * 0.95;
+
+    // Follow GT Data Streams turn Crimson ALERTE 404 during Boss LE BUG!
+    for (let i = 0; i < this.dataStreamMats.length; i++) {
+      this.dataStreamMats[i].color.setHex(bossAlert ? 0xef4444 : 0x38bdf8);
+      this.dataStreamMats[i].opacity = 0.55 + beatPulse * 0.4;
+    }
+
+    // Audio-reactive 3D props (ERP screens / skyline pulse on the beat!)
+    for (let i = 0; i < this.beatReactiveProps.length; i++) {
+      const s = 1 + beatPulse * 0.055;
+      this.beatReactiveProps[i].scale.setScalar(s);
+    }
+
+    // 3D Luminous Drone Show "25" breathing & shimmering on the beat!
+    if (this.droneShowGroup) {
+      this.droneShowGroup.position.y = 15.5 + Math.sin(time * 1.4) * 0.7;
+      this.droneShowGroup.rotation.y = Math.sin(time * 0.6) * 0.18;
+      this.droneShowGroup.scale.setScalar(1 + beatPulse * 0.12);
+    }
 
     if (this.floorMat.map) {
       this.floorMat.map.offset.x += scrollDeltaWorld * 0.25;
