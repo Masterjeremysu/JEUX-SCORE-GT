@@ -50,31 +50,36 @@ export interface BossConfig {
 }
 
 export const LEVELS: LevelDef[] = [
-  { num: 1, name: 'Quai de Départ', biome: 'warehouse', mode: 'cube', dur: 18, speed: 465, boss: null },
-  { num: 2, name: 'Escaliers Conteneurs', biome: 'warehouse', mode: 'cube', dur: 19, speed: 485, boss: null },
-  { num: 3, name: 'Monde à l’Envers • Quai', biome: 'warehouse', mode: 'inverted', dur: 19, speed: 495, boss: null },
-  { num: 4, name: 'Fret Routier & Viaduc TGV', biome: 'transport', mode: 'cube', dur: 20, speed: 515, boss: null },
-  { num: 5, name: 'Flip-Gravité • Autoroute', biome: 'transport', mode: 'ball', dur: 20, speed: 525, boss: null },
-  { num: 6, name: 'CEA Grenoble • ISO 4', biome: 'cea_wafer', mode: 'cube', dur: 21, speed: 540, boss: null },
-  { num: 7, name: 'Onde Laser • Photolitho', biome: 'cea_wafer', mode: 'wave', dur: 21, speed: 530, boss: null },
-  { num: 8, name: 'Boss • Bras-Robot OHT', biome: 'cea_wafer', mode: 'cube', dur: 99, speed: 535, boss: 'oht_arm' },
-  { num: 9, name: 'Fret Ferroviaire TGV', biome: 'transport', mode: 'inverted', dur: 21, speed: 555, boss: null },
-  { num: 10, name: 'Décollage Fusée • Orbite', biome: 'space', mode: 'rocket', dur: 22, speed: 550, boss: null },
-  { num: 11, name: 'Base Défense • A400M', biome: 'defense', mode: 'cube', dur: 22, speed: 575, boss: null },
-  { num: 12, name: 'Spider Téléport • Bunker', biome: 'defense', mode: 'spider', dur: 22, speed: 580, boss: null },
-  { num: 13, name: 'Hangar Aéronautique', biome: 'aero', mode: 'cube', dur: 22, speed: 595, boss: null },
-  { num: 14, name: 'Escadrille Fusée • Aéro', biome: 'aero', mode: 'rocket', dur: 22, speed: 580, boss: null },
-  { num: 15, name: 'FOLLOW GT • ERP & Traçabilité', biome: 'follow_gt', mode: 'cube', dur: 23, speed: 610, boss: null },
-  { num: 16, name: 'Boss • Méga-Drone Pic', biome: 'aero', mode: 'cube', dur: 99, speed: 585, boss: 'mega_drone' },
-  { num: 17, name: 'Onde Laser • Cyber-Néon', biome: 'geometry', mode: 'wave', dur: 23, speed: 600, boss: null },
-  { num: 18, name: 'Pôle Industrie • À l’Envers', biome: 'night_indus', mode: 'inverted', dur: 23, speed: 625, boss: null },
-  { num: 19, name: 'Orbite Spatiale (Fusée)', biome: 'space', mode: 'rocket', dur: 23, speed: 615, boss: null },
-  { num: 20, name: 'FOLLOW GT • Flux RFID & Data', biome: 'follow_gt', mode: 'ball', dur: 24, speed: 640, boss: null },
-  { num: 21, name: 'Base Défense • Alerte', biome: 'defense', mode: 'cube', dur: 24, speed: 655, boss: null },
-  { num: 22, name: 'CEA Wafer • Onde Hyper', biome: 'cea_wafer', mode: 'wave', dur: 24, speed: 645, boss: null },
-  { num: 23, name: 'Boss • Titan GT-25', biome: 'night_indus', mode: 'cube', dur: 99, speed: 635, boss: 'titan_25' },
-  { num: 24, name: 'Ultime Ascension (Fusée)', biome: 'geometry', mode: 'rocket', dur: 24, speed: 660, boss: null },
-  { num: 25, name: '★ LE GRAAL • 25 ANS GT ★', biome: 'prestige', mode: 'cube', dur: 26, speed: 685, boss: null, isGrail: true },
+  // CH.1 — Apprentissage fluide & accessible (390 -> 445 px/s)
+  { num: 1, name: 'Quai de Départ', biome: 'warehouse', mode: 'cube', dur: 18, speed: 390, boss: null },
+  { num: 2, name: 'Escaliers Conteneurs', biome: 'warehouse', mode: 'cube', dur: 19, speed: 405, boss: null },
+  { num: 3, name: 'Monde à l’Envers • Quai', biome: 'warehouse', mode: 'inverted', dur: 19, speed: 415, boss: null },
+  { num: 4, name: 'Fret Routier & Viaduc TGV', biome: 'transport', mode: 'cube', dur: 20, speed: 430, boss: null },
+  { num: 5, name: 'Flip-Gravité • Autoroute', biome: 'transport', mode: 'ball', dur: 20, speed: 445, boss: null },
+  // CH.2 — Montée technique & 1er Boss (460 -> 500 px/s)
+  { num: 6, name: 'CEA Grenoble • ISO 4', biome: 'cea_wafer', mode: 'cube', dur: 21, speed: 460, boss: null },
+  { num: 7, name: 'Onde Laser • Photolitho', biome: 'cea_wafer', mode: 'wave', dur: 21, speed: 465, boss: null },
+  { num: 8, name: 'Boss • Bras-Robot OHT', biome: 'cea_wafer', mode: 'cube', dur: 99, speed: 475, boss: 'oht_arm' },
+  { num: 9, name: 'Fret Ferroviaire TGV', biome: 'transport', mode: 'inverted', dur: 21, speed: 490, boss: null },
+  { num: 10, name: 'Décollage Fusée • Orbite', biome: 'space', mode: 'rocket', dur: 22, speed: 500, boss: null },
+  // CH.3 — Confirmation & Follow GT (515 -> 555 px/s)
+  { num: 11, name: 'Base Défense • A400M', biome: 'defense', mode: 'cube', dur: 22, speed: 515, boss: null },
+  { num: 12, name: 'Spider Téléport • Bunker', biome: 'defense', mode: 'spider', dur: 22, speed: 520, boss: null },
+  { num: 13, name: 'Hangar Aéronautique', biome: 'aero', mode: 'cube', dur: 22, speed: 535, boss: null },
+  { num: 14, name: 'Escadrille Fusée • Aéro', biome: 'aero', mode: 'rocket', dur: 22, speed: 535, boss: null },
+  { num: 15, name: 'FOLLOW GT • ERP & Traçabilité', biome: 'follow_gt', mode: 'cube', dur: 23, speed: 555, boss: null },
+  // CH.4 — Cyber & Data Haute Vitesse (560 -> 605 px/s)
+  { num: 16, name: 'Boss • Méga-Drone Pic', biome: 'aero', mode: 'cube', dur: 99, speed: 555, boss: 'mega_drone' },
+  { num: 17, name: 'Onde Laser • Cyber-Néon', biome: 'geometry', mode: 'wave', dur: 23, speed: 570, boss: null },
+  { num: 18, name: 'Pôle Industrie • À l’Envers', biome: 'night_indus', mode: 'inverted', dur: 23, speed: 585, boss: null },
+  { num: 19, name: 'Orbite Spatiale (Fusée)', biome: 'space', mode: 'rocket', dur: 23, speed: 585, boss: null },
+  { num: 20, name: 'FOLLOW GT • Flux RFID & Data', biome: 'follow_gt', mode: 'ball', dur: 24, speed: 605, boss: null },
+  // CH.5 — Maîtrise & Graal 25 Ans (615 -> 665 px/s)
+  { num: 21, name: 'Base Défense • Alerte', biome: 'defense', mode: 'cube', dur: 24, speed: 615, boss: null },
+  { num: 22, name: 'CEA Wafer • Onde Hyper', biome: 'cea_wafer', mode: 'wave', dur: 24, speed: 620, boss: null },
+  { num: 23, name: 'Boss • Titan GT-25', biome: 'night_indus', mode: 'cube', dur: 99, speed: 620, boss: 'titan_25' },
+  { num: 24, name: 'Ultime Ascension (Fusée)', biome: 'geometry', mode: 'rocket', dur: 24, speed: 640, boss: null },
+  { num: 25, name: '★ LE GRAAL • 25 ANS GT ★', biome: 'prestige', mode: 'cube', dur: 26, speed: 665, boss: null, isGrail: true },
 ];
 
 export const BIOME_META: Record<BiomeId, BiomeMeta> = {

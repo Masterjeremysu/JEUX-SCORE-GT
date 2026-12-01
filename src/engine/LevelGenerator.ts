@@ -170,9 +170,13 @@ export class LevelGenerator {
     const collectibles: Collectible[] = [];
 
     let x = startX;
-    // Pacing multiplier: slightly more breathing room in Intro (0-18%), tighter in Climax (55-85%)
-    const paceGap = progressPct < 18 ? 1.14 : progressPct > 55 && progressPct < 88 ? 0.94 : 1.0;
-    const effGap = gapMult * paceGap;
+    // Progressive Chapter Difficulty Scaling (Niv.1-3 welcoming -> Niv.25 master!)
+    const lvNum = level.num;
+    const chapterGapBonus = lvNum <= 3 ? 1.18 : lvNum <= 8 ? 1.08 : lvNum <= 15 ? 1.0 : 0.94;
+    const chapterCorridorExtra = lvNum <= 5 ? 32 : lvNum <= 12 ? 18 : lvNum <= 18 ? 6 : 0;
+    const paceGap = progressPct < 18 ? 1.14 : progressPct > 55 && progressPct < 88 ? 0.95 : 1.0;
+    const effGap = gapMult * chapterGapBonus * paceGap;
+    const effCorridorBonus = corridorBonus + chapterCorridorExtra;
 
     // 1. Secret Coin placement at ~26%, ~55%, ~80%
     if (!isBoss && this.coinsSpawned < 3) {
@@ -196,8 +200,8 @@ export class LevelGenerator {
       }
     }
 
-    // 2. Spaced coherent portals (mid-level variety)
-    if (!isBoss && this.chunkCount >= 4 && x - this.lastPortalX > 1150 && this.rng.next() < 0.25) {
+    // 2. Spaced coherent portals (only introduced progressively from Level 6+)
+    if (!isBoss && lvNum >= 6 && this.chunkCount >= 4 && x - this.lastPortalX > 1250 && this.rng.next() < 0.22) {
       const candidates: PortalKind[] =
         level.mode === 'cube'
           ? ['speed_2', 'rocket', 'ball', 'spider', 'mini_on', 'cube']
@@ -257,8 +261,9 @@ export class LevelGenerator {
 
     // 5. Mode-specific Anti-Redundancy Pattern Libraries
     if (mode === 'rocket' || mode === 'wave') {
-      const pat = this.drawNextPattern(4);
-      const corridorH = Math.max(132, (mode === 'wave' ? 150 : 166) + corridorBonus);
+      const poolSize = lvNum <= 7 ? 2 : lvNum <= 14 ? 3 : 4;
+      const pat = this.drawNextPattern(poolSize);
+      const corridorH = Math.max(138, (mode === 'wave' ? 156 : 172) + effCorridorBonus);
       const midY = this.rng.range(CEIL_Y + corridorH * 0.5 + 32, GROUND_Y - corridorH * 0.5 - 32);
 
       if (pat === 0 || pat === 1) {
@@ -329,8 +334,9 @@ export class LevelGenerator {
       }
       x += 355 * effGap;
     } else {
-      // CUBE / FENWICK — 10 Distinct Handcrafted Anti-Redundancy Patterns!
-      const pat = this.drawNextPattern(10);
+      // CUBE / FENWICK — Progressive unlock of pattern complexity (Niv.1-3: 4 clean patterns -> Niv.16+: all 10!)
+      const cubePoolSize = lvNum <= 3 ? 4 : lvNum <= 8 ? 6 : lvNum <= 15 ? 8 : 10;
+      const pat = this.drawNextPattern(cubePoolSize);
       switch (pat) {
         case 0: // Double spike + ticket arc
           obstacles.push({ x: x + 90, y: GROUND_Y - 40, w: 36, h: 40, kind: 'spike' });

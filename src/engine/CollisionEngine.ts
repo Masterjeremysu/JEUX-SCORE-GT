@@ -16,10 +16,11 @@ export interface CollisionHit {
 }
 
 export class CollisionEngine {
-  private static readonly PLAYER_INSET = 8;
+  /** Forgiving arcade hitbox inset so near-misses feel heroic & fair */
+  private static readonly PLAYER_INSET = 10;
 
   public static getPlayerBox(p: PlayerPhysicsState): AABB {
-    const ins = p.mini ? 5 : CollisionEngine.PLAYER_INSET;
+    const ins = p.mini ? 6 : CollisionEngine.PLAYER_INSET;
     return {
       x: p.x + ins,
       y: p.y + ins,
@@ -41,8 +42,8 @@ export class CollisionEngine {
   }
 
   public static spikeIntersectsBox(o: Obstacle, box: AABB): boolean {
-    const shrinkX = o.w * 0.22;
-    const shrinkY = o.h * 0.2;
+    const shrinkX = o.w * 0.27;
+    const shrinkY = o.h * 0.24;
     const sx = o.x + shrinkX;
     const sw = o.w - shrinkX * 2;
     const sy = o.kind === 'ceil_spike' ? o.y : o.y + shrinkY;

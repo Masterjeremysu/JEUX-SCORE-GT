@@ -79,11 +79,11 @@ export function createPlayerState(x = 220, mode: PlayMode = 'cube'): PlayerPhysi
  */
 export class PhysicsController {
   private static readonly FIXED_DT = 1 / 120;
-  private static readonly GRAVITY = 2420;
-  private static readonly JUMP_VEL = 790;
-  private static readonly DOUBLE_JUMP_VEL = 720;
-  private static readonly COYOTE_MAX = 0.095;
-  private static readonly BUFFER_MAX = 0.115;
+  private static readonly GRAVITY = 2280;
+  private static readonly JUMP_VEL = 765;
+  private static readonly DOUBLE_JUMP_VEL = 695;
+  private static readonly COYOTE_MAX = 0.125;
+  private static readonly BUFFER_MAX = 0.135;
 
   public static applyMode(p: PlayerPhysicsState, mode: PlayMode): void {
     p.mode = mode;
@@ -209,35 +209,41 @@ export class PhysicsController {
     const prevBottom = p.y + p.h;
 
     if (p.mode === 'rocket') {
-      const accel = held ? -1740 : 1520;
-      p.vy = Math.max(-540, Math.min(540, p.vy + accel * dt));
+      // Aerodynamic vertical damping so Rocket feels surgical, not slippery!
+      const accel = held ? -1520 : 1280;
+      const reversing = (held && p.vy > 0) || (!held && p.vy < 0);
+      if (reversing) p.vy *= Math.max(0, 1 - dt * 5.2);
+      p.vy = Math.max(-430, Math.min(430, p.vy + accel * dt));
       p.y += p.vy * dt;
-      p.rotation = Math.max(-0.42, Math.min(0.42, p.vy / 860));
+      p.rotation = Math.max(-0.36, Math.min(0.36, p.vy / 820));
       p.onGround = false;
     } else if (p.mode === 'wave') {
-      const waveSpeed = Math.max(380, speedPx * 0.78);
+      // Smooth controlled 45° laser dart (never twitchy at high speeds)
+      const waveSpeed = Math.min(410, Math.max(290, speedPx * 0.62));
       p.vy = held ? -waveSpeed : waveSpeed;
       p.y += p.vy * dt;
-      p.rotation = held ? -0.68 : 0.68;
+      const atBound = p.y <= CEIL_Y + 2 || p.y + p.h >= GROUND_Y - 2;
+      p.rotation = atBound ? 0 : held ? -0.58 : 0.58;
       p.onGround = false;
     } else if (p.mode === 'ball') {
       if (p.jumpBufferTimer > 0 && (p.onGround || p.coyoteTimer > 0)) {
         p.gravityDir = p.gravityDir === 1 ? -1 : 1;
-        p.vy = p.gravityDir * 250;
+        p.vy = p.gravityDir * 290;
         p.onGround = false;
         p.coyoteTimer = 0;
         p.jumpBufferTimer = 0;
-        p.scaleX = 1.32;
-        p.scaleY = 0.7;
+        p.scaleX = 1.3;
+        p.scaleY = 0.72;
         cb.onFlip?.();
       }
-      const airBrake = !p.onGround && held ? 0.6 : 1.0;
-      p.vy += PhysicsController.GRAVITY * 0.92 * p.gravityDir * airBrake * dt;
-      p.vy = Math.max(-940, Math.min(940, p.vy));
+      const airBrake = !p.onGround && held ? 0.55 : 1.0;
+      p.vy += PhysicsController.GRAVITY * 0.9 * p.gravityDir * airBrake * dt;
+      p.vy = Math.max(-880, Math.min(880, p.vy));
       p.y += p.vy * dt;
-      p.rotation += p.gravityDir * dt * 11.5;
+      p.rotation += p.gravityDir * dt * 11;
     } else if (p.mode === 'spider') {
-      if (p.jumpBufferTimer > 0 && (p.onGround || p.coyoteTimer > 0)) {
+      // Anti-double-tap guard (0.12s via spiderFlashTimer) + instant raycast teleport
+      if (p.jumpBufferTimer > 0 && p.spiderFlashTimer <= 0.1 && (p.onGround || p.coyoteTimer > 0)) {
         const fromY = p.y + p.h * 0.5;
         p.gravityDir = p.gravityDir === 1 ? -1 : 1;
         p.y = CollisionEngine.raycastVerticalLanding(p, p.gravityDir, obstacles);
@@ -248,12 +254,12 @@ export class PhysicsController {
         p.spiderFromY = fromY;
         p.spiderToY = p.y + p.h * 0.5;
         p.spiderFlashTimer = 0.24;
-        p.scaleX = 1.44;
-        p.scaleY = 0.6;
+        p.scaleX = 1.4;
+        p.scaleY = 0.62;
         cb.onSpiderTeleport?.(fromY, p.spiderToY);
       } else {
         p.vy += PhysicsController.GRAVITY * p.gravityDir * dt;
-        p.vy = Math.max(-980, Math.min(980, p.vy));
+        p.vy = Math.max(-940, Math.min(940, p.vy));
         p.y += p.vy * dt;
       }
       p.rotation = 0;
@@ -268,25 +274,29 @@ export class PhysicsController {
           p.coyoteTimer = 0;
           p.jumpBufferTimer = 0;
           p.jumpsLeft = Math.max(0, p.jumpsLeft - 1);
-          p.scaleX = 0.74;
-          p.scaleY = 1.32;
+          p.scaleX = 0.76;
+          p.scaleY = 1.3;
           cb.onJump?.(false);
         } else if (p.jumpsLeft > 0) {
           p.vy = -gDir * PhysicsController.DOUBLE_JUMP_VEL;
           p.jumpsLeft--;
           p.jumpBufferTimer = 0;
-          p.scaleX = 0.78;
-          p.scaleY = 1.26;
+          p.scaleX = 0.8;
+          p.scaleY = 1.24;
           cb.onJump?.(true);
         }
       }
 
-      p.vy += PhysicsController.GRAVITY * gDir * dt;
-      p.vy = Math.max(-1080, Math.min(1080, p.vy));
+      // Variable jump height: releasing jump early trims upward momentum for surgical micro-hops!
+      const rising = p.vy * gDir < -180;
+      const gravMul = rising && !held ? 1.55 : 1.0;
+
+      p.vy += PhysicsController.GRAVITY * gDir * gravMul * dt;
+      p.vy = Math.max(-1020, Math.min(1020, p.vy));
       p.y += p.vy * dt;
 
       if (!p.onGround) {
-        p.rotation += gDir * dt * 6.2;
+        p.rotation += gDir * dt * 6.0;
       } else {
         p.rotation *= Math.max(0, 1 - dt * 22);
       }
