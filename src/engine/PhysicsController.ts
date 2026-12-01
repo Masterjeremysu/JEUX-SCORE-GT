@@ -1,4 +1,5 @@
 import { CEIL_Y, GROUND_Y, type PlayMode } from '../config/constants';
+import { CollisionEngine } from './CollisionEngine';
 import type { JumpOrb, Obstacle } from './LevelGenerator';
 
 export interface PlayerPhysicsState {
@@ -17,6 +18,8 @@ export interface PlayerPhysicsState {
   rotation: number;
   scaleX: number;
   scaleY: number;
+  scaleVelX: number;
+  scaleVelY: number;
   hasShield: boolean;
   extraShields: number;
   invulnTimer: number;
@@ -34,14 +37,15 @@ export interface PhysicsCallbacks {
   onSpiderTeleport?: (fromY: number, toY: number) => void;
   onOrb?: () => void;
   onLand?: () => void;
+  onLethalObstacle?: (obstacle: Obstacle) => void;
 }
 
 export function createPlayerState(x = 220, mode: PlayMode = 'cube'): PlayerPhysicsState {
   return {
     x,
-    y: mode === 'inverted' ? CEIL_Y : GROUND_Y - 46,
-    w: 50,
-    h: 46,
+    y: mode === 'inverted' ? CEIL_Y : GROUND_Y - 52,
+    w: 58,
+    h: 52,
     vy: 0,
     mode,
     gravityDir: mode === 'inverted' ? -1 : 1,
@@ -53,6 +57,8 @@ export function createPlayerState(x = 220, mode: PlayMode = 'cube'): PlayerPhysi
     rotation: 0,
     scaleX: 1,
     scaleY: 1,
+    scaleVelX: 0,
+    scaleVelY: 0,
     hasShield: false,
     extraShields: 0,
     invulnTimer: 0,
@@ -65,12 +71,19 @@ export function createPlayerState(x = 220, mode: PlayMode = 'cube'): PlayerPhysi
   };
 }
 
+/**
+ * Custom 120Hz Fixed-Timestep Physics Engine:
+ * - Deterministic integration regardless of display refresh rate (60Hz / 120Hz / 144Hz)
+ * - Spring-damped squash & stretch animation solver
+ * - Integrated with CollisionEngine for swept platform landing & Spider raycast teleports
+ */
 export class PhysicsController {
-  private static readonly GRAVITY = 2350;
-  private static readonly JUMP_VEL = 770;
-  private static readonly DOUBLE_JUMP_VEL = 700;
+  private static readonly FIXED_DT = 1 / 120;
+  private static readonly GRAVITY = 2420;
+  private static readonly JUMP_VEL = 790;
+  private static readonly DOUBLE_JUMP_VEL = 720;
   private static readonly COYOTE_MAX = 0.095;
-  private static readonly BUFFER_MAX = 0.11;
+  private static readonly BUFFER_MAX = 0.115;
 
   public static applyMode(p: PlayerPhysicsState, mode: PlayMode): void {
     p.mode = mode;
@@ -80,26 +93,26 @@ export class PhysicsController {
       p.gravityDir = 1;
     }
     p.rotation = 0;
-    p.scaleX = 1.24;
-    p.scaleY = 0.78;
+    p.scaleX = 1.28;
+    p.scaleY = 0.74;
   }
 
   public static setMini(p: PlayerPhysicsState, mini: boolean): void {
     if (p.mini === mini) return;
     const oldBottom = p.y + p.h;
     p.mini = mini;
-    p.w = mini ? 34 : 50;
-    p.h = mini ? 32 : 46;
+    p.w = mini ? 38 : 58;
+    p.h = mini ? 34 : 52;
     if (p.gravityDir === 1) {
       p.y = Math.min(GROUND_Y - p.h, oldBottom - p.h);
     }
-    p.scaleX = 1.25;
-    p.scaleY = 0.78;
+    p.scaleX = 1.28;
+    p.scaleY = 0.76;
   }
 
   public static step(
     p: PlayerPhysicsState,
-    dt: number,
+    frameDt: number,
     held: boolean,
     justPressed: boolean,
     obstacles: Obstacle[],
@@ -110,13 +123,53 @@ export class PhysicsController {
   ): void {
     if (!p.alive) return;
 
-    // Smooth squash & stretch spring recovery
-    p.scaleX += (1 - p.scaleX) * Math.min(1, dt * 14);
-    p.scaleY += (1 - p.scaleY) * Math.min(1, dt * 14);
+    // Sub-step into fixed 120Hz ticks for rock-solid collisions & zero tunneling
+    let remaining = Math.min(0.05, frameDt);
+    let pressedLatch = justPressed;
+
+    while (remaining > 0.0001 && p.alive) {
+      const dt = Math.min(PhysicsController.FIXED_DT, remaining);
+      remaining -= dt;
+      PhysicsController.stepSubTick(p, dt, held, pressedLatch, obstacles, orbs, speedPx, jetpackActive, cb);
+      pressedLatch = false;
+    }
+
+    // Update motion trails once per render frame
+    const dx = speedPx * frameDt;
+    for (let i = 0; i < p.waveTrail.length; i++) p.waveTrail[i].x -= dx;
+    while (p.waveTrail.length > 0 && p.waveTrail[0].x < -40) p.waveTrail.shift();
+    if (p.mode === 'wave') {
+      p.waveTrail.push({ x: p.x + p.w * 0.5, y: p.y + p.h * 0.5 });
+      if (p.waveTrail.length > 52) p.waveTrail.shift();
+    }
+
+    p.trail.push({ x: p.x + p.w * 0.5, y: p.y + p.h * 0.5 });
+    for (let i = 0; i < p.trail.length - 1; i++) p.trail[i].x -= dx;
+    if (p.trail.length > 16) p.trail.shift();
+  }
+
+  private static stepSubTick(
+    p: PlayerPhysicsState,
+    dt: number,
+    held: boolean,
+    justPressed: boolean,
+    obstacles: Obstacle[],
+    orbs: JumpOrb[],
+    speedPx: number,
+    jetpackActive: boolean,
+    cb: PhysicsCallbacks,
+  ): void {
+    // Spring-damped squash & stretch solver (juicy elastic feel!)
+    const stiffness = 240;
+    const damping = 18;
+    p.scaleVelX += ((1 - p.scaleX) * stiffness - p.scaleVelX * damping) * dt;
+    p.scaleVelY += ((1 - p.scaleY) * stiffness - p.scaleVelY * damping) * dt;
+    p.scaleX += p.scaleVelX * dt;
+    p.scaleY += p.scaleVelY * dt;
+
     if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
     if (p.spiderFlashTimer > 0) p.spiderFlashTimer = Math.max(0, p.spiderFlashTimer - dt);
 
-    // Coyote & Jump Buffer timers
     if (p.onGround) {
       p.coyoteTimer = PhysicsController.COYOTE_MAX;
       p.jumpsLeft = jetpackActive ? 4 : 2;
@@ -130,27 +183,21 @@ export class PhysicsController {
       p.jumpBufferTimer = Math.max(0, p.jumpBufferTimer - dt);
     }
 
-    // Check Mid-Air Orbs first
+    // Mid-air Jump Orbs
     if (justPressed || p.jumpBufferTimer > 0) {
-      const pcx = p.x + p.w * 0.5;
-      const pcy = p.y + p.h * 0.5;
       for (const orb of orbs) {
-        if (orb.used) continue;
-        const dx = pcx - orb.x;
-        const dy = pcy - orb.y;
-        const rr = orb.r + 30;
-        if (dx * dx + dy * dy <= rr * rr) {
+        if (CollisionEngine.testOrb(p, orb)) {
           orb.used = true;
           p.jumpBufferTimer = 0;
           if (orb.kind === 'blue') {
             p.gravityDir = p.gravityDir === 1 ? -1 : 1;
-            p.vy = -p.gravityDir * 420;
+            p.vy = -p.gravityDir * 440;
           } else {
-            p.vy = -p.gravityDir * PhysicsController.JUMP_VEL * 1.04;
+            p.vy = -p.gravityDir * PhysicsController.JUMP_VEL * 1.05;
           }
           p.onGround = false;
-          p.scaleX = 0.78;
-          p.scaleY = 1.28;
+          p.scaleX = 0.74;
+          p.scaleY = 1.32;
           cb.onOrb?.();
           break;
         }
@@ -158,71 +205,51 @@ export class PhysicsController {
     }
 
     const wasOnGround = p.onGround;
-    const prevY = p.y;
-    const prevBottom = p.y + p.h;
     const prevTop = p.y;
+    const prevBottom = p.y + p.h;
 
-    // Mode-specific physics
     if (p.mode === 'rocket') {
-      const accel = held ? -1680 : 1480;
-      p.vy = Math.max(-520, Math.min(520, p.vy + accel * dt));
+      const accel = held ? -1740 : 1520;
+      p.vy = Math.max(-540, Math.min(540, p.vy + accel * dt));
       p.y += p.vy * dt;
-      p.rotation = Math.max(-0.42, Math.min(0.42, p.vy / 900));
+      p.rotation = Math.max(-0.42, Math.min(0.42, p.vy / 860));
       p.onGround = false;
     } else if (p.mode === 'wave') {
-      const waveSpeed = Math.max(360, speedPx * 0.78);
+      const waveSpeed = Math.max(380, speedPx * 0.78);
       p.vy = held ? -waveSpeed : waveSpeed;
       p.y += p.vy * dt;
       p.rotation = held ? -0.68 : 0.68;
       p.onGround = false;
-      p.waveTrail.push({ x: p.x + p.w * 0.5, y: p.y + p.h * 0.5 });
-      if (p.waveTrail.length > 44) p.waveTrail.shift();
     } else if (p.mode === 'ball') {
-      // Flip-Gravity Ball + Air Brake when holding in mid-air
       if (p.jumpBufferTimer > 0 && (p.onGround || p.coyoteTimer > 0)) {
         p.gravityDir = p.gravityDir === 1 ? -1 : 1;
-        p.vy = p.gravityDir * 240;
+        p.vy = p.gravityDir * 250;
         p.onGround = false;
         p.coyoteTimer = 0;
         p.jumpBufferTimer = 0;
-        p.scaleX = 1.3;
-        p.scaleY = 0.72;
+        p.scaleX = 1.32;
+        p.scaleY = 0.7;
         cb.onFlip?.();
       }
-      const airBrake = !p.onGround && held ? 0.62 : 1.0;
+      const airBrake = !p.onGround && held ? 0.6 : 1.0;
       p.vy += PhysicsController.GRAVITY * 0.92 * p.gravityDir * airBrake * dt;
-      p.vy = Math.max(-920, Math.min(920, p.vy));
+      p.vy = Math.max(-940, Math.min(940, p.vy));
       p.y += p.vy * dt;
-      p.rotation += p.gravityDir * dt * 11;
+      p.rotation += p.gravityDir * dt * 11.5;
     } else if (p.mode === 'spider') {
-      // Instant vertical teleport to ceiling / floor / platform!
       if (p.jumpBufferTimer > 0 && (p.onGround || p.coyoteTimer > 0)) {
         const fromY = p.y + p.h * 0.5;
         p.gravityDir = p.gravityDir === 1 ? -1 : 1;
-        let targetY = p.gravityDir === -1 ? CEIL_Y : GROUND_Y - p.h;
-
-        // Snap to any block directly above/below
-        for (const o of obstacles) {
-          if (o.destroyed || o.kind !== 'block') continue;
-          if (p.x + p.w - 6 > o.x && p.x + 6 < o.x + o.w) {
-            if (p.gravityDir === -1 && o.y + o.h <= p.y && o.y + o.h > targetY) {
-              targetY = o.y + o.h;
-            } else if (p.gravityDir === 1 && o.y >= p.y + p.h && o.y - p.h < targetY) {
-              targetY = o.y - p.h;
-            }
-          }
-        }
-
-        p.y = targetY;
+        p.y = CollisionEngine.raycastVerticalLanding(p, p.gravityDir, obstacles);
         p.vy = 0;
         p.onGround = true;
         p.coyoteTimer = 0;
         p.jumpBufferTimer = 0;
         p.spiderFromY = fromY;
         p.spiderToY = p.y + p.h * 0.5;
-        p.spiderFlashTimer = 0.22;
-        p.scaleX = 1.42;
-        p.scaleY = 0.62;
+        p.spiderFlashTimer = 0.24;
+        p.scaleX = 1.44;
+        p.scaleY = 0.6;
         cb.onSpiderTeleport?.(fromY, p.spiderToY);
       } else {
         p.vy += PhysicsController.GRAVITY * p.gravityDir * dt;
@@ -231,7 +258,6 @@ export class PhysicsController {
       }
       p.rotation = 0;
     } else {
-      // CUBE / FENWICK & INVERTED modes
       const gDir = p.mode === 'inverted' ? -1 : p.gravityDir;
       p.gravityDir = gDir;
 
@@ -242,28 +268,27 @@ export class PhysicsController {
           p.coyoteTimer = 0;
           p.jumpBufferTimer = 0;
           p.jumpsLeft = Math.max(0, p.jumpsLeft - 1);
-          p.scaleX = 0.78;
-          p.scaleY = 1.28;
+          p.scaleX = 0.74;
+          p.scaleY = 1.32;
           cb.onJump?.(false);
         } else if (p.jumpsLeft > 0) {
           p.vy = -gDir * PhysicsController.DOUBLE_JUMP_VEL;
           p.jumpsLeft--;
           p.jumpBufferTimer = 0;
-          p.scaleX = 0.8;
-          p.scaleY = 1.24;
+          p.scaleX = 0.78;
+          p.scaleY = 1.26;
           cb.onJump?.(true);
         }
       }
 
       p.vy += PhysicsController.GRAVITY * gDir * dt;
-      p.vy = Math.max(-1050, Math.min(1050, p.vy));
+      p.vy = Math.max(-1080, Math.min(1080, p.vy));
       p.y += p.vy * dt;
 
       if (!p.onGround) {
-        p.rotation += gDir * dt * 6.4;
+        p.rotation += gDir * dt * 6.2;
       } else {
-        // Snap smoothly back to upright
-        p.rotation *= Math.max(0, 1 - dt * 18);
+        p.rotation *= Math.max(0, 1 - dt * 22);
       }
     }
 
@@ -288,42 +313,24 @@ export class PhysicsController {
       }
     }
 
-    // Rideable solid blocks (top or bottom landing)
-    for (const o of obstacles) {
-      if (o.destroyed || o.kind !== 'block') continue;
-      if (p.x + p.w - 6 > o.x && p.x + 6 < o.x + o.w) {
-        if (p.gravityDir === 1 && p.vy >= 0 && prevBottom <= o.y + 14 && p.y + p.h >= o.y) {
-          p.y = o.y - p.h;
-          p.vy = 0;
-          p.onGround = true;
-        } else if (p.gravityDir === -1 && p.vy <= 0 && prevTop >= o.y + o.h - 14 && p.y <= o.y + o.h) {
-          p.y = o.y + o.h;
-          p.vy = 0;
-          p.onGround = true;
-        }
+    // Swept Collision Resolution via CollisionEngine
+    for (let i = 0; i < obstacles.length; i++) {
+      const hit = CollisionEngine.testObstacle(p, prevTop, prevBottom, obstacles[i]);
+      if (!hit) continue;
+      if (!hit.lethal && hit.landingY !== null) {
+        p.y = hit.landingY;
+        p.vy = 0;
+        p.onGround = true;
+      } else if (hit.lethal) {
+        cb.onLethalObstacle?.(hit.obstacle);
+        if (!p.alive) return;
       }
     }
 
-    if (p.onGround && !wasOnGround && Math.abs(p.y - prevY) > 1) {
-      p.scaleX = 1.24;
-      p.scaleY = 0.78;
+    if (p.onGround && !wasOnGround && Math.abs(p.y - prevTop) > 0.5) {
+      p.scaleX = 1.28;
+      p.scaleY = 0.74;
       cb.onLand?.();
     }
-
-    // Shift wave trail horizontally with world speed
-    const dx = speedPx * dt;
-    for (let i = 0; i < p.waveTrail.length; i++) {
-      p.waveTrail[i].x -= dx;
-    }
-    while (p.waveTrail.length > 0 && p.waveTrail[0].x < -40) {
-      p.waveTrail.shift();
-    }
-
-    // Motion afterimage trail
-    p.trail.push({ x: p.x + p.w * 0.5, y: p.y + p.h * 0.5 });
-    for (let i = 0; i < p.trail.length - 1; i++) {
-      p.trail[i].x -= dx;
-    }
-    if (p.trail.length > 14) p.trail.shift();
   }
 }

@@ -22,13 +22,13 @@ import { profileService } from '../services/profileService';
 
 type MenuTab = 'play' | 'levels' | 'garage' | 'missions' | 'options' | 'help';
 
-const SHOWCASE_BIOMES: BiomeId[] = ['prestige', 'follow_gt', 'geometry', 'space', 'transport', 'warehouse'];
+const SHOWCASE_KEYS = ['bg_warehouse', 'bg_transport', 'bg_cea_wafer', 'bg_defense', 'bg_aero'] as const;
 
 export class MenuScene extends Phaser.Scene {
-  private bgTex!: Phaser.Textures.CanvasTexture;
-  private bgCtx!: CanvasRenderingContext2D;
-  private scroll = 0;
+  private bgTile!: Phaser.GameObjects.TileSprite;
+  private heroSpr!: Phaser.GameObjects.Sprite;
   private timeSec = 0;
+  private lastBgIdx = 0;
   private activeTab: MenuTab = 'play';
   private unsubLb: (() => void) | null = null;
 
@@ -37,13 +37,18 @@ export class MenuScene extends Phaser.Scene {
   }
 
   public create(): void {
-    const texKey = 'gt_menu_live_bg';
-    if (this.textures.exists(texKey)) {
-      this.textures.remove(texKey);
-    }
-    this.bgTex = this.textures.createCanvas(texKey, LOGICAL_W, LOGICAL_H)!;
-    this.bgCtx = this.bgTex.getContext();
-    this.add.image(LOGICAL_W * 0.5, LOGICAL_H * 0.5, texKey);
+    this.bgTile = this.add
+      .tileSprite(LOGICAL_W * 0.5, LOGICAL_H * 0.5, LOGICAL_W, LOGICAL_H, SHOWCASE_KEYS[0])
+      .setDepth(0);
+
+    // Atmospheric darken layer for crisp menu contrast
+    this.add.rectangle(LOGICAL_W * 0.5, LOGICAL_H * 0.5, LOGICAL_W, LOGICAL_H, 0x050d1c, 0.44).setDepth(1);
+
+    // Live animated HD Fenwick GT 25 showcase cruising along bottom edge
+    this.heroSpr = this.add
+      .sprite(160, LOGICAL_H - 42, 'spr_fenwick')
+      .setScale(0.45)
+      .setDepth(2);
 
     this.renderMenuUI();
     this.unsubLb = leaderboardService.subscribe(() => {
@@ -60,14 +65,16 @@ export class MenuScene extends Phaser.Scene {
   public update(_time: number, deltaMs: number): void {
     const dt = Math.min(0.05, deltaMs / 1000);
     this.timeSec += dt;
-    this.scroll += 180 * dt;
+    this.bgTile.tilePositionX += 95 * dt;
 
-    const biome = SHOWCASE_BIOMES[Math.floor(this.timeSec / 7) % SHOWCASE_BIOMES.length];
-    this.bgCtx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
-    drawBiomeBackground(this.bgCtx, biome, this.scroll, this.timeSec, true);
-    this.bgCtx.fillStyle = 'rgba(5, 13, 28, 0.52)';
-    this.bgCtx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-    this.bgTex.refresh();
+    const bgIdx = Math.floor(this.timeSec / 6.5) % SHOWCASE_KEYS.length;
+    if (bgIdx !== this.lastBgIdx) {
+      this.lastBgIdx = bgIdx;
+      this.bgTile.setTexture(SHOWCASE_KEYS[bgIdx]);
+    }
+
+    this.heroSpr.x = ((this.timeSec * 150) % (LOGICAL_W + 240)) - 120;
+    this.heroSpr.y = LOGICAL_H - 42 + Math.sin(this.timeSec * 12) * 3;
   }
 
   private renderMenuUI(): void {

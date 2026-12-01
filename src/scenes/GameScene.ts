@@ -12,8 +12,10 @@ import {
   type MerchantItem,
   type MysteryChoice,
   type PlayMode,
+  type SkinId,
 } from '../config/constants';
-import { BOSS_CONFIGS, LEVELS, type LevelDef } from '../config/levels';
+import { BIOME_META, BOSS_CONFIGS, LEVELS, type BiomeId, type BossId, type LevelDef } from '../config/levels';
+import { CollisionEngine } from '../engine/CollisionEngine';
 import { DemoAI } from '../engine/DemoAI';
 import { InputManager } from '../engine/InputManager';
 import {
@@ -27,7 +29,6 @@ import {
 import { createPlayerState, PhysicsController, type PlayerPhysicsState } from '../engine/PhysicsController';
 import { drawBiomeBackground } from '../rendering/biomes';
 import {
-  drawBoss,
   drawObstaclesAndProps,
   type ActiveBoss,
   type Particle,
@@ -52,9 +53,39 @@ export interface GameLaunchConfig {
 
 const MODE_LIST: PlayMode[] = ['cube', 'rocket', 'inverted', 'ball', 'wave', 'spider'];
 
+const ILLUSTRATED_BIOMES: Partial<Record<BiomeId, string>> = {
+  warehouse: 'bg_warehouse',
+  transport: 'bg_transport',
+  cea_wafer: 'bg_cea_wafer',
+  defense: 'bg_defense',
+  aero: 'bg_aero',
+};
+
+const BOSS_SPRITE_KEYS: Record<BossId, string> = {
+  oht_arm: 'spr_boss_oht',
+  mega_drone: 'spr_boss_drone',
+  titan_25: 'spr_boss_titan',
+};
+
+const SKIN_TINTS: Record<SkinId, number> = {
+  classic: 0xffffff,
+  cyber: 0x67e8f9,
+  gold: 0xfde047,
+  tactical: 0xa3e635,
+  chrome: 0xe2e8f0,
+  diamond: 0xa5f3fc,
+};
+
 export class GameScene extends Phaser.Scene {
-  private canvasTex!: Phaser.Textures.CanvasTexture;
+  // Native Phaser WebGL Layered Rendering
+  private bgTileSprite!: Phaser.GameObjects.TileSprite;
+  private fxCanvasTex!: Phaser.Textures.CanvasTexture;
   private ctx!: CanvasRenderingContext2D;
+  private p1Sprite!: Phaser.GameObjects.Sprite;
+  private p2Sprite!: Phaser.GameObjects.Sprite;
+  private bossSprite!: Phaser.GameObjects.Sprite;
+  private gpuParticles!: Phaser.GameObjects.Particles.ParticleEmitter;
+
   private inputMgr = new InputManager();
   private demoAI = new DemoAI();
   private generator!: LevelGenerator;
@@ -108,10 +139,7 @@ export class GameScene extends Phaser.Scene {
   private tookHitThisLevel = false;
   private coinsCollectedRun: [boolean, boolean, boolean] = [false, false, false];
 
-  // Practice Checkpoint
   private checkpoint: { y: number; mode: PlayMode; gravityDir: 1 | -1; levelTime: number } | null = null;
-
-  // Ghost recording
   private ghostSamples: GhostSample[] = [];
   private ghostRecordAcc = 0;
 
@@ -131,14 +159,39 @@ export class GameScene extends Phaser.Scene {
   }
 
   public create(): void {
-    // Persistent zero-allocation Phaser CanvasTexture (1280x540)
-    const texKey = 'gt_game_canvas_v2';
+    // Layer 0: Native Phaser WebGL Seamless Parallax TileSprite for illustrated biomes
+    this.bgTileSprite = this.add
+      .tileSprite(LOGICAL_W * 0.5, (CEIL_Y + GROUND_Y) * 0.5, LOGICAL_W, GROUND_Y - CEIL_Y + 40, 'bg_warehouse')
+      .setDepth(0)
+      .setVisible(false);
+
+    // Layer 1: High-speed Effects / Procedural Biome / Obstacles / Trails CanvasTexture
+    const texKey = 'gt_game_fx_layer_v3';
     if (this.textures.exists(texKey)) {
       this.textures.remove(texKey);
     }
-    this.canvasTex = this.textures.createCanvas(texKey, LOGICAL_W, LOGICAL_H)!;
-    this.ctx = this.canvasTex.getContext();
-    this.add.image(LOGICAL_W * 0.5, LOGICAL_H * 0.5, texKey);
+    this.fxCanvasTex = this.textures.createCanvas(texKey, LOGICAL_W, LOGICAL_H)!;
+    this.ctx = this.fxCanvasTex.getContext();
+    this.add.image(LOGICAL_W * 0.5, LOGICAL_H * 0.5, texKey).setDepth(1);
+
+    // Layer 2: Native Phaser WebGL GPU Particle Emitter (additive glow!)
+    this.gpuParticles = this.add
+      .particles(0, 0, 'px_glow', {
+        speed: { min: 90, max: 320 },
+        scale: { start: 0.75, end: 0 },
+        alpha: { start: 0.95, end: 0 },
+        lifespan: { min: 260, max: 520 },
+        blendMode: 'ADD',
+        emitting: false,
+      })
+      .setDepth(4);
+
+    // Layer 3: Native Phaser WebGL Hero Sprites (P1 & P2) with crisp RGBA art
+    this.p1Sprite = this.add.sprite(220, GROUND_Y - 30, 'spr_fenwick').setDepth(5);
+    this.p2Sprite = this.add.sprite(150, GROUND_Y - 30, 'spr_fenwick').setDepth(5).setVisible(false);
+
+    // Layer 3: Native Phaser WebGL Boss Sprite
+    this.bossSprite = this.add.sprite(LOGICAL_W + 200, 250, 'spr_boss_oht').setDepth(6).setVisible(false);
 
     this.inputMgr.attach(this.game.canvas);
     this.inputMgr.setDuelMode(Boolean(this.cfg.isDuel));
@@ -160,7 +213,9 @@ export class GameScene extends Phaser.Scene {
     this.paused = false;
     this.modalOpen = false;
 
-    const startIdx = this.cfg.isBossRush ? 7 : Math.max(0, Math.min(LEVELS.length - 1, this.cfg.levelIdx ?? profile.lastLevelIdx ?? 0));
+    const startIdx = this.cfg.isBossRush
+      ? 7
+      : Math.max(0, Math.min(LEVELS.length - 1, this.cfg.levelIdx ?? profile.lastLevelIdx ?? 0));
     this.startLevel(startIdx, false);
 
     this.events.once('shutdown', () => {
@@ -175,11 +230,19 @@ export class GameScene extends Phaser.Scene {
     this.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     this.level = LEVELS[this.levelIdx];
     this.levelTime = 0;
-    this.nextSpawnX = 740;
+    this.nextSpawnX = 760;
     this.speedPortalMult = 1;
     this.tookHitThisLevel = false;
     this.coinsCollectedRun = [false, false, false];
     this.checkpoint = null;
+
+    // Configure illustrated TileSprite if this biome has an HD art asset
+    const bgKey = ILLUSTRATED_BIOMES[this.level.biome];
+    if (bgKey && this.textures.exists(bgKey)) {
+      this.bgTileSprite.setTexture(bgKey).setVisible(true);
+    } else {
+      this.bgTileSprite.setVisible(false);
+    }
 
     if (!keepScore) {
       this.score = 0;
@@ -212,35 +275,48 @@ export class GameScene extends Phaser.Scene {
     if (this.cfg.isDuel) {
       this.p2 = createPlayerState(150, this.level.mode);
       this.p2.hasShield = diff.startShield;
+      this.p2Sprite.setVisible(true);
     } else {
       this.p2 = null;
+      this.p2Sprite.setVisible(false);
     }
 
-    // Boss init
+    // Boss Setup with Dramatic Phaser Entrance Tween!
     if (this.level.boss) {
       const bcfg = BOSS_CONFIGS[this.level.boss];
       const maxHp = Math.max(3, bcfg.baseHp + diff.bossHpBonus);
       this.boss = {
         cfg: bcfg,
-        x: LOGICAL_W - 150,
+        x: LOGICAL_W + 180,
         y: (CEIL_Y + GROUND_Y) * 0.5,
         hp: maxHp,
         maxHp,
         hitFlash: 0,
-        fireTimer: 1.8,
+        fireTimer: 2.0,
         telegraphTimer: 0,
         shieldActive: bcfg.shield,
       };
+      this.bossSprite
+        .setTexture(BOSS_SPRITE_KEYS[this.level.boss])
+        .setVisible(true)
+        .setPosition(LOGICAL_W + 180, this.boss.y)
+        .setScale(0.56);
+      this.tweens.add({
+        targets: this.boss,
+        x: LOGICAL_W - 165,
+        duration: 850,
+        ease: 'Back.Out',
+      });
+      this.shakeCamera(0.008, 300);
     } else {
       this.boss = null;
+      this.bossSprite.setVisible(false);
     }
 
-    // Milestone trophy on reaching CEA Grenoble
     if (this.level.biome === 'cea_wafer' && !this.cfg.isDemo && !this.cfg.isPractice) {
       profileService.unlockTrophy('iso4');
     }
 
-    // Track attempt
     if (!this.cfg.isDemo && !this.cfg.isPractice) {
       const pr = profileService.getLevelProgress(this.level.num);
       pr.attempts++;
@@ -256,7 +332,6 @@ export class GameScene extends Phaser.Scene {
     const dt = Math.min(0.05, deltaMs / 1000);
     const inp = this.inputMgr.poll();
 
-    // Exit Demo TV immediately on any player press
     if (this.cfg.isDemo && (inp.p1.justPressed || inp.pauseJustPressed)) {
       this.scene.start('MenuScene');
       return;
@@ -294,14 +369,12 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // Hitstop freeze frame for visceral impact!
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= dt;
       this.renderFrame();
       return;
     }
 
-    // Practice Checkpoint placement (C key)
     if (this.cfg.isPractice && inp.checkpointJustPressed) {
       this.checkpoint = {
         y: this.p1.y,
@@ -309,7 +382,7 @@ export class GameScene extends Phaser.Scene {
         gravityDir: this.p1.gravityDir,
         levelTime: this.levelTime,
       };
-      this.spawnBurst(this.p1.x + 25, this.p1.y + 20, 14, '#4ade80', '#ffffff');
+      this.emitGpuBurst(this.p1.x + 25, this.p1.y + 20, 16, 0x4ade80);
       sfx.playClick();
     }
 
@@ -317,7 +390,6 @@ export class GameScene extends Phaser.Scene {
     this.levelTime += dt;
     if (this.cfg.isBossRush) this.bossRushSec += dt;
 
-    // Timers
     if (this.feverTimer > 0) {
       this.feverTimer = Math.max(0, this.feverTimer - dt);
       if (this.feverTimer === 0) sfx.setFever(false);
@@ -336,36 +408,38 @@ export class GameScene extends Phaser.Scene {
     const dx = speedPx * dt;
     this.scroll += dx;
 
-    // Distance & 500m Endurance Bonus!
+    // Seamless parallax scrolling on WebGL TileSprite
+    if (this.bgTileSprite.visible) {
+      this.bgTileSprite.tilePositionX += dx * 0.34;
+    }
+
+    // Distance & 500m Endurance Bonus
     const metersDelta = dx / 18;
     this.distanceM += metersDelta;
     if (!this.cfg.isDemo && !this.cfg.isPractice) {
       const milestone500 = Math.floor(this.distanceM / 500);
       if (milestone500 > this.lastEndurance500m) {
         this.lastEndurance500m = milestone500;
-        const bonusPts = 250;
-        this.score += bonusPts;
+        this.score += 250;
         this.ticketsRun += 2;
         profileService.addTickets(2);
         sfx.playBadge();
-        this.spawnBurst(this.p1.x + 25, this.p1.y, 24, '#f5ca4c', '#22d3ee');
+        this.emitGpuBurst(this.p1.x + 25, this.p1.y, 26, 0xf5ca4c);
       }
     }
 
-    // Score accumulation
     const upgScoreMul = 1 + profileService.getUpgradeLevel('score') * 0.05;
     const feverMul = this.feverTimer > 0 ? 3 : 1;
     const overMul = this.overdriveTimer > 0 ? 2 : 1;
     this.score += dt * 42 * diff.scoreMult * upgScoreMul * this.permScoreMult * feverMul * overMul;
 
-    // Progress %
     const progressPct = this.boss
       ? ((this.boss.maxHp - this.boss.hp) / this.boss.maxHp) * 100
       : this.cfg.isEndless
         ? (this.levelTime * 4) % 100
         : Math.min(100, (this.levelTime / this.level.dur) * 100);
 
-    // Spawn ahead chunks
+    // Spawn chunks ahead
     this.nextSpawnX -= dx;
     while (this.nextSpawnX < LOGICAL_W + 320) {
       const chunk = this.generator.spawnChunk(
@@ -384,21 +458,19 @@ export class GameScene extends Phaser.Scene {
       this.nextSpawnX = chunk.nextX;
     }
 
-    // Scroll world entities
     for (const o of this.obstacles) o.x -= dx;
     for (const pd of this.pads) pd.x -= dx;
     for (const orb of this.orbs) orb.x -= dx;
     for (const pt of this.portals) pt.x -= dx;
     for (const c of this.collectibles) c.x -= dx;
 
-    // Cull offscreen
     this.obstacles = this.obstacles.filter((o) => o.x + o.w > -120 && !o.destroyed);
     this.pads = this.pads.filter((pd) => pd.x + pd.w > -80);
     this.orbs = this.orbs.filter((orb) => orb.x > -80);
     this.portals = this.portals.filter((pt) => pt.x > -80);
     this.collectibles = this.collectibles.filter((c) => c.x > -80 && !c.collected);
 
-    // Determine P1 controls (Player or DemoAI)
+    // Step Custom 120Hz Physics + Collision Engine for P1
     const p1Ctrl = this.cfg.isDemo
       ? this.demoAI.decide(this.p1, this.obstacles, this.orbs, speedPx, dt)
       : inp.p1;
@@ -415,25 +487,37 @@ export class GameScene extends Phaser.Scene {
       {
         onJump: (isDouble) => {
           sfx.playJump(isDouble);
-          this.spawnBurst(this.p1.x + 15, this.p1.y + this.p1.h, 7, '#f5ca4c', '#ffffff');
+          this.emitGpuBurst(this.p1.x + 14, this.p1.y + this.p1.h, 9, 0xf5ca4c);
         },
         onFlip: () => {
           sfx.playFlip();
-          this.spawnBurst(this.p1.x + 25, this.p1.y + 23, 10, '#22d3ee', '#ffffff');
+          this.emitGpuBurst(this.p1.x + 28, this.p1.y + 26, 12, 0x22d3ee);
         },
         onSpiderTeleport: (fromY, toY) => {
           sfx.playSpiderTeleport();
-          this.shakeCamera(0.004, 80);
-          this.spawnBurst(this.p1.x + 25, fromY, 10, '#e879f9', '#ffffff');
-          this.spawnBurst(this.p1.x + 25, toY, 14, '#e879f9', '#22d3ee');
+          this.shakeCamera(0.005, 90);
+          this.emitGpuBurst(this.p1.x + 28, fromY, 12, 0xe879f9);
+          this.emitGpuBurst(this.p1.x + 28, toY, 16, 0x22d3ee);
         },
         onOrb: () => {
           sfx.playOrb();
           this.addFever(8);
-          this.spawnBurst(this.p1.x + 25, this.p1.y + 23, 12, '#facc15', '#ffffff');
+          this.emitGpuBurst(this.p1.x + 28, this.p1.y + 26, 14, 0xfacc15);
         },
         onLand: () => {
-          this.spawnBurst(this.p1.x + 20, this.p1.y + this.p1.h, 5, '#cbd5e1', '#f5ca4c');
+          this.emitGpuBurst(this.p1.x + 20, this.p1.y + this.p1.h, 6, 0xe2e8f0);
+        },
+        onLethalObstacle: (o) => {
+          if (this.bulldozerTimer > 0) {
+            o.destroyed = true;
+            this.score += 25;
+            this.hitstopTimer = 0.03;
+            this.shakeCamera(0.006, 90);
+            sfx.playBossHit();
+            this.emitGpuBurst(o.x + o.w * 0.5, o.y + o.h * 0.5, 18, 0xe879f9);
+            return;
+          }
+          this.handlePlayerHit(this.p1, false);
         },
       },
     );
@@ -453,11 +537,12 @@ export class GameScene extends Phaser.Scene {
           onFlip: () => sfx.playFlip(),
           onSpiderTeleport: () => sfx.playSpiderTeleport(),
           onOrb: () => sfx.playOrb(),
+          onLethalObstacle: () => this.handlePlayerHit(this.p2!, true),
         },
       );
     }
 
-    // Record Ghost sample every 0.05s
+    // Record Ghost sample
     this.ghostRecordAcc += dt;
     if (this.ghostRecordAcc >= 0.05 && this.ghostSamples.length < 2400) {
       this.ghostRecordAcc = 0;
@@ -482,8 +567,8 @@ export class GameScene extends Phaser.Scene {
         const ddy = pcy - c.y;
         const dist = Math.hypot(ddx, ddy);
         if (dist < magnetRange && dist > 1) {
-          c.x += (ddx / dist) * 520 * dt;
-          c.y += (ddy / dist) * 520 * dt;
+          c.x += (ddx / dist) * 540 * dt;
+          c.y += (ddy / dist) * 540 * dt;
         }
       }
     }
@@ -503,13 +588,11 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Check Pads, Portals, Collectibles, Obstacles for P1 (and P2)
-    this.handleInteractions(this.p1, false);
+    this.handleWorldTriggers(this.p1, false);
     if (this.p2 && this.p2.alive) {
-      this.handleInteractions(this.p2, true);
+      this.handleWorldTriggers(this.p2, true);
     }
 
-    // Boss Logic
     if (this.boss) {
       this.updateBoss(dt, diff.bossCadence);
     }
@@ -519,15 +602,14 @@ export class GameScene extends Phaser.Scene {
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
       if (pr.fromPlayer && this.boss) {
-        if (Math.hypot(pr.x - this.boss.x, pr.y - this.boss.y) < 62) {
+        if (Math.hypot(pr.x - this.boss.x, pr.y - this.boss.y) < 74) {
           pr.x = 99999;
-          const dmg = pr.superParcel ? 2 : 1;
-          this.damageBoss(dmg);
+          this.damageBoss(pr.superParcel ? 2 : 1);
         }
       } else if (!pr.fromPlayer) {
         const pcx = this.p1.x + this.p1.w * 0.5;
         const pcy = this.p1.y + this.p1.h * 0.5;
-        if (Math.hypot(pr.x - pcx, pr.y - pcy) < pr.r + 18) {
+        if (Math.hypot(pr.x - pcx, pr.y - pcy) < pr.r + 20) {
           pr.x = -999;
           this.handlePlayerHit(this.p1, false);
         }
@@ -535,7 +617,6 @@ export class GameScene extends Phaser.Scene {
     }
     this.projectiles = this.projectiles.filter((pr) => pr.x > -60 && pr.x < LOGICAL_W + 60);
 
-    // Update Particles
     for (const pt of this.particles) {
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
@@ -544,12 +625,11 @@ export class GameScene extends Phaser.Scene {
     }
     this.particles = this.particles.filter((pt) => pt.life > 0);
 
-    // Check Level Complete (non-boss, non-endless)
     if (!this.boss && !this.cfg.isEndless && this.levelTime >= this.level.dur) {
       this.onLevelCleared();
     }
 
-    // Update HUD Scene
+    // Emit HUD snapshot
     const hud = this.scene.get('HudScene');
     if (hud) {
       const styleRank =
@@ -595,26 +675,26 @@ export class GameScene extends Phaser.Scene {
     this.renderFrame();
   }
 
-  private handleInteractions(p: PlayerPhysicsState, isP2: boolean): void {
+  private handleWorldTriggers(p: PlayerPhysicsState, isP2: boolean): void {
     // Jump Pads
     for (const pd of this.pads) {
-      if (pd.used) continue;
-      if (p.x + p.w > pd.x && p.x < pd.x + pd.w && p.y + p.h > pd.y && p.y < pd.y + pd.h + 10) {
+      if (CollisionEngine.testPad(p, pd)) {
         pd.used = true;
-        p.vy = pd.inverted ? 920 : -920;
+        p.vy = pd.inverted ? 940 : -940;
         p.onGround = false;
+        p.scaleX = 0.72;
+        p.scaleY = 1.35;
         sfx.playPad();
-        this.spawnBurst(pd.x + pd.w * 0.5, pd.y, 12, '#facc15', '#ffffff');
+        this.emitGpuBurst(pd.x + pd.w * 0.5, pd.y, 16, 0xfacc15);
       }
     }
 
     // Portals
     for (const pt of this.portals) {
-      if (pt.used) continue;
-      if (Math.abs(p.x + p.w * 0.5 - pt.x) < 26) {
+      if (CollisionEngine.testPortal(p, pt)) {
         pt.used = true;
         sfx.playPortal();
-        this.spawnBurst(pt.x, p.y + p.h * 0.5, 16, '#22d3ee', '#f5ca4c');
+        this.emitGpuBurst(pt.x, p.y + p.h * 0.5, 20, 0x22d3ee);
         if (pt.kind === 'speed_1') this.speedPortalMult = 1.0;
         else if (pt.kind === 'speed_2') this.speedPortalMult = 1.18;
         else if (pt.kind === 'speed_3') this.speedPortalMult = 1.32;
@@ -627,13 +707,13 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Collectibles (P1 only for economy/modals)
+    // Collectibles & Near-Miss (P1)
     if (!isP2) {
       const pcx = p.x + p.w * 0.5;
       const pcy = p.y + p.h * 0.5;
       for (const c of this.collectibles) {
         if (c.collected) continue;
-        if (Math.hypot(pcx - c.x, pcy - c.y) < c.r + 24) {
+        if (Math.hypot(pcx - c.x, pcy - c.y) < c.r + 26) {
           c.collected = true;
           if (c.kind === 'ticket') {
             const gain = this.overdriveTimer > 0 ? 2 : 1;
@@ -646,7 +726,7 @@ export class GameScene extends Phaser.Scene {
               profileService.addTickets(gain);
               profileService.progressMission('tickets', gain);
             }
-            this.spawnBurst(c.x, c.y, 10, '#f5ca4c', '#ffffff');
+            this.emitGpuBurst(c.x, c.y, 12, 0xf5ca4c);
           } else if (c.kind === 'coin') {
             const idx = c.coinIdx ?? 0;
             this.coinsCollectedRun[idx] = true;
@@ -654,18 +734,17 @@ export class GameScene extends Phaser.Scene {
             this.addFever(22);
             this.styleScore += 15;
             sfx.playSecretCoin();
-            this.spawnBurst(c.x, c.y, 20, '#fef08a', '#f59e0b');
+            this.emitGpuBurst(c.x, c.y, 24, 0xfef08a);
           } else if (c.kind === 'shield') {
             p.hasShield = true;
             sfx.playOrb();
-            this.spawnBurst(c.x, c.y, 14, '#38bdf8', '#ffffff');
+            this.emitGpuBurst(c.x, c.y, 16, 0x38bdf8);
           } else if (c.kind === 'scanner') {
-            // Signature Follow GT Barcode Scanner double-beep!
             sfx.playScannerBeep();
             this.score += 120;
             this.addFever(15);
             this.styleScore += 10;
-            this.spawnBurst(c.x, c.y, 16, '#ef4444', '#60a5fa');
+            this.emitGpuBurst(c.x, c.y, 18, 0xef4444);
           } else if (c.kind === 'parcel') {
             sfx.playJump(true);
             const isSuper = this.superParcels > 0;
@@ -673,7 +752,7 @@ export class GameScene extends Phaser.Scene {
             this.projectiles.push({
               x: p.x + p.w,
               y: p.y + p.h * 0.5,
-              vx: 760,
+              vx: 780,
               vy: this.boss ? (this.boss.y - (p.y + p.h * 0.5)) * 1.15 : 0,
               r: 14,
               fromPlayer: true,
@@ -688,52 +767,22 @@ export class GameScene extends Phaser.Scene {
           }
         }
       }
-    }
 
-    // Obstacles & Near-Miss detection
-    const shrink = 7;
-    const px1 = p.x + shrink;
-    const py1 = p.y + shrink;
-    const px2 = p.x + p.w - shrink;
-    const py2 = p.y + p.h - shrink;
-
-    for (const o of this.obstacles) {
-      if (o.destroyed) continue;
-      const hit = px2 > o.x + 4 && px1 < o.x + o.w - 4 && py2 > o.y + 4 && py1 < o.y + o.h - 4;
-
-      if (hit) {
-        if (o.kind === 'block') {
-          // Allow riding on top/bottom; only side-impact kills
-          const ridingTop = p.gravityDir === 1 && p.y + p.h <= o.y + 18;
-          const ridingBot = p.gravityDir === -1 && p.y >= o.y + o.h - 18;
-          if (ridingTop || ridingBot) continue;
-        }
-        if (this.bulldozerTimer > 0 && !isP2) {
-          o.destroyed = true;
+      // Near-miss sensor
+      for (const o of this.obstacles) {
+        if (!o.destroyed && !o.nearMissed && o.x + o.w < p.x && Math.abs(o.y - p.y) < 95) {
+          o.nearMissed = true;
+          this.combo++;
           this.score += 25;
-          this.hitstopTimer = 0.03;
-          this.shakeCamera(0.006, 90);
-          sfx.playBossHit();
-          this.spawnBurst(o.x + o.w * 0.5, o.y + o.h * 0.5, 16, '#e879f9', '#f5ca4c');
-          continue;
-        }
-        this.handlePlayerHit(p, isP2);
-        return;
-      }
-
-      // Near-miss bonus!
-      if (!isP2 && !o.nearMissed && o.x + o.w < p.x && Math.abs(o.y - p.y) < 95) {
-        o.nearMissed = true;
-        this.combo++;
-        this.score += 25;
-        this.styleScore += 8;
-        this.addFever(9);
-        sfx.playNearMiss();
-        if (!this.cfg.isDemo && !this.cfg.isPractice) {
-          profileService.progressMission('nearmiss', 1);
-          const st = profileService.getProfile().pilotStats;
-          st.nearMisses++;
-          if (st.nearMisses >= 15) profileService.unlockTrophy('nearmiss');
+          this.styleScore += 8;
+          this.addFever(9);
+          sfx.playNearMiss();
+          if (!this.cfg.isDemo && !this.cfg.isPractice) {
+            profileService.progressMission('nearmiss', 1);
+            const st = profileService.getProfile().pilotStats;
+            st.nearMisses++;
+            if (st.nearMisses >= 15) profileService.unlockTrophy('nearmiss');
+          }
         }
       }
     }
@@ -748,18 +797,16 @@ export class GameScene extends Phaser.Scene {
         p.extraShields--;
         p.hasShield = true;
       }
-      const armorLv = profileService.getUpgradeLevel('armor');
-      p.invulnTimer = 1.1 + armorLv * 0.3;
+      p.invulnTimer = 1.1 + profileService.getUpgradeLevel('armor') * 0.3;
       this.tookHitThisLevel = true;
       this.hitstopTimer = 0.045;
       this.shakeCamera(0.012, 160);
       sfx.playShieldBreak();
       this.inputMgr.rumble(isP2 ? 1 : 0, 140, 0.7, 0.4);
-      this.spawnBurst(p.x + p.w * 0.5, p.y + p.h * 0.5, 24, '#38bdf8', '#ffffff');
+      this.emitGpuBurst(p.x + p.w * 0.5, p.y + p.h * 0.5, 26, 0x38bdf8);
       return;
     }
 
-    // Practice checkpoint respawn!
     if (this.cfg.isPractice && this.checkpoint && !isP2) {
       p.y = this.checkpoint.y;
       p.vy = 0;
@@ -768,17 +815,16 @@ export class GameScene extends Phaser.Scene {
       p.invulnTimer = 1.2;
       this.obstacles = this.obstacles.filter((o) => o.x > p.x + 280);
       sfx.playShieldBreak();
-      this.spawnBurst(p.x + 25, p.y + 25, 18, '#4ade80', '#ffffff');
+      this.emitGpuBurst(p.x + 25, p.y + 25, 20, 0x4ade80);
       return;
     }
 
-    // Fatal crash
     p.alive = false;
     this.hitstopTimer = 0.055;
     this.shakeCamera(0.018, 220);
     sfx.playCrash();
     this.inputMgr.rumble(isP2 ? 1 : 0, 220, 0.9, 0.6);
-    this.spawnBurst(p.x + p.w * 0.5, p.y + p.h * 0.5, 36, '#ef4444', '#f5ca4c');
+    this.emitGpuBurst(p.x + p.w * 0.5, p.y + p.h * 0.5, 40, 0xef4444);
 
     if (this.cfg.isDemo) {
       this.startLevel(this.levelIdx, false);
@@ -798,24 +844,21 @@ export class GameScene extends Phaser.Scene {
 
   private updateBoss(dt: number, cadence: number): void {
     const b = this.boss!;
-    b.y = (CEIL_Y + GROUND_Y) * 0.5 + Math.sin(this.timeSec * b.cfg.osc) * 115;
+    b.y = (CEIL_Y + GROUND_Y) * 0.5 + Math.sin(this.timeSec * b.cfg.osc) * 112;
     if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
 
     b.fireTimer -= dt;
-    if (b.fireTimer <= 0.45 && b.telegraphTimer <= 0) {
-      b.telegraphTimer = 0.45;
-    }
-    if (b.telegraphTimer > 0) {
-      b.telegraphTimer = Math.max(0, b.telegraphTimer - dt);
-    }
+    if (b.fireTimer <= 0.45 && b.telegraphTimer <= 0) b.telegraphTimer = 0.45;
+    if (b.telegraphTimer > 0) b.telegraphTimer = Math.max(0, b.telegraphTimer - dt);
+
     if (b.fireTimer <= 0) {
       b.fireTimer = 1.85 * cadence;
       this.projectiles.push({
-        x: b.x - 48,
+        x: b.x - 68,
         y: b.y,
-        vx: -540,
+        vx: -550,
         vy: 0,
-        r: 13,
+        r: 14,
         fromPlayer: false,
       });
     }
@@ -827,7 +870,7 @@ export class GameScene extends Phaser.Scene {
       this.boss.shieldActive = false;
       this.boss.hitFlash = 0.16;
       sfx.playShieldBreak();
-      this.spawnBurst(this.boss.x - 30, this.boss.y, 20, '#38bdf8', '#ffffff');
+      this.emitGpuBurst(this.boss.x - 40, this.boss.y, 24, 0x38bdf8);
       return;
     }
     this.boss.hp = Math.max(0, this.boss.hp - dmg);
@@ -835,20 +878,31 @@ export class GameScene extends Phaser.Scene {
     this.hitstopTimer = 0.04;
     this.shakeCamera(0.01, 140);
     sfx.playBossHit();
-    this.spawnBurst(this.boss.x - 20, this.boss.y, 18, this.boss.cfg.accent, '#f5ca4c');
+    this.emitGpuBurst(this.boss.x - 25, this.boss.y, 24, 0xf5ca4c);
+
+    // Boss recoil squash animation
+    this.tweens.add({
+      targets: this.bossSprite,
+      scaleX: 0.48,
+      scaleY: 0.64,
+      duration: 90,
+      yoyo: true,
+      ease: 'Quad.Out',
+    });
 
     if (this.boss.hp <= 0) {
-      const bonus = this.boss.cfg.bonusPts;
-      this.score += bonus;
-      this.hitstopTimer = 0.08;
-      this.shakeCamera(0.022, 320);
+      this.score += this.boss.cfg.bonusPts;
+      this.hitstopTimer = 0.09;
+      this.shakeCamera(0.025, 360);
+      this.cameras.main.flash(260, 255, 230, 140);
       sfx.playBossDefeat();
-      this.spawnBurst(this.boss.x, this.boss.y, 55, '#f5ca4c', '#ef4444');
+      this.emitGpuBurst(this.boss.x, this.boss.y, 65, 0xf5ca4c);
       if (!this.cfg.isDemo && !this.cfg.isPractice) {
         profileService.getProfile().pilotStats.bossesDefeated++;
         profileService.unlockTrophy('boss');
       }
       this.boss = null;
+      this.bossSprite.setVisible(false);
       this.onLevelCleared();
     }
   }
@@ -867,7 +921,6 @@ export class GameScene extends Phaser.Scene {
       if (!this.tookHitThisLevel && !this.checkpoint) profileService.unlockTrophy('nohit');
     }
 
-    // Boss Rush chain (8 -> 16 -> 23)
     if (this.cfg.isBossRush) {
       const stages = [7, 15, 22];
       this.bossRushStage++;
@@ -875,7 +928,6 @@ export class GameScene extends Phaser.Scene {
         this.startLevel(stages[this.bossRushStage], true);
         return;
       }
-      // Boss Rush Victory!
       const p = profileService.getProfile();
       if (p.bestBossRushSec === 0 || this.bossRushSec < p.bestBossRushSec) {
         p.bestBossRushSec = this.bossRushSec;
@@ -887,7 +939,6 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // Level 25 GRAAL Victory!
     if (this.level.isGrail) {
       if (!this.cfg.isDemo && !this.cfg.isPractice) {
         profileService.addTickets(15);
@@ -899,7 +950,6 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // Seamless chain to next level (1 -> 25 without interruption!)
     if (this.levelIdx + 1 < LEVELS.length) {
       this.startLevel(this.levelIdx + 1, true);
     }
@@ -930,12 +980,12 @@ export class GameScene extends Phaser.Scene {
     this.feverGauge = Math.min(100, this.feverGauge + amount);
     if (this.feverGauge >= 100) {
       this.feverGauge = 0;
-      const feverLv = profileService.getUpgradeLevel('fever');
-      this.feverTimer = 8 + feverLv * 1.5;
+      this.feverTimer = 8 + profileService.getUpgradeLevel('fever') * 1.5;
       sfx.setFever(true);
       sfx.playFever();
       this.shakeCamera(0.01, 180);
-      this.spawnBurst(this.p1.x + 25, this.p1.y + 20, 32, '#f5ca4c', '#22d3ee');
+      this.cameras.main.flash(180, 245, 202, 76);
+      this.emitGpuBurst(this.p1.x + 25, this.p1.y + 20, 36, 0xf5ca4c);
       if (!this.cfg.isDemo && !this.cfg.isPractice) {
         profileService.progressMission('fever', 1);
         const st = profileService.getProfile().pilotStats;
@@ -950,20 +1000,57 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(durationMs, intensity);
   }
 
-  private spawnBurst(x: number, y: number, count: number, c1: string, c2: string): void {
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = 80 + Math.random() * 260;
-      this.particles.push({
-        x,
-        y,
-        vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp - 70,
-        size: 3 + Math.random() * 5,
-        color: i % 2 === 0 ? c1 : c2,
-        life: 0.35 + Math.random() * 0.35,
-        maxLife: 0.7,
-      });
+  private emitGpuBurst(x: number, y: number, count: number, tint: number): void {
+    this.gpuParticles.setParticleTint(tint);
+    this.gpuParticles.explode(count, x, y);
+  }
+
+  private syncPlayerSprite(
+    spr: Phaser.GameObjects.Sprite,
+    p: PlayerPhysicsState,
+    skinId: SkinId,
+    isP2: boolean,
+  ): void {
+    if (!p.alive) {
+      spr.setVisible(false);
+      return;
+    }
+    const useSprite = p.mode === 'cube' || p.mode === 'inverted' || p.mode === 'rocket' || p.mode === 'spider';
+    if (!useSprite) {
+      // Ball & Wave use specialized glowing vector trails + core
+      spr.setVisible(false);
+      return;
+    }
+
+    const key =
+      p.mode === 'rocket' ? 'spr_rocket' : p.mode === 'spider' ? 'spr_spider' : 'spr_fenwick';
+    if (spr.texture.key !== key) spr.setTexture(key);
+
+    spr.setVisible(true);
+    spr.setPosition(p.x + p.w * 0.5, p.y + p.h * 0.5);
+    spr.setRotation(p.rotation);
+
+    const baseScale = p.mini ? 0.28 : p.mode === 'spider' ? 0.36 : 0.44;
+    const flipY = p.gravityDir === -1 ? -1 : 1;
+    spr.setScale(baseScale * p.scaleX, baseScale * p.scaleY * flipY);
+
+    if (p.invulnTimer > 0 && Math.floor(this.timeSec * 20) % 2 === 0) {
+      spr.setAlpha(0.45);
+    } else {
+      spr.setAlpha(1);
+    }
+
+    if (isP2) {
+      spr.setTint(0x22d3ee);
+    } else if (this.feverTimer > 0) {
+      spr.setTint(0xfef08a);
+    } else if (skinId === 'diamond') {
+      const prism = [0xa5f3fc, 0xe879f9, 0xfef08a, 0x38bdf8];
+      spr.setTint(prism[Math.floor(this.timeSec * 6) % prism.length]);
+    } else {
+      const tint = SKIN_TINTS[skinId] ?? 0xffffff;
+      if (tint === 0xffffff) spr.clearTint();
+      else spr.setTint(tint);
     }
   }
 
@@ -971,27 +1058,29 @@ export class GameScene extends Phaser.Scene {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // 1. Parallax Biome + Weather + Rails
-    drawBiomeBackground(ctx, this.level.biome, this.scroll, this.timeSec, profileService.getSettings().weather);
+    // 1. Background: If Biome uses WebGL TileSprite, only draw crisp ceiling/floor rails + atmospheric tint!
+    if (this.bgTileSprite.visible) {
+      this.drawIllustratedRailsAndVignette(ctx);
+    } else {
+      drawBiomeBackground(ctx, this.level.biome, this.scroll, this.timeSec, profileService.getSettings().weather);
+    }
 
     // 2. Champion #1 Holographic Ghost
     const ghost = leaderboardService.getDailyGhost();
     if (ghost && ghost.samples.length > 0 && !this.cfg.isDuel) {
       const idx = Math.min(ghost.samples.length - 1, Math.floor(this.timeSec * 20));
       const sample = ghost.samples[idx];
-      if (sample) {
-        drawChampionGhost(ctx, 220, sample.y, ghost.name, this.timeSec);
-      }
+      if (sample) drawChampionGhost(ctx, 220, sample.y, ghost.name, this.timeSec);
     }
 
-    // 3. Practice Checkpoint Flag
+    // 3. Practice Checkpoint
     if (this.checkpoint) {
       ctx.fillStyle = '#4ade80';
       ctx.fillRect(195, this.checkpoint.y, 4, 42);
       ctx.fillText('🚩', 197, this.checkpoint.y + 12);
     }
 
-    // 4. Obstacles, Portals, Orbs, Pads, Collectibles, Projectiles, Particles
+    // 4. Obstacles, Portals, Orbs, Pads, Collectibles, Projectiles
     drawObstaclesAndProps(
       ctx,
       this.obstacles,
@@ -1004,24 +1093,67 @@ export class GameScene extends Phaser.Scene {
       this.timeSec,
     );
 
-    // 5. Boss
+    // 5. Boss Native Sprite + Laser Telegraph + HP Bar
     if (this.boss) {
-      drawBoss(ctx, this.boss, this.timeSec);
+      this.bossSprite.setVisible(true);
+      this.bossSprite.setPosition(this.boss.x, this.boss.y);
+      this.bossSprite.setRotation(Math.sin(this.timeSec * 3.5) * 0.06);
+      if (this.boss.hitFlash > 0) this.bossSprite.setTintFill(0xffffff);
+      else this.bossSprite.clearTint();
+
+      // Laser targeting sight + Boss Shield Dome + HP Bar
+      ctx.save();
+      if (this.boss.telegraphTimer > 0) {
+        ctx.strokeStyle = `rgba(239, 68, 68, ${0.45 + Math.sin(this.timeSec * 42) * 0.35})`;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.moveTo(this.boss.x - 60, this.boss.y);
+        ctx.lineTo(0, this.boss.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (this.boss.shieldActive) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 5;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(this.boss.x, this.boss.y, 92, Math.PI * 0.65, Math.PI * 1.35);
+        ctx.stroke();
+      }
+      const bw = 130;
+      const pct = Math.max(0, this.boss.hp / this.boss.maxHp);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(5, 13, 28, 0.88)';
+      ctx.fillRect(this.boss.x - bw * 0.5, this.boss.y - 98, bw, 12);
+      ctx.fillStyle = pct > 0.35 ? this.boss.cfg.accent : '#ef4444';
+      ctx.fillRect(this.boss.x - bw * 0.5 + 2, this.boss.y - 96, (bw - 4) * pct, 8);
+      ctx.restore();
+    } else {
+      this.bossSprite.setVisible(false);
     }
 
-    // 6. Players (J1 + optional J2 Duel)
+    // 6. Sync Native WebGL Player Sprites + Draw Trails/Shields/Auras/Ball/Wave
     const profile = profileService.getProfile();
     const isPlat = profileService.getCompletionStats().isPlatinum;
-    drawVehicle(ctx, this.p1, {
-      skinId: profile.skinId,
-      time: this.timeSec,
-      fever: this.feverTimer > 0,
-      bulldozer: this.bulldozerTimer > 0,
-      isPlatinum: isPlat,
-      label: this.cfg.isDuel ? 'J1' : undefined,
-    });
-
+    this.syncPlayerSprite(this.p1Sprite, this.p1, profile.skinId, false);
     if (this.p2) {
+      this.syncPlayerSprite(this.p2Sprite, this.p2, 'cyber', true);
+    }
+
+    // Render trails, spider lightning, wave laser, ball gyro, shields, and platinum crown
+    if (!this.p1Sprite.visible || this.p1.hasShield || this.bulldozerTimer > 0 || isPlat || this.p1.spiderFlashTimer > 0) {
+      drawVehicle(ctx, this.p1, {
+        skinId: profile.skinId,
+        time: this.timeSec,
+        fever: this.feverTimer > 0,
+        bulldozer: this.bulldozerTimer > 0,
+        isPlatinum: isPlat,
+        label: this.cfg.isDuel ? 'J1' : undefined,
+      });
+    }
+    if (this.p2 && (!this.p2Sprite.visible || this.p2.hasShield || this.p2.spiderFlashTimer > 0)) {
       drawVehicle(ctx, this.p2, {
         skinId: 'cyber',
         time: this.timeSec,
@@ -1033,17 +1165,55 @@ export class GameScene extends Phaser.Scene {
       });
     }
 
-    // 7. FEVER Golden Vignette Glow
+    // 7. FEVER Golden Vignette
     if (this.feverTimer > 0) {
-      ctx.strokeStyle = `rgba(245, 202, 76, ${0.4 + Math.sin(this.timeSec * 14) * 0.25})`;
+      ctx.strokeStyle = `rgba(245, 202, 76, ${0.42 + Math.sin(this.timeSec * 14) * 0.25})`;
       ctx.lineWidth = 10;
       ctx.strokeRect(5, 5, LOGICAL_W - 10, LOGICAL_H - 10);
     }
 
-    this.canvasTex.refresh();
+    this.fxCanvasTex.refresh();
   }
 
-  // ---- Overlays (Minimalist, visualViewport keyboard-safe) ----
+  private drawIllustratedRailsAndVignette(ctx: CanvasRenderingContext2D): void {
+    const accent = BIOME_META[this.level.biome]?.accent || '#f5ca4c';
+
+    // Subtle dark readability vignette so foreground obstacles pop at 60 FPS
+    ctx.fillStyle = 'rgba(5, 13, 28, 0.22)';
+    ctx.fillRect(0, CEIL_Y, LOGICAL_W, GROUND_Y - CEIL_Y);
+
+    // Top ceiling bar
+    ctx.fillStyle = '#050b18';
+    ctx.fillRect(0, 0, LOGICAL_W, CEIL_Y);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, CEIL_Y - 3, LOGICAL_W, 3);
+
+    // Bottom metallic runway
+    const floorGrad = ctx.createLinearGradient(0, GROUND_Y, 0, LOGICAL_H);
+    floorGrad.addColorStop(0, '#0f1c33');
+    floorGrad.addColorStop(1, '#040914');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, GROUND_Y, LOGICAL_W, LOGICAL_H - GROUND_Y);
+
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, GROUND_Y, LOGICAL_W, 4);
+
+    // High-speed scrolling runway chevrons
+    const tileW = 84;
+    const off = this.scroll % tileW;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+    for (let x = -off; x < LOGICAL_W + tileW; x += tileW) {
+      ctx.beginPath();
+      ctx.moveTo(x, GROUND_Y + 14);
+      ctx.lineTo(x + 26, GROUND_Y + 14);
+      ctx.lineTo(x + 12, GROUND_Y + 34);
+      ctx.lineTo(x - 14, GROUND_Y + 34);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // ---- Overlays ----
 
   private getOverlayRoot(): HTMLElement {
     return document.getElementById('ui-overlay')!;
@@ -1170,7 +1340,9 @@ export class GameScene extends Phaser.Scene {
       );
       sfx.playNewRecord();
       const form = root.querySelector('#recordForm');
-      if (form) form.innerHTML = `<div class="gt-badge-gold">✓ Score publié dans le Top 5 ${leaderboardService.isOnline() ? 'Live Firebase' : 'Local'} !</div>`;
+      if (form) {
+        form.innerHTML = `<div class="gt-badge-gold">✓ Score publié dans le Top 5 ${leaderboardService.isOnline() ? 'Live Firebase' : 'Local'} !</div>`;
+      }
     });
 
     root.querySelector('#btnCard')?.addEventListener('click', () => {
