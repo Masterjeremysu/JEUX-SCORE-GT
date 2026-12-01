@@ -142,11 +142,12 @@ export class LevelGenerator {
         const j = Math.floor(this.rng.next() * (i + 1));
         [this.patternDeck[i], this.patternDeck[j]] = [this.patternDeck[j], this.patternDeck[i]];
       }
-      // Prevent back-to-back repeat across deck refill
-      if (this.patternDeck.length > 1 && this.patternDeck[0] === this.lastPatternId) {
+      // Prevent repeating either of the last 2 patterns across deck refill
+      if (this.patternDeck.length > 2 && this.patternDeck[0] === this.lastPatternId) {
+        const swapIdx = 1 + Math.floor(this.rng.next() * (this.patternDeck.length - 1));
         const tmp = this.patternDeck[0];
-        this.patternDeck[0] = this.patternDeck[1];
-        this.patternDeck[1] = tmp;
+        this.patternDeck[0] = this.patternDeck[swapIdx];
+        this.patternDeck[swapIdx] = tmp;
       }
     }
     const id = this.patternDeck.shift()!;
@@ -284,9 +285,9 @@ export class LevelGenerator {
         obstacles.push({ x: x + 130, y: CEIL_Y + 20, w: 22, h: 150, kind: 'laser_gate', phase: this.rng.range(0, 6.28), laserActive: true });
         collectibles.push({ x: x + 141, y: GROUND_Y - 75, r: 14, kind: 'ticket', bobPhase: 1 });
       }
-      x += (mode === 'wave' ? 315 : 345) * effGap;
+      x += (mode === 'wave' ? 315 : 345) * effGap + this.rng.range(-18, 28);
     } else if (mode === 'ball' || mode === 'spider') {
-      const pat = this.drawNextPattern(4);
+      const pat = this.drawNextPattern(5);
       if (pat === 0) {
         obstacles.push({ x: x + 100, y: GROUND_Y - 46, w: 42, h: 46, kind: 'spike' });
         obstacles.push({ x: x + 142, y: GROUND_Y - 46, w: 42, h: 46, kind: 'spike' });
@@ -299,6 +300,12 @@ export class LevelGenerator {
         // Mid-air Fragile Bridge + Turbo Ring
         obstacles.push({ x: x + 110, y: (CEIL_Y + GROUND_Y) * 0.5, w: 145, h: 28, kind: 'fragile_block' });
         collectibles.push({ x: x + 182, y: (CEIL_Y + GROUND_Y) * 0.5 - 45, r: 22, kind: 'turbo_ring', bobPhase: 0 });
+      } else if (pat === 3) {
+        // Alternating Floor -> Ceiling Rhythm Slalom
+        obstacles.push({ x: x + 95, y: GROUND_Y - 46, w: 42, h: 46, kind: 'spike' });
+        obstacles.push({ x: x + 235, y: CEIL_Y, w: 42, h: 46, kind: 'ceil_spike' });
+        collectibles.push({ x: x + 165, y: (CEIL_Y + GROUND_Y) * 0.5, r: 14, kind: 'ticket', bobPhase: 1 });
+        x += 110;
       } else {
         // Saw + Moving Platform
         obstacles.push({ x: x + 110, y: GROUND_Y - 46, w: 46, h: 46, kind: 'saw', phase: 1 });
@@ -315,7 +322,7 @@ export class LevelGenerator {
         });
         x += 120;
       }
-      x += 345 * effGap;
+      x += 345 * effGap + this.rng.range(-16, 26);
     } else if (mode === 'inverted') {
       const pat = this.drawNextPattern(4);
       if (pat === 0) {

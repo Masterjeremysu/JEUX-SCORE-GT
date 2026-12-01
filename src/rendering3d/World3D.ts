@@ -37,7 +37,13 @@ export class World3D {
   private readonly sawPool: THREE.Mesh[] = [];
   private readonly padPool: THREE.Mesh[] = [];
   private readonly orbPool: THREE.Mesh[] = [];
-  private readonly portalPool: THREE.Mesh[] = [];
+  private readonly portalPool: Array<{
+    group: THREE.Group;
+    innerRing: THREE.Mesh;
+    vortex: THREE.Mesh;
+    innerMat: THREE.MeshStandardMaterial;
+    vortexMat: THREE.MeshBasicMaterial;
+  }> = [];
   private readonly turboRingPool: THREE.Mesh[] = [];
   private readonly collectPool: THREE.Mesh[] = [];
   private readonly projPool: THREE.Mesh[] = [];
@@ -144,16 +150,38 @@ export class World3D {
       this.orbPool.push(m);
     }
 
-    const portalGeo = new THREE.TorusGeometry(2.6, 0.22, 12, 32);
+    // Realistic 3D Sci-Fi Warp Gate Portals (Brushed-Steel Outer Frame + Glowing Energy Ring + Vortex Plasma Disc!)
+    const outerPortalGeo = new THREE.TorusGeometry(2.75, 0.28, 12, 32);
+    const innerPortalGeo = new THREE.TorusGeometry(2.25, 0.14, 10, 28);
+    const vortexGeo = new THREE.CircleGeometry(2.18, 24);
+    const outerPortalMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      metalness: 0.9,
+      roughness: 0.2,
+    });
     for (let i = 0; i < 6; i++) {
-      const m = new THREE.Mesh(
-        portalGeo,
-        new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 2.1, roughness: 0.1 }),
-      );
-      m.scale.set(0.45, 2.6, 0.75);
-      m.visible = false;
-      scene.add(m);
-      this.portalPool.push(m);
+      const group = new THREE.Group();
+      const outerRing = new THREE.Mesh(outerPortalGeo, outerPortalMat);
+      const innerMat = new THREE.MeshStandardMaterial({
+        color: 0x22d3ee,
+        emissive: 0x22d3ee,
+        emissiveIntensity: 2.3,
+        roughness: 0.1,
+      });
+      const innerRing = new THREE.Mesh(innerPortalGeo, innerMat);
+      const vortexMat = new THREE.MeshBasicMaterial({
+        color: 0x22d3ee,
+        transparent: true,
+        opacity: 0.26,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const vortex = new THREE.Mesh(vortexGeo, vortexMat);
+      group.add(outerRing, innerRing, vortex);
+      group.scale.set(0.45, 2.6, 0.75);
+      group.visible = false;
+      scene.add(group);
+      this.portalPool.push({ group, innerRing, vortex, innerMat, vortexMat });
     }
 
     // Glowing 3D Turbo Booster Rings!
@@ -343,10 +371,12 @@ export class World3D {
     let ptIdx = 0;
     for (const pt of portals) {
       if (ptIdx >= this.portalPool.length) break;
-      const m = this.portalPool[ptIdx++];
-      m.visible = true;
-      m.position.set(toWorldX(pt.x), toWorldY(pt.y + pt.h * 0.5), 0);
-      m.rotation.y = Math.sin(time * 3) * 0.35;
+      const pObj = this.portalPool[ptIdx++];
+      pObj.group.visible = true;
+      pObj.group.position.set(toWorldX(pt.x), toWorldY(pt.y + pt.h * 0.5), 0);
+      pObj.group.rotation.y = Math.sin(time * 2.4) * 0.28;
+      pObj.innerRing.rotation.z = time * 3.8;
+      pObj.vortex.scale.setScalar(0.92 + Math.sin(time * 7) * 0.08);
       const col = pt.kind.startsWith('speed_')
         ? 0xf59e0b
         : pt.kind.startsWith('mini_')
@@ -356,11 +386,11 @@ export class World3D {
             : pt.kind === 'rocket'
               ? 0xfb923c
               : 0x22d3ee;
-      const mat = m.material as THREE.MeshStandardMaterial;
-      mat.color.setHex(col);
-      mat.emissive.setHex(col);
+      pObj.innerMat.color.setHex(col);
+      pObj.innerMat.emissive.setHex(col);
+      pObj.vortexMat.color.setHex(col);
     }
-    for (let i = ptIdx; i < this.portalPool.length; i++) this.portalPool[i].visible = false;
+    for (let i = ptIdx; i < this.portalPool.length; i++) this.portalPool[i].group.visible = false;
 
     let cIdx = 0;
     let tIdx = 0;
