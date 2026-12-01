@@ -28,6 +28,16 @@ class SoundFXEngine {
   private currentBiome: BiomeId = 'warehouse';
   private feverMode = false;
   private bossMode = false;
+  private lastBeatTimeMs = 0;
+
+  /** Returns 0..1 sharp rhythmic pulse synced to the WebAudio kick beat for 3D Bloom & neon rails! */
+  public getBeatPulse(): number {
+    if (this.musicTimer === null) return 0;
+    const elapsed = performance.now() - this.lastBeatTimeMs;
+    if (elapsed < 0 || elapsed > 260) return 0;
+    const t = 1 - elapsed / 260;
+    return t * t;
+  }
 
   private ensureContext(): AudioContext | null {
     if (!profileService.getSettings().soundOn) return null;
@@ -132,8 +142,9 @@ class SoundFXEngine {
           lOsc.stop(now + stepDur * 0.8);
         }
 
-        // Kick on even beats
+        // Kick on even beats (also drives 3D visual beat pulse!)
         if (this.step % 4 === 0) {
+          this.lastBeatTimeMs = performance.now();
           const kOsc = ctx.createOscillator();
           const kGain = ctx.createGain();
           kOsc.type = 'sine';

@@ -461,7 +461,11 @@ export class Biome3DManager {
     this.props.push({ mesh, speedMul, wrapWidth, baseY: mesh.position.y, rotSpeed, swayAmp, swayFreq, phase });
   }
 
-  public update(scrollDeltaWorld: number, time: number): void {
+  public update(scrollDeltaWorld: number, time: number, beatPulse = 0): void {
+    // Beat-reactive glowing runway rails & rim backlight!
+    this.floorRailMat.emissiveIntensity = 1.85 + beatPulse * 1.45;
+    this.rimLight.intensity = 1.05 + beatPulse * 0.9;
+
     if (this.floorMat.map) {
       this.floorMat.map.offset.x += scrollDeltaWorld * 0.25;
     }

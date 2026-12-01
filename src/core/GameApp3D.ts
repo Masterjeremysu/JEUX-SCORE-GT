@@ -57,6 +57,7 @@ export interface RunOptions {
   isBossRush?: boolean;
   isDemo?: boolean;
   isDuel?: boolean;
+  isDailyChallenge?: boolean;
 }
 
 const MODE_LIST: PlayMode[] = ['cube', 'rocket', 'inverted', 'ball', 'wave', 'spider'];
@@ -134,6 +135,9 @@ export class GameApp3D {
   private abilityCharge = 100; // 0..100 for Active Dash + EMP!
   private dashEmpTimer = 0;
   private countdownTimer = 0;
+  private photoFinishTimer = 0;
+  private photoFinishCallback: (() => void) | null = null;
+  private bossPhase2Triggered = false;
 
   private feverGauge = 0;
   private feverTimer = 0;
@@ -490,9 +494,22 @@ export class GameApp3D {
     this.collectibles = [];
     this.projectiles = [];
 
-    const seed = profileService.getSettings().deterministic
-      ? (this.level.num * 2654435761) >>> 0
-      : (Date.now() ^ (this.level.num * 9973)) >>> 0;
+    this.bossPhase2Triggered = false;
+    this.photoFinishTimer = 0;
+    this.photoFinishCallback = null;
+
+    // Daily Challenge uses a shared deterministic seed based on today's date (YYYY-MM-DD)!
+    const todayStr = new Date().toISOString().slice(0, 10);
+    let dailyHash = 2166136261;
+    for (let i = 0; i < todayStr.length; i++) {
+      dailyHash ^= todayStr.charCodeAt(i);
+      dailyHash = Math.imul(dailyHash, 16777619);
+    }
+    const seed = this.runOpts.isDailyChallenge
+      ? (dailyHash ^ (this.level.num * 7919)) >>> 0
+      : profileService.getSettings().deterministic
+        ? (this.level.num * 2654435761) >>> 0
+        : (Date.now() ^ (this.level.num * 9973)) >>> 0;
     this.generator = new LevelGenerator(seed, this.level.mode);
 
     this.p1 = createPlayerState(340, this.level.mode);
@@ -608,6 +625,21 @@ export class GameApp3D {
       return;
     }
 
+    // Cinematic Photo-Finish Slow-Motion (0.32x time dilation + fireworks!)
+    if (this.photoFinishTimer > 0) {
+      this.photoFinishTimer -= dt;
+      const slowDt = dt * 0.32;
+      this.timeSec += slowDt;
+      this.biome3D.update(3 * slowDt, this.timeSec, sfx.getBeatPulse());
+      this.syncVisualsAndCamera(dt);
+      if (this.photoFinishTimer <= 0) {
+        const cb = this.photoFinishCallback;
+        this.photoFinishCallback = null;
+        cb?.();
+      }
+      return;
+    }
+
     // Active Ability: DASH TURBO + EMP SHOCKWAVE (Shift / E / LT / HUD Button)
     if (inp.abilityJustPressed && this.abilityCharge >= 100 && !this.runOpts.isDemo) {
       this.abilityCharge = 0;
@@ -665,7 +697,8 @@ export class GameApp3D {
     const speedPx = this.level.speed * diff.speedMult * this.speedPortalMult * slowMul * feverSpeedMul * turboMul;
     const dx = speedPx * dt;
 
-    this.biome3D.update(dx / PX_PER_UNIT, this.timeSec);
+    const beatPulse = sfx.getBeatPulse();
+    this.biome3D.update(dx / PX_PER_UNIT, this.timeSec, beatPulse);
 
     this.distanceM += dx / 18;
     if (!this.runOpts.isDemo && !this.runOpts.isPractice) {
@@ -1086,14 +1119,31 @@ export class GameApp3D {
 
   private updateBoss(dt: number, cadence: number): void {
     const b = this.boss!;
-    b.y = (CEIL_Y + GROUND_Y) * 0.5 + Math.sin(this.timeSec * b.cfg.osc) * 112;
+    const isPhase2 = b.hp <= Math.ceil(b.maxHp * 0.5);
+    if (isPhase2 && !this.bossPhase2Triggered) {
+      this.bossPhase2Triggered = true;
+      this.triggerShake(0.9, 0.35);
+      sfx.playFever();
+      this.showBanner(`🔥 PHASE 2 — ${b.cfg.name} ENRAGÉ !`, '#ef4444');
+      this.world3D.spawnBurst(b.x, b.y, 35, 0xef4444);
+    }
+
+    const oscMul = isPhase2 ? 1.35 : 1.0;
+    b.y = (CEIL_Y + GROUND_Y) * 0.5 + Math.sin(this.timeSec * b.cfg.osc * oscMul) * 116;
     if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
     b.fireTimer -= dt;
     if (b.fireTimer <= 0.45 && b.telegraphTimer <= 0) b.telegraphTimer = 0.45;
     if (b.telegraphTimer > 0) b.telegraphTimer = Math.max(0, b.telegraphTimer - dt);
     if (b.fireTimer <= 0) {
-      b.fireTimer = 1.85 * cadence;
-      this.projectiles.push({ x: b.x - 68, y: b.y, vx: -550, vy: 0, r: 14, fromPlayer: false });
+      b.fireTimer = (isPhase2 ? 1.48 : 1.85) * cadence;
+      if (isPhase2) {
+        // Phase 2 Enraged: Triple Fan Spread!
+        for (const vy of [-130, 0, 130]) {
+          this.projectiles.push({ x: b.x - 68, y: b.y, vx: -570, vy, r: 13, fromPlayer: false });
+        }
+      } else {
+        this.projectiles.push({ x: b.x - 68, y: b.y, vx: -550, vy: 0, r: 14, fromPlayer: false });
+      }
     }
   }
 
@@ -1125,7 +1175,9 @@ export class GameApp3D {
         profileService.unlockTrophy('boss');
       }
       this.boss = null;
-      this.onLevelCleared();
+      this.showBanner('💥 BOSS DÉTRUIT ! PHOTO FINISH !', '#f5ca4c');
+      this.photoFinishTimer = 1.25;
+      this.photoFinishCallback = () => this.onLevelCleared();
     }
   }
 
@@ -1361,6 +1413,7 @@ export class GameApp3D {
 
         <!-- Bottom-Center Sleek Game Mode Ribbon -->
         <nav class="gt-mode-ribbon">
+          <button id="btnPlayDaily" class="gt-ribbon-btn gold-accent">📅 DÉFI DU JOUR</button>
           <button id="btnOpenMissions" class="gt-ribbon-btn gold-accent">🏆 ${cs.pct}% & KM</button>
           <button id="btnPlayEndless" class="gt-ribbon-btn">∞ INFINI</button>
           <button id="btnPlayBossRush" class="gt-ribbon-btn">💀 BOSS RUSH</button>
@@ -1757,6 +1810,12 @@ export class GameApp3D {
     this.uiOverlay.querySelector('#btnOpenOptions')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'options'; this.renderTitleScreen(); });
     this.uiOverlay.querySelector('#btnOpenHelp')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'help'; this.renderTitleScreen(); });
     this.uiOverlay.querySelector('#btnCloseDrawer')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'none'; this.renderTitleScreen(); });
+    this.uiOverlay.querySelector('#btnPlayDaily')?.addEventListener('click', () => {
+      sfx.unlock();
+      // Daily Challenge: shared date seed, starts at Chapter 2/3 mix for instant fun!
+      const dayIdx = new Date().getDate() % 15;
+      this.startRun({ levelIdx: dayIdx, isDailyChallenge: true });
+    });
     this.uiOverlay.querySelector('#btnPlayEndless')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: 0, isEndless: true }); });
     this.uiOverlay.querySelector('#btnPlayPractice')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: profileService.getProfile().lastLevelIdx, isPractice: true }); });
     this.uiOverlay.querySelector('#btnPlayBossRush')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ isBossRush: true }); });
