@@ -1,0 +1,21 @@
+{
+  "name": "jeux-score-gt",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "JEUX SCORE GT — GT Logistics 25 Ans (Phaser 3 + TypeScript + Firebase)",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "firebase": "^11.1.0",
+    "phaser": "^3.87.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vite": "^6.0.6"
+  }
+}

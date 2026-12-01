@@ -2,7 +2,9 @@
 Thumbs.db
 .vercel
 node_modules
+dist
 *.log
-
-.vercel
-.env*
+.env
+.env.local
+.env.*.local
+!.env.example
