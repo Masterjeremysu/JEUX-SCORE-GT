@@ -807,18 +807,18 @@ export class GameApp3D {
     const feverPull = this.feverTimer > 0 ? -2.0 : this.boss ? 2.2 : 0;
 
     if (this.camPreset === 'ISO') {
-      desiredPos.set(-14 + sx, 19.5 + sy, 27 + feverPull);
-      desiredLook.set(2.5, 6.5, -1.5);
+      desiredPos.set(-22 + sx, 18.5 + sy, 31 + feverPull);
+      desiredLook.set(-5.5, 6.5, -1.5);
     } else if (this.camPreset === 'CHASE') {
-      desiredPos.set(-28 + sx, 8.8 + sy, 14 + feverPull * 0.5);
-      desiredLook.set(14, 7.5, 0);
+      desiredPos.set(-29 + sx, 8.8 + sy, 13 + feverPull * 0.5);
+      desiredLook.set(10, 7.2, 0);
     } else if (this.camPreset === 'TOP') {
-      desiredPos.set(-2 + sx, 34 + sy, 12);
-      desiredLook.set(0, 6, 0);
+      desiredPos.set(-6 + sx, 36 + sy, 12);
+      desiredLook.set(-5, 6, 0);
     } else {
       // 2.5D Arcade Default
-      desiredPos.set(-1.5 + sx, 10.2 + sy, 34.5 + feverPull);
-      desiredLook.set(-0.5, 9.0, 0);
+      desiredPos.set(-4.5 + sx, 10.2 + sy, 35.5 + feverPull);
+      desiredLook.set(-4.0, 9.0, 0);
     }
 
     this.camera.position.lerp(desiredPos, Math.min(1, dt * 6));
