@@ -2841,3 +2841,18 @@ html, body, #app {
   height: 100dvh;
   min-height: 100dvh;
 }
+
+/* GPU-only Speed Lines during Turbo / Fever / Speed x2 */
+.gt-speed-lines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  background: radial-gradient(circle at center, transparent 58%, rgba(56, 189, 248, 0.16) 86%, rgba(245, 202, 76, 0.24) 100%);
+  animation: gtSpeedPulse 0.35s ease-in-out infinite alternate;
+}
+
+@keyframes gtSpeedPulse {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}

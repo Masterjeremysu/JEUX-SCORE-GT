@@ -164,13 +164,33 @@ export class Vehicle3D {
     visor.position.set(-0.14, 0.94, 0);
     this.fenwickGroup.add(seat, helmet, visor);
 
-    // Dual front LED headlights
+    // Dual front LED headlights + volumetric 3D headlight cone + rear LED brake strip
     const lampGeo = new THREE.BoxGeometry(0.16, 0.24, 0.34);
     const lampL = new THREE.Mesh(lampGeo, this.matGlow);
     lampL.position.set(0.92, 0.16, 0.48);
     const lampR = lampL.clone();
     lampR.position.z = -0.48;
-    this.fenwickGroup.add(lampL, lampR);
+    const beamCone = new THREE.Mesh(
+      new THREE.ConeGeometry(1.15, 5.2, 12, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 0.16,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    beamCone.rotation.z = Math.PI * 0.5;
+    beamCone.position.set(3.55, 0.12, 0);
+    const brakeMat = new THREE.MeshStandardMaterial({
+      color: 0xef4444,
+      emissive: 0xef4444,
+      emissiveIntensity: 2.2,
+      roughness: 0.1,
+    });
+    const brakeStrip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 1.38), brakeMat);
+    brakeStrip.position.set(-1.52, 0.16, 0);
+    this.fenwickGroup.add(lampL, lampR, beamCone, brakeStrip);
 
     // Front Steel Mast + Crossbar + Articulated Tilting Forks
     const mastL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.35, 0.18), matSteel);

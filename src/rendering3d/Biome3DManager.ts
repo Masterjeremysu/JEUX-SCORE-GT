@@ -35,6 +35,9 @@ export class Biome3DManager {
   private readonly floorMat: THREE.MeshStandardMaterial;
   private readonly chevrons: THREE.Mesh[] = [];
   private readonly starField: THREE.Points;
+  private readonly weatherField: THREE.Points;
+  private readonly weatherPos: Float32Array;
+  private readonly weatherMat: THREE.PointsMaterial;
   private readonly fireworks: Array<{ group: THREE.Group; phase: number; x: number; y: number }> = [];
 
   private currentBiome: BiomeId | null = null;
@@ -284,6 +287,20 @@ export class Biome3DManager {
     );
     scene.add(this.starField);
 
+    // 1-Draw-Call GPU Weather & Ambient Particles (sparks, rain, cleanroom motes, gold confetti)
+    const wCount = 260;
+    this.weatherPos = new Float32Array(wCount * 3);
+    for (let i = 0; i < wCount; i++) {
+      this.weatherPos[i * 3] = (Math.random() - 0.5) * 68;
+      this.weatherPos[i * 3 + 1] = 0.5 + Math.random() * 20;
+      this.weatherPos[i * 3 + 2] = -10 + Math.random() * 14;
+    }
+    const wGeo = new THREE.BufferGeometry();
+    wGeo.setAttribute('position', new THREE.BufferAttribute(this.weatherPos, 3));
+    this.weatherMat = new THREE.PointsMaterial({ color: 0xf5ca4c, size: 0.22, transparent: true, opacity: 0.6 });
+    this.weatherField = new THREE.Points(wGeo, this.weatherMat);
+    scene.add(this.weatherField);
+
     scene.add(this.propsGroup);
   }
 
@@ -410,6 +427,22 @@ export class Biome3DManager {
     this.floorMat.color.setHex(biome === 'prestige' ? 0x991b1b : biome === 'follow_gt' ? 0x60a5fa : 0xffffff);
     this.starField.visible =
       biome === 'space' || biome === 'geometry' || biome === 'prestige' || biome === 'night_indus' || biome === 'defense';
+
+    // Adapt GPU Weather & Ambient Particles per Biome (1 draw call!)
+    const weatherColor: Record<BiomeId, number> = {
+      warehouse: 0xf5ca4c,
+      transport: 0xfb923c,
+      cea_wafer: 0x7dd3fc,
+      defense: 0xa3e635,
+      aero: 0xe2e8f0,
+      space: 0xffffff,
+      night_indus: 0x93c5fd,
+      follow_gt: 0x60a5fa,
+      geometry: 0x22d3ee,
+      prestige: 0xfef08a,
+    };
+    this.weatherMat.color.setHex(weatherColor[biome]);
+    this.weatherMat.size = biome === 'prestige' ? 0.32 : biome === 'night_indus' ? 0.18 : 0.22;
 
     // Build Multi-Depth 3D Parallax Scenery (Shared Geometries + Cached HD Textures = 60-120 FPS!)
     if (biome === 'warehouse') {
@@ -786,5 +819,16 @@ export class Biome3DManager {
     if (this.starField.visible) {
       this.starField.rotation.y = time * 0.015;
     }
+
+    // Animate 1-Draw-Call GPU Weather Particles
+    const fallSpeed = this.currentBiome === 'night_indus' ? 14 : this.currentBiome === 'prestige' ? 3.5 : 2.2;
+    const posArr = this.weatherPos;
+    for (let i = 0; i < posArr.length; i += 3) {
+      posArr[i] -= scrollDeltaWorld * 0.55;
+      posArr[i + 1] -= fallSpeed * 0.016;
+      if (posArr[i] < -34) posArr[i] += 68;
+      if (posArr[i + 1] < 0.2) posArr[i + 1] = 20;
+    }
+    this.weatherField.geometry.attributes.position.needsUpdate = true;
   }
 }

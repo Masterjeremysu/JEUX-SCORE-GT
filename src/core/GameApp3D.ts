@@ -58,6 +58,7 @@ export interface RunOptions {
   isDemo?: boolean;
   isDuel?: boolean;
   isDailyChallenge?: boolean;
+  isExpress60?: boolean;
 }
 
 const MODE_LIST: PlayMode[] = ['cube', 'rocket', 'inverted', 'ball', 'wave', 'spider'];
@@ -130,6 +131,7 @@ export class GameApp3D {
   private lastEndurance500m = 0;
   private bossRushStage = 0;
   private bossRushSec = 0;
+  private expressTimer = 60;
 
   private speedPortalMult = 1;
   private turboBoostTimer = 0;
@@ -481,6 +483,7 @@ export class GameApp3D {
     this.abilityCharge = 100;
     this.dashEmpTimer = 0;
     this.turboBoostTimer = 0;
+    this.expressTimer = 60;
     this.ghostSamples = [];
     this.ghostRecordAcc = 0;
     this.ended = false;
@@ -656,6 +659,17 @@ export class GameApp3D {
     }
 
     if (this.paused || this.modalOpen) return;
+
+    if (this.runOpts.isExpress60 && this.countdownTimer <= 0) {
+      this.expressTimer -= dt;
+      if (this.expressTimer <= 0) {
+        this.expressTimer = 0;
+        this.ended = true;
+        sfx.playNewRecord();
+        this.showEndOverlay(`🚚 LIVRAISON EXPRESS TERMINÉE ! (${Math.floor(this.score).toLocaleString('fr-FR')} PTS)`, true);
+        return;
+      }
+    }
 
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= dt;
@@ -1029,6 +1043,11 @@ export class GameApp3D {
               profileService.addTickets(gain);
               profileService.progressMission('tickets', gain);
             }
+            if (this.runOpts.isExpress60) {
+              this.expressTimer = Math.min(60, this.expressTimer + 2.5);
+              this.score += 120;
+              this.spawnFloatingPopup('⏱ +2.5s EXPRESS !', '#22d3ee');
+            }
             this.world3D.spawnBurst(c.x, c.y, 12, 0xf5ca4c);
           } else if (c.kind === 'turbo_ring') {
             this.turboBoostTimer = 1.4;
@@ -1387,6 +1406,7 @@ export class GameApp3D {
         ${!this.runOpts.isDemo ? `<button id="btnHudEmp" class="gt-hud-pill ${empReady ? 'ready' : ''}" type="button">⚡ DASH EMP ${Math.floor(this.abilityCharge)}% (Shift)</button>` : ''}
       </div>
       ${this.runOpts.isDuel ? `<div class="gt-hud-duel">🎮 DUEL 2P — J1 : ${this.duelWinsP1} VS J2 : ${this.duelWinsP2}</div>` : ''}
+      ${this.runOpts.isExpress60 ? `<div class="gt-hud-boss" style="border-color:#22d3ee;color:#22d3ee">🚚 LIVRAISON EXPRESS — ⏱ ${Math.max(0, this.expressTimer).toFixed(1)}s</div>` : ''}
       ${this.boss ? `<div class="gt-hud-boss">⚠️ ${this.boss.cfg.name} — PV : ${this.boss.hp}/${this.boss.maxHp}</div>` : ''}
       ${this.runOpts.isDemo ? `<div class="gt-hud-demo">📺 MODE DÉMO TV IA — TOUCHEZ L’ÉCRAN OU ESPACE POUR JOUER</div>` : ''}
     `;
@@ -1502,6 +1522,7 @@ export class GameApp3D {
         <!-- Bottom-Center Sleek Game Mode Ribbon -->
         <nav class="gt-mode-ribbon">
           <button id="btnPlayDaily" class="gt-ribbon-btn gold-accent">📅 DÉFI DU JOUR</button>
+          <button id="btnPlayExpress" class="gt-ribbon-btn gold-accent">🚚 EXPRESS 60s</button>
           <button id="btnOpenMissions" class="gt-ribbon-btn gold-accent">🏆 ${cs.pct}% & KM</button>
           <button id="btnPlayEndless" class="gt-ribbon-btn">∞ INFINI</button>
           <button id="btnPlayBossRush" class="gt-ribbon-btn">💀 BOSS RUSH</button>
@@ -2000,6 +2021,11 @@ export class GameApp3D {
       // Daily Challenge: shared date seed, starts at Chapter 2/3 mix for instant fun!
       const dayIdx = new Date().getDate() % 15;
       this.startRun({ levelIdx: dayIdx, isDailyChallenge: true });
+    });
+    this.uiOverlay.querySelector('#btnPlayExpress')?.addEventListener('click', () => {
+      sfx.unlock();
+      this.tryAutoMobileFullscreen();
+      this.startRun({ levelIdx: 0, isEndless: true, isExpress60: true });
     });
     this.uiOverlay.querySelector('#btnPlayEndless')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: 0, isEndless: true }); });
     this.uiOverlay.querySelector('#btnPlayPractice')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: profileService.getProfile().lastLevelIdx, isPractice: true }); });

@@ -243,6 +243,12 @@ export class World3D {
       pt.mesh.position.x += pt.vx * dt;
       pt.mesh.position.y += pt.vy * dt;
       pt.mesh.position.z += pt.vz * dt;
+      // Realistic bouncing 3D debris on the metallic runway floor!
+      if (pt.mesh.position.y < 0.18) {
+        pt.mesh.position.y = 0.18;
+        pt.vy = Math.abs(pt.vy) * 0.52;
+        pt.vx *= 0.82;
+      }
       pt.mesh.rotation.x += dt * 9;
       pt.mesh.rotation.y += dt * 7;
       pt.mesh.scale.setScalar(Math.max(0.05, pt.life / pt.maxLife));
