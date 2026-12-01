@@ -70,8 +70,15 @@ export class CameraRig3D {
   }
 
   public updateGarageCamera(dt: number): void {
-    this.desiredPos.set(-4.0 * this.garageZoom, 4.1 * this.garageZoom, 9.4 * this.garageZoom);
-    this.desiredLook.set(1.8, 2.1, 0);
+    const isMobileLandscape = window.innerHeight <= 540 || (window.innerWidth <= 920 && window.innerWidth > window.innerHeight);
+    if (isMobileLandscape) {
+      // Shift 3D vehicle cleanly into the unobstructed left half on mobile landscape!
+      this.desiredPos.set(-3.2 * this.garageZoom, 4.3 * this.garageZoom, 11.4 * this.garageZoom);
+      this.desiredLook.set(3.2, 2.0, 0);
+    } else {
+      this.desiredPos.set(-4.0 * this.garageZoom, 4.1 * this.garageZoom, 9.4 * this.garageZoom);
+      this.desiredLook.set(1.8, 2.1, 0);
+    }
     this.camera.position.lerp(this.desiredPos, Math.min(1, dt * 5.5));
     this.lookCurrent.lerp(this.desiredLook, Math.min(1, dt * 5.5));
     this.lerpFov(40, dt);
