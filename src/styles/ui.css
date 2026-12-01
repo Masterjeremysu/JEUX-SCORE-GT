@@ -2068,3 +2068,15 @@ body.kbd-open .gt-modal-backdrop {
   font-size: 11px;
   color: #94a3b8;
 }
+
+.gt-jukebox-sel {
+  background: #050d1c;
+  color: var(--gt-gold);
+  border: 1.5px solid var(--gt-gold);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  max-width: 240px;
+  outline: none;
+}

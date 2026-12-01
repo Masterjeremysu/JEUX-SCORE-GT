@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { sfx } from '../audio/SoundFX';
+import { sfx, SOUNDTRACK_LIST, type TrackId } from '../audio/SoundFX';
 import {
   CEIL_Y,
   DIFFICULTIES,
@@ -567,7 +567,7 @@ export class GameApp3D {
       profileService.save();
     }
 
-    sfx.startMusic(this.level.biome, Boolean(this.boss));
+    sfx.startMusic(this.level.biome, this.level.boss || false);
   }
 
   private updateGame(dt: number): void {
@@ -1753,6 +1753,7 @@ export class GameApp3D {
     }
 
     if (this.drawer === 'options') {
+      const forced = sfx.getForcedTrack();
       const toggle = (key: string, label: string, sub: string, active: boolean, onTxt = 'ACTIF', offTxt = 'OFF') => `
         <div class="gt-opt-card ${active ? 'is-on' : ''}">
           <div><strong>${label}</strong><small>${sub}</small></div>
@@ -1763,7 +1764,14 @@ export class GameApp3D {
           <div><strong>🎥 Caméra 3D par défaut</strong><small>2.5D Arcade • ISO 3/4 • Poursuite • Top-Down</small></div>
           <button class="gt-switch on" id="btnOptCam">${this.camRig.getPreset()}</button>
         </div>
-        ${toggle('soundOn', '🔊 Synthé & Effets Audio', 'Musiques par biome + SFX WebAudio', settings.soundOn, 'ON', 'MUET')}
+        <div class="gt-opt-card is-on">
+          <div><strong>🎵 Jukebox BO (${SOUNDTRACK_LIST.length} Pistes Synthwave)</strong><small>Écoute libre ou changement automatique par Biome & Boss</small></div>
+          <select id="selJukebox" class="gt-jukebox-sel">
+            <option value="auto" ${forced === 'auto' ? 'selected' : ''}>AUTO (Par Biome & Boss)</option>
+            ${SOUNDTRACK_LIST.map((t) => `<option value="${t.id}" ${forced === t.id ? 'selected' : ''}>${t.title} (${t.bpm} BPM • ${t.genre})</option>`).join('')}
+          </select>
+        </div>
+        ${toggle('soundOn', '🔊 Synthé & Effets Audio', 'BO multipiste Synthwave + SFX WebAudio', settings.soundOn, 'ON', 'MUET')}
         ${toggle('deterministic', '🎲 Tracé Déterministe', 'Même parcours pour comparer les scores', settings.deterministic, 'FIXE', 'ALÉATOIRE')}
         ${toggle('tournament', '🏆 Mode Tournoi Équitable', 'Neutralise l’arbre de compétences (TV)', settings.tournament, 'ACTIF', 'OFF')}
         ${toggle('autoRetry', '⚡ Auto-Retry Instantané', 'Relance automatique en 0,6s après crash', settings.autoRetry, '0,6s', 'OFF')}
@@ -1831,6 +1839,16 @@ export class GameApp3D {
       this.camRig.cyclePreset();
       sfx.playClick();
       this.renderTitleScreen();
+    });
+    this.uiOverlay.querySelector<HTMLSelectElement>('#selJukebox')?.addEventListener('change', (e) => {
+      const val = (e.target as HTMLSelectElement).value as TrackId | 'auto';
+      sfx.unlock();
+      sfx.setForcedTrack(val);
+      if (val === 'auto') {
+        sfx.stopMusic();
+      } else {
+        sfx.startMusic('menu_chill', false);
+      }
     });
     this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-opt]').forEach((b) => {
       b.addEventListener('click', () => {
