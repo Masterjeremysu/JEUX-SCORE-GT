@@ -15,16 +15,7 @@ export interface CollisionHit {
   landingY: number | null;
 }
 
-/**
- * Custom Arcade Collision Engine (Engine-level, zero allocations per check):
- * - Forgiving inner hitboxes for crisp Geometry-style arcade feel
- * - Exact triangle-vs-AABB test for floor/ceiling spikes
- * - Exact circle-vs-AABB test for spinning industrial saws
- * - Swept top/bottom platform landing detection for solid container blocks
- * - Raycast vertical surface finder for Spider instant teleportation
- */
 export class CollisionEngine {
-  /** Forgiving player hitbox inset (px) */
   private static readonly PLAYER_INSET = 8;
 
   public static getPlayerBox(p: PlayerPhysicsState): AABB {
@@ -49,7 +40,6 @@ export class CollisionEngine {
     return dx * dx + dy * dy <= r * r;
   }
 
-  /** Accurate narrow-phase triangle spike test (forgiving inner 72% triangle) */
   public static spikeIntersectsBox(o: Obstacle, box: AABB): boolean {
     const shrinkX = o.w * 0.22;
     const shrinkY = o.h * 0.2;
@@ -60,7 +50,10 @@ export class CollisionEngine {
     return box.x < sx + sw && box.x + box.w > sx && box.y < sy + sh && box.y + box.h > sy;
   }
 
-  /** Test player against a single obstacle, distinguishing safe platform riding vs lethal side hit */
+  public static isSolidPlatform(kind: Obstacle['kind']): boolean {
+    return kind === 'block' || kind === 'moving_block' || kind === 'fragile_block';
+  }
+
   public static testObstacle(
     p: PlayerPhysicsState,
     prevTop: number,
@@ -68,23 +61,25 @@ export class CollisionEngine {
     o: Obstacle,
   ): CollisionHit | null {
     if (o.destroyed) return null;
-    // Fast broadphase X rejection
     if (p.x + p.w < o.x - 4 || p.x > o.x + o.w + 4) return null;
 
-    if (o.kind === 'block') {
+    if (CollisionEngine.isSolidPlatform(o.kind)) {
       const horizOverlap = p.x + p.w - 6 > o.x && p.x + 6 < o.x + o.w;
       if (!horizOverlap) return null;
 
-      // Safe top landing (normal gravity)
-      if (p.gravityDir === 1 && p.vy >= 0 && prevBottom <= o.y + 18 && p.y + p.h >= o.y) {
+      if (p.gravityDir === 1 && p.vy >= 0 && prevBottom <= o.y + 20 && p.y + p.h >= o.y) {
+        if (o.kind === 'fragile_block' && o.steppedTimer === undefined) {
+          o.steppedTimer = 0.38;
+        }
         return { obstacle: o, lethal: false, landingY: o.y - p.h };
       }
-      // Safe bottom landing (inverted gravity)
-      if (p.gravityDir === -1 && p.vy <= 0 && prevTop >= o.y + o.h - 18 && p.y <= o.y + o.h) {
+      if (p.gravityDir === -1 && p.vy <= 0 && prevTop >= o.y + o.h - 20 && p.y <= o.y + o.h) {
+        if (o.kind === 'fragile_block' && o.steppedTimer === undefined) {
+          o.steppedTimer = 0.38;
+        }
         return { obstacle: o, lethal: false, landingY: o.y + o.h };
       }
 
-      // Side / head-on collision check using forgiving inner box
       const box = CollisionEngine.getPlayerBox(p);
       const blockBox: AABB = { x: o.x + 3, y: o.y + 4, w: o.w - 6, h: o.h - 8 };
       if (CollisionEngine.aabbOverlap(box, blockBox)) {
@@ -94,6 +89,16 @@ export class CollisionEngine {
     }
 
     const box = CollisionEngine.getPlayerBox(p);
+
+    if (o.kind === 'laser_gate') {
+      if (!o.laserActive) return null;
+      const gateBox: AABB = { x: o.x + 4, y: o.y + 4, w: Math.max(8, o.w - 8), h: o.h - 8 };
+      if (CollisionEngine.aabbOverlap(box, gateBox)) {
+        return { obstacle: o, lethal: true, landingY: null };
+      }
+      return null;
+    }
+
     if (o.kind === 'saw') {
       const cx = o.x + o.w * 0.5;
       const cy = o.y + o.h * 0.5;
@@ -103,14 +108,12 @@ export class CollisionEngine {
       return null;
     }
 
-    // Spike / Ceil Spike
     if (CollisionEngine.spikeIntersectsBox(o, box)) {
       return { obstacle: o, lethal: true, landingY: null };
     }
     return null;
   }
 
-  /** Vertical raycast for Spider instant teleportation */
   public static raycastVerticalLanding(
     p: PlayerPhysicsState,
     dir: 1 | -1,
@@ -119,7 +122,7 @@ export class CollisionEngine {
     let targetY = dir === -1 ? CEIL_Y : GROUND_Y - p.h;
     for (let i = 0; i < obstacles.length; i++) {
       const o = obstacles[i];
-      if (o.destroyed || o.kind !== 'block') continue;
+      if (o.destroyed || !CollisionEngine.isSolidPlatform(o.kind)) continue;
       if (p.x + p.w - 6 > o.x && p.x + 6 < o.x + o.w) {
         if (dir === -1 && o.y + o.h <= p.y && o.y + o.h > targetY) {
           targetY = o.y + o.h;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Collectible, JumpOrb, JumpPad, Obstacle, Portal } from '../engine/LevelGenerator';
 import { toWorldSize, toWorldX, toWorldY } from './Coord3D';
+import { VoxelTextures } from './VoxelTextures';
 
 export interface Projectile3DState {
   x: number;
@@ -22,23 +23,27 @@ interface PoolParticle {
 }
 
 /**
- * Zero-Allocation 3D World Entity Renderer:
- * Pre-allocates pooled Three.js PBR/Emissive meshes for obstacles, portals, orbs, pads,
- * collectibles, projectiles, and 3D glowing GPU particles so every frame runs at locked 60 FPS!
+ * MASTER Zero-Allocation 3D World Renderer:
+ * - Procedural PBR corrugated GT 25 shipping containers & cracked fragile platforms
+ * - Hydraulic moving platforms with cyan thruster trim
+ * - Rhythmic laser gates (amber telegraph -> crimson lethal beam)
+ * - Giant glowing Turbo Rings, rotating Gold Tickets, Secret Coins, Portals & 3D GPU Particle Pool
  */
 export class World3D {
   private readonly spikePool: THREE.Mesh[] = [];
   private readonly blockPool: THREE.Mesh[] = [];
+  private readonly fragilePool: THREE.Mesh[] = [];
+  private readonly laserPool: THREE.Mesh[] = [];
   private readonly sawPool: THREE.Mesh[] = [];
   private readonly padPool: THREE.Mesh[] = [];
   private readonly orbPool: THREE.Mesh[] = [];
   private readonly portalPool: THREE.Mesh[] = [];
+  private readonly turboRingPool: THREE.Mesh[] = [];
   private readonly collectPool: THREE.Mesh[] = [];
   private readonly projPool: THREE.Mesh[] = [];
   private readonly particles: PoolParticle[] = [];
 
   constructor(scene: THREE.Scene) {
-    // Shared Geometries & PBR Materials
     const spikeGeo = new THREE.ConeGeometry(0.95, 2.0, 4);
     const spikeMat = new THREE.MeshStandardMaterial({
       color: 0x1e293b,
@@ -54,21 +59,19 @@ export class World3D {
       this.spikePool.push(m);
     }
 
-    const blockGeo = new THREE.BoxGeometry(1, 1, 2.2);
+    // Corrugated GT 25 Container Blocks with Hazard Trim!
+    const blockGeo = new THREE.BoxGeometry(1, 1, 2.3);
     const blockMat = new THREE.MeshStandardMaterial({
-      color: 0x163056,
-      emissive: 0x0ea5e9,
-      emissiveIntensity: 0.22,
-      metalness: 0.65,
-      roughness: 0.3,
+      map: VoxelTextures.getContainerTexture(),
+      metalness: 0.55,
+      roughness: 0.32,
     });
-    const trimGeo = new THREE.BoxGeometry(1.02, 0.14, 2.26);
+    const trimGeo = new THREE.BoxGeometry(1.02, 0.14, 2.36);
     const trimMat = new THREE.MeshStandardMaterial({
-      color: 0xf5ca4c,
+      map: VoxelTextures.getHazardTexture(),
       emissive: 0xf5ca4c,
-      emissiveIntensity: 0.55,
-      metalness: 0.7,
-      roughness: 0.2,
+      emissiveIntensity: 0.28,
+      roughness: 0.3,
     });
     for (let i = 0; i < 36; i++) {
       const m = new THREE.Mesh(blockGeo, blockMat);
@@ -78,6 +81,32 @@ export class World3D {
       m.visible = false;
       scene.add(m);
       this.blockPool.push(m);
+    }
+
+    // Fragile Cracked Containers
+    const fragileMat = new THREE.MeshStandardMaterial({
+      map: VoxelTextures.getFragileTexture(),
+      emissive: 0xf97316,
+      emissiveIntensity: 0.35,
+      roughness: 0.4,
+    });
+    for (let i = 0; i < 16; i++) {
+      const m = new THREE.Mesh(blockGeo, fragileMat);
+      m.visible = false;
+      scene.add(m);
+      this.fragilePool.push(m);
+    }
+
+    // Rhythmic Laser Gates
+    const laserGeo = new THREE.CylinderGeometry(0.32, 0.32, 1, 8);
+    for (let i = 0; i < 12; i++) {
+      const m = new THREE.Mesh(
+        laserGeo,
+        new THREE.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: 0.9 }),
+      );
+      m.visible = false;
+      scene.add(m);
+      this.laserPool.push(m);
     }
 
     const sawGeo = new THREE.TorusGeometry(0.9, 0.28, 6, 12);
@@ -96,11 +125,7 @@ export class World3D {
     }
 
     const padGeo = new THREE.BoxGeometry(2.4, 0.45, 2.0);
-    const padMat = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      emissive: 0xfacc15,
-      emissiveIntensity: 1.6,
-    });
+    const padMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 1.7 });
     for (let i = 0; i < 12; i++) {
       const m = new THREE.Mesh(padGeo, padMat);
       m.visible = false;
@@ -112,12 +137,7 @@ export class World3D {
     for (let i = 0; i < 14; i++) {
       const m = new THREE.Mesh(
         orbGeo,
-        new THREE.MeshStandardMaterial({
-          color: 0xfacc15,
-          emissive: 0xfacc15,
-          emissiveIntensity: 1.9,
-          roughness: 0.1,
-        }),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 1.9, roughness: 0.1 }),
       );
       m.visible = false;
       scene.add(m);
@@ -128,17 +148,27 @@ export class World3D {
     for (let i = 0; i < 6; i++) {
       const m = new THREE.Mesh(
         portalGeo,
-        new THREE.MeshStandardMaterial({
-          color: 0x22d3ee,
-          emissive: 0x22d3ee,
-          emissiveIntensity: 2.1,
-          roughness: 0.1,
-        }),
+        new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 2.1, roughness: 0.1 }),
       );
       m.scale.set(0.45, 2.6, 0.75);
       m.visible = false;
       scene.add(m);
       this.portalPool.push(m);
+    }
+
+    // Glowing 3D Turbo Booster Rings!
+    const turboGeo = new THREE.TorusGeometry(1.5, 0.18, 10, 28);
+    const turboMat = new THREE.MeshStandardMaterial({
+      color: 0x22d3ee,
+      emissive: 0x22d3ee,
+      emissiveIntensity: 2.4,
+    });
+    for (let i = 0; i < 8; i++) {
+      const m = new THREE.Mesh(turboGeo, turboMat);
+      m.rotation.y = Math.PI * 0.42;
+      m.visible = false;
+      scene.add(m);
+      this.turboRingPool.push(m);
     }
 
     const collectGeo = new THREE.OctahedronGeometry(0.72, 0);
@@ -162,18 +192,13 @@ export class World3D {
     for (let i = 0; i < 24; i++) {
       const m = new THREE.Mesh(
         projGeo,
-        new THREE.MeshStandardMaterial({
-          color: 0xff3344,
-          emissive: 0xff3344,
-          emissiveIntensity: 2.2,
-        }),
+        new THREE.MeshStandardMaterial({ color: 0xff3344, emissive: 0xff3344, emissiveIntensity: 2.2 }),
       );
       m.visible = false;
       scene.add(m);
       this.projPool.push(m);
     }
 
-    // 3D Particle Pool (160 glowing sparks)
     const pGeo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
     for (let i = 0; i < 160; i++) {
       const m = new THREE.Mesh(pGeo, new THREE.MeshBasicMaterial({ color: 0xf5ca4c }));
@@ -220,8 +245,7 @@ export class World3D {
       pt.mesh.position.z += pt.vz * dt;
       pt.mesh.rotation.x += dt * 9;
       pt.mesh.rotation.y += dt * 7;
-      const s = Math.max(0.05, pt.life / pt.maxLife);
-      pt.mesh.scale.setScalar(s);
+      pt.mesh.scale.setScalar(Math.max(0.05, pt.life / pt.maxLife));
     }
   }
 
@@ -234,21 +258,37 @@ export class World3D {
     projectiles: Projectile3DState[],
     time: number,
   ): void {
-    // 1. Obstacles
     let sIdx = 0;
     let bIdx = 0;
+    let fIdx = 0;
+    let lIdx = 0;
     let wIdx = 0;
+
     for (let i = 0; i < obstacles.length; i++) {
       const o = obstacles[i];
       if (o.destroyed) continue;
       const cx = toWorldX(o.x + o.w * 0.5);
       const cy = toWorldY(o.y + o.h * 0.5);
 
-      if (o.kind === 'block' && bIdx < this.blockPool.length) {
+      if ((o.kind === 'block' || o.kind === 'moving_block') && bIdx < this.blockPool.length) {
         const m = this.blockPool[bIdx++];
         m.visible = true;
         m.position.set(cx, cy, 0);
         m.scale.set(toWorldSize(o.w), toWorldSize(o.h), 1);
+      } else if (o.kind === 'fragile_block' && fIdx < this.fragilePool.length) {
+        const m = this.fragilePool[fIdx++];
+        m.visible = true;
+        const jitter = o.steppedTimer !== undefined ? Math.sin(time * 55) * 0.14 : 0;
+        m.position.set(cx + jitter, cy, 0);
+        m.scale.set(toWorldSize(o.w), toWorldSize(o.h), 1);
+      } else if (o.kind === 'laser_gate' && lIdx < this.laserPool.length) {
+        const m = this.laserPool[lIdx++];
+        m.visible = true;
+        m.position.set(cx, cy, 0);
+        m.scale.set(o.laserActive ? 1.15 : 0.4, toWorldSize(o.h), o.laserActive ? 1.15 : 0.4);
+        const mat = m.material as THREE.MeshBasicMaterial;
+        mat.color.setHex(o.laserActive ? 0xff1e42 : 0xf59e0b);
+        mat.opacity = o.laserActive ? 0.92 : 0.24;
       } else if (o.kind === 'saw' && wIdx < this.sawPool.length) {
         const m = this.sawPool[wIdx++];
         m.visible = true;
@@ -265,9 +305,10 @@ export class World3D {
     }
     for (let i = sIdx; i < this.spikePool.length; i++) this.spikePool[i].visible = false;
     for (let i = bIdx; i < this.blockPool.length; i++) this.blockPool[i].visible = false;
+    for (let i = fIdx; i < this.fragilePool.length; i++) this.fragilePool[i].visible = false;
+    for (let i = lIdx; i < this.laserPool.length; i++) this.laserPool[i].visible = false;
     for (let i = wIdx; i < this.sawPool.length; i++) this.sawPool[i].visible = false;
 
-    // 2. Jump Pads
     let pIdx = 0;
     for (const pd of pads) {
       if (pIdx >= this.padPool.length) break;
@@ -277,7 +318,6 @@ export class World3D {
     }
     for (let i = pIdx; i < this.padPool.length; i++) this.padPool[i].visible = false;
 
-    // 3. Jump Orbs
     let oIdx = 0;
     for (const orb of orbs) {
       if (orb.used || oIdx >= this.orbPool.length) continue;
@@ -286,8 +326,7 @@ export class World3D {
       m.position.set(toWorldX(orb.x), toWorldY(orb.y), 0);
       m.rotation.y = time * 4;
       m.rotation.x = time * 2.5;
-      const pulse = 0.92 + Math.sin(time * 9) * 0.14;
-      m.scale.setScalar(pulse);
+      m.scale.setScalar(0.92 + Math.sin(time * 9) * 0.14);
       const col = orb.kind === 'blue' ? 0x38bdf8 : 0xfacc15;
       const mat = m.material as THREE.MeshStandardMaterial;
       mat.color.setHex(col);
@@ -295,7 +334,6 @@ export class World3D {
     }
     for (let i = oIdx; i < this.orbPool.length; i++) this.orbPool[i].visible = false;
 
-    // 4. Portals
     let ptIdx = 0;
     for (const pt of portals) {
       if (ptIdx >= this.portalPool.length) break;
@@ -318,10 +356,18 @@ export class World3D {
     }
     for (let i = ptIdx; i < this.portalPool.length; i++) this.portalPool[i].visible = false;
 
-    // 5. Collectibles
     let cIdx = 0;
+    let tIdx = 0;
     for (const c of collectibles) {
-      if (c.collected || cIdx >= this.collectPool.length) continue;
+      if (c.collected) continue;
+      if (c.kind === 'turbo_ring' && tIdx < this.turboRingPool.length) {
+        const m = this.turboRingPool[tIdx++];
+        m.visible = true;
+        m.position.set(toWorldX(c.x), toWorldY(c.y), 0);
+        m.rotation.z = time * 4.5;
+        continue;
+      }
+      if (cIdx >= this.collectPool.length) continue;
       const m = this.collectPool[cIdx++];
       m.visible = true;
       const bob = Math.sin(time * 5 + c.bobPhase) * 0.35;
@@ -359,8 +405,8 @@ export class World3D {
       }
     }
     for (let i = cIdx; i < this.collectPool.length; i++) this.collectPool[i].visible = false;
+    for (let i = tIdx; i < this.turboRingPool.length; i++) this.turboRingPool[i].visible = false;
 
-    // 6. Projectiles
     let prIdx = 0;
     for (const pr of projectiles) {
       if (prIdx >= this.projPool.length) break;

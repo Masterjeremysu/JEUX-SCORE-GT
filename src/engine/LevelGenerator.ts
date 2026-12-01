@@ -1,7 +1,15 @@
 import { CEIL_Y, GROUND_Y, type PlayMode } from '../config/constants';
 import type { LevelDef } from '../config/levels';
 
-export type ObstacleKind = 'spike' | 'ceil_spike' | 'block' | 'saw' | 'laser_gate';
+export type ObstacleKind =
+  | 'spike'
+  | 'ceil_spike'
+  | 'block'
+  | 'moving_block'
+  | 'fragile_block'
+  | 'saw'
+  | 'laser_gate';
+
 export type PortalKind =
   | 'cube'
   | 'rocket'
@@ -24,6 +32,12 @@ export interface Obstacle {
   nearMissed?: boolean;
   destroyed?: boolean;
   phase?: number;
+  // Dynamic obstacle properties
+  baseY?: number;
+  ampY?: number;
+  freq?: number;
+  steppedTimer?: number; // fragile_block countdown after landing
+  laserActive?: boolean; // laser_gate rhythmic state
 }
 
 export interface JumpPad {
@@ -55,13 +69,12 @@ export interface Collectible {
   x: number;
   y: number;
   r: number;
-  kind: 'ticket' | 'coin' | 'shield' | 'crate' | 'merchant' | 'parcel' | 'scanner';
-  coinIdx?: number; // 0, 1, 2
+  kind: 'ticket' | 'coin' | 'shield' | 'crate' | 'merchant' | 'parcel' | 'scanner' | 'turbo_ring';
+  coinIdx?: number;
   collected?: boolean;
   bobPhase: number;
 }
 
-/** Deterministic PRNG (Mulberry32) */
 export class SeededRNG {
   private s: number;
   constructor(seed: number) {
@@ -93,12 +106,21 @@ export interface GeneratedChunk {
   nextX: number;
 }
 
+/**
+ * MASTER Anti-Redundancy Level Generator:
+ * - Deck-shuffle pattern selector guarantees ZERO back-to-back repetition
+ * - 4-phase Level Pacing Arc (Intro -> Build -> Climax -> Final Sprint)
+ * - 18+ handcrafted patterns across Cube, Rocket, Wave, Ball, Spider, Inverted
+ * - Dynamic obstacles: hydraulic elevators, rhythmic laser gates, fragile containers, turbo rings
+ */
 export class LevelGenerator {
   private rng: SeededRNG;
   private lastPortalX = -9999;
   private coinsSpawned = 0;
   private currentMode: PlayMode = 'cube';
   private chunkCount = 0;
+  private patternDeck: number[] = [];
+  private lastPatternId = -1;
 
   constructor(seed: number, initialMode: PlayMode) {
     this.rng = new SeededRNG(seed);
@@ -107,6 +129,27 @@ export class LevelGenerator {
 
   public setMode(m: PlayMode): void {
     this.currentMode = m;
+    this.patternDeck = [];
+  }
+
+  private drawNextPattern(poolSize: number): number {
+    if (this.patternDeck.length === 0) {
+      this.patternDeck = Array.from({ length: poolSize }, (_, i) => i);
+      // Fisher-Yates seeded shuffle
+      for (let i = this.patternDeck.length - 1; i > 0; i--) {
+        const j = Math.floor(this.rng.next() * (i + 1));
+        [this.patternDeck[i], this.patternDeck[j]] = [this.patternDeck[j], this.patternDeck[i]];
+      }
+      // Prevent back-to-back repeat across deck refill
+      if (this.patternDeck.length > 1 && this.patternDeck[0] === this.lastPatternId) {
+        const tmp = this.patternDeck[0];
+        this.patternDeck[0] = this.patternDeck[1];
+        this.patternDeck[1] = tmp;
+      }
+    }
+    const id = this.patternDeck.shift()!;
+    this.lastPatternId = id;
+    return id;
   }
 
   public spawnChunk(
@@ -125,8 +168,11 @@ export class LevelGenerator {
     const collectibles: Collectible[] = [];
 
     let x = startX;
+    // Pacing multiplier: slightly more breathing room in Intro (0-18%), tighter in Climax (55-85%)
+    const paceGap = progressPct < 18 ? 1.14 : progressPct > 55 && progressPct < 88 ? 0.94 : 1.0;
+    const effGap = gapMult * paceGap;
 
-    // 1. Secret Coin placement at ~28%, ~56%, ~82% (3 per level = 75 total)
+    // 1. Secret Coin placement at ~26%, ~55%, ~80%
     if (!isBoss && this.coinsSpawned < 3) {
       const targetPct = this.coinsSpawned === 0 ? 26 : this.coinsSpawned === 1 ? 55 : 80;
       if (progressPct >= targetPct) {
@@ -135,7 +181,7 @@ export class LevelGenerator {
             ? CEIL_Y + 92
             : this.currentMode === 'rocket' || this.currentMode === 'wave'
               ? (CEIL_Y + GROUND_Y) * 0.5 + this.rng.range(-55, 55)
-              : GROUND_Y - 125;
+              : GROUND_Y - 128;
         collectibles.push({
           x: x + 160,
           y: cy,
@@ -148,20 +194,15 @@ export class LevelGenerator {
       }
     }
 
-    // 2. Coherent spaced portals (minimum 1100px spacing, never during boss)
-    if (!isBoss && this.chunkCount >= 3 && x - this.lastPortalX > 1150 && this.rng.next() < 0.24) {
+    // 2. Spaced coherent portals (mid-level variety)
+    if (!isBoss && this.chunkCount >= 4 && x - this.lastPortalX > 1150 && this.rng.next() < 0.25) {
       const candidates: PortalKind[] =
         level.mode === 'cube'
           ? ['speed_2', 'rocket', 'ball', 'spider', 'mini_on', 'cube']
           : ['speed_2', 'wave', 'rocket', 'ball', 'spider', 'cube', 'mini_off'];
       const chosen = this.rng.pick(candidates);
       if (chosen !== this.currentMode) {
-        portals.push({
-          x: x + 80,
-          y: CEIL_Y + 14,
-          h: GROUND_Y - CEIL_Y - 28,
-          kind: chosen,
-        });
+        portals.push({ x: x + 80, y: CEIL_Y + 14, h: GROUND_Y - CEIL_Y - 28, kind: chosen });
         this.lastPortalX = x + 80;
         if (
           chosen === 'cube' ||
@@ -172,156 +213,213 @@ export class LevelGenerator {
           chosen === 'spider'
         ) {
           this.currentMode = chosen;
+          this.patternDeck = [];
         }
-        // Safe breathing room after portal
-        return { obstacles, pads, orbs, portals, collectibles, nextX: x + 360 * gapMult };
+        return { obstacles, pads, orbs, portals, collectibles, nextX: x + 360 * effGap };
       }
     }
 
-    // 3. Follow GT Barcode Scanner bonus gate (in follow_gt biome!)
+    // 3. Follow GT Barcode Scanner bonus gate
     if (level.biome === 'follow_gt' && this.chunkCount % 3 === 0) {
-      collectibles.push({
-        x: x + 120,
-        y: GROUND_Y - 75,
-        r: 22,
-        kind: 'scanner',
-        bobPhase: 0,
-      });
+      collectibles.push({ x: x + 120, y: GROUND_Y - 75, r: 22, kind: 'scanner', bobPhase: 0 });
     }
 
-    // 4. Boss arena spawns gentler floor patterns + throwable parcels
+    // 4. Boss Arena patterns + throwable parcels
     if (isBoss) {
-      const pattern = this.rng.int(0, 2);
-      if (pattern === 0) {
+      const pat = this.drawNextPattern(4);
+      if (pat === 0) {
         obstacles.push({ x: x + 120, y: GROUND_Y - 40, w: 36, h: 40, kind: 'spike' });
-      } else if (pattern === 1) {
-        obstacles.push({ x: x + 120, y: GROUND_Y - 52, w: 120, h: 52, kind: 'block' });
+      } else if (pat === 1) {
+        obstacles.push({ x: x + 120, y: GROUND_Y - 54, w: 125, h: 54, kind: 'block' });
+      } else if (pat === 2) {
+        obstacles.push({
+          x: x + 120,
+          y: GROUND_Y - 82,
+          w: 110,
+          h: 28,
+          kind: 'moving_block',
+          baseY: GROUND_Y - 82,
+          ampY: 42,
+          freq: 2.2,
+          phase: this.rng.range(0, 6.28),
+        });
       } else {
         obstacles.push({ x: x + 110, y: GROUND_Y - 38, w: 34, h: 38, kind: 'spike' });
         obstacles.push({ x: x + 144, y: GROUND_Y - 38, w: 34, h: 38, kind: 'spike' });
       }
-      // Spawn golden parcel to launch at boss!
-      collectibles.push({
-        x: x + 165,
-        y: GROUND_Y - 125,
-        r: 18,
-        kind: 'parcel',
-        bobPhase: this.rng.range(0, 6.28),
-      });
-      return { obstacles, pads, orbs, portals, collectibles, nextX: x + 420 * gapMult };
+      collectibles.push({ x: x + 165, y: GROUND_Y - 128, r: 18, kind: 'parcel', bobPhase: this.rng.range(0, 6.28) });
+      return { obstacles, pads, orbs, portals, collectibles, nextX: x + 420 * effGap };
     }
 
-    // 5. Mode-specific handcrafted Geometry-style patterns (anti-overlap guaranteed)
     const mode = this.currentMode;
 
+    // 5. Mode-specific Anti-Redundancy Pattern Libraries
     if (mode === 'rocket' || mode === 'wave') {
-      const corridorH = Math.max(128, (mode === 'wave' ? 148 : 162) + corridorBonus);
+      const pat = this.drawNextPattern(4);
+      const corridorH = Math.max(132, (mode === 'wave' ? 150 : 166) + corridorBonus);
       const midY = this.rng.range(CEIL_Y + corridorH * 0.5 + 32, GROUND_Y - corridorH * 0.5 - 32);
-      const topH = Math.max(24, midY - corridorH * 0.5 - CEIL_Y);
-      const botY = midY + corridorH * 0.5;
-      const botH = Math.max(24, GROUND_Y - botY);
-      const pillarW = mode === 'wave' ? 62 : 76;
 
-      obstacles.push({ x: x + 110, y: CEIL_Y, w: pillarW, h: topH, kind: 'block' });
-      obstacles.push({ x: x + 110, y: botY, w: pillarW, h: botH, kind: 'block' });
-
-      // Ticket right in the sweet spot of the tunnel
-      collectibles.push({
-        x: x + 110 + pillarW * 0.5,
-        y: midY,
-        r: 14,
-        kind: 'ticket',
-        bobPhase: this.rng.range(0, 6.28),
-      });
-      x += (mode === 'wave' ? 310 : 340) * gapMult;
+      if (pat === 0 || pat === 1) {
+        // Classic Pillar Gate + Ticket
+        const topH = Math.max(24, midY - corridorH * 0.5 - CEIL_Y);
+        const botY = midY + corridorH * 0.5;
+        const pillarW = mode === 'wave' ? 62 : 76;
+        obstacles.push({ x: x + 110, y: CEIL_Y, w: pillarW, h: topH, kind: 'block' });
+        obstacles.push({ x: x + 110, y: botY, w: pillarW, h: Math.max(24, GROUND_Y - botY), kind: 'block' });
+        collectibles.push({ x: x + 110 + pillarW * 0.5, y: midY, r: 14, kind: 'ticket', bobPhase: 0 });
+      } else if (pat === 2) {
+        // Floating Spinning Saws + Turbo Ring!
+        obstacles.push({ x: x + 120, y: CEIL_Y + 42, w: 48, h: 48, kind: 'saw', phase: 0 });
+        obstacles.push({ x: x + 120, y: GROUND_Y - 90, w: 48, h: 48, kind: 'saw', phase: 2 });
+        collectibles.push({ x: x + 144, y: (CEIL_Y + GROUND_Y) * 0.5, r: 24, kind: 'turbo_ring', bobPhase: 0 });
+      } else {
+        // Rhythmic Laser Gate Corridor
+        obstacles.push({ x: x + 130, y: CEIL_Y + 20, w: 22, h: 150, kind: 'laser_gate', phase: this.rng.range(0, 6.28), laserActive: true });
+        collectibles.push({ x: x + 141, y: GROUND_Y - 75, r: 14, kind: 'ticket', bobPhase: 1 });
+      }
+      x += (mode === 'wave' ? 315 : 345) * effGap;
     } else if (mode === 'ball' || mode === 'spider') {
-      const onFloor = this.rng.next() < 0.5;
-      if (onFloor) {
+      const pat = this.drawNextPattern(4);
+      if (pat === 0) {
         obstacles.push({ x: x + 100, y: GROUND_Y - 46, w: 42, h: 46, kind: 'spike' });
         obstacles.push({ x: x + 142, y: GROUND_Y - 46, w: 42, h: 46, kind: 'spike' });
         collectibles.push({ x: x + 142, y: CEIL_Y + 42, r: 14, kind: 'ticket', bobPhase: 0 });
-      } else {
+      } else if (pat === 1) {
         obstacles.push({ x: x + 100, y: CEIL_Y, w: 42, h: 46, kind: 'ceil_spike' });
         obstacles.push({ x: x + 142, y: CEIL_Y, w: 42, h: 46, kind: 'ceil_spike' });
         collectibles.push({ x: x + 142, y: GROUND_Y - 42, r: 14, kind: 'ticket', bobPhase: 0 });
+      } else if (pat === 2) {
+        // Mid-air Fragile Bridge + Turbo Ring
+        obstacles.push({ x: x + 110, y: (CEIL_Y + GROUND_Y) * 0.5, w: 145, h: 28, kind: 'fragile_block' });
+        collectibles.push({ x: x + 182, y: (CEIL_Y + GROUND_Y) * 0.5 - 45, r: 22, kind: 'turbo_ring', bobPhase: 0 });
+      } else {
+        // Saw + Moving Platform
+        obstacles.push({ x: x + 110, y: GROUND_Y - 46, w: 46, h: 46, kind: 'saw', phase: 1 });
+        obstacles.push({
+          x: x + 230,
+          y: (CEIL_Y + GROUND_Y) * 0.5,
+          w: 120,
+          h: 26,
+          kind: 'moving_block',
+          baseY: (CEIL_Y + GROUND_Y) * 0.5,
+          ampY: 55,
+          freq: 2.3,
+          phase: 0,
+        });
+        x += 120;
       }
-      // Mid-air platform for Spider teleports
-      if (mode === 'spider' && this.rng.next() < 0.45) {
-        obstacles.push({ x: x + 280, y: (CEIL_Y + GROUND_Y) * 0.5, w: 140, h: 28, kind: 'block' });
-        x += 170;
-      }
-      x += 340 * gapMult;
+      x += 345 * effGap;
     } else if (mode === 'inverted') {
-      const p = this.rng.int(0, 2);
-      if (p === 0) {
+      const pat = this.drawNextPattern(4);
+      if (pat === 0) {
         obstacles.push({ x: x + 100, y: CEIL_Y, w: 38, h: 42, kind: 'ceil_spike' });
         obstacles.push({ x: x + 138, y: CEIL_Y, w: 38, h: 42, kind: 'ceil_spike' });
-      } else if (p === 1) {
+      } else if (pat === 1) {
         obstacles.push({ x: x + 100, y: CEIL_Y, w: 130, h: 52, kind: 'block' });
         collectibles.push({ x: x + 165, y: CEIL_Y + 86, r: 14, kind: 'ticket', bobPhase: 1 });
-      } else {
+      } else if (pat === 2) {
         pads.push({ x: x + 80, y: CEIL_Y, w: 48, h: 14, inverted: true });
         obstacles.push({ x: x + 150, y: CEIL_Y, w: 40, h: 46, kind: 'ceil_spike' });
         obstacles.push({ x: x + 190, y: CEIL_Y, w: 40, h: 46, kind: 'ceil_spike' });
-      }
-      x += 350 * gapMult;
-    } else {
-      // CUBE / FENWICK mode — rich variety of Geometry-style platforms, stairs, orbs, pads, saws
-      const pat = this.rng.int(0, 5);
-      if (pat === 0) {
-        // Double spike + ticket arc
-        obstacles.push({ x: x + 90, y: GROUND_Y - 40, w: 36, h: 40, kind: 'spike' });
-        obstacles.push({ x: x + 126, y: GROUND_Y - 40, w: 36, h: 40, kind: 'spike' });
-        collectibles.push({ x: x + 126, y: GROUND_Y - 108, r: 14, kind: 'ticket', bobPhase: 0 });
-        x += 330 * gapMult;
-      } else if (pat === 1) {
-        // Container staircase
-        obstacles.push({ x: x + 80, y: GROUND_Y - 48, w: 96, h: 48, kind: 'block' });
-        obstacles.push({ x: x + 230, y: GROUND_Y - 96, w: 108, h: 96, kind: 'block' });
-        obstacles.push({ x: x + 176, y: GROUND_Y - 36, w: 36, h: 36, kind: 'spike' });
-        collectibles.push({ x: x + 284, y: GROUND_Y - 134, r: 14, kind: 'ticket', bobPhase: 1.2 });
-        x += 460 * gapMult;
-      } else if (pat === 2) {
-        // Jump Pad launch over triple spikes
-        pads.push({ x: x + 70, y: GROUND_Y - 14, w: 48, h: 14 });
-        obstacles.push({ x: x + 145, y: GROUND_Y - 42, w: 36, h: 42, kind: 'spike' });
-        obstacles.push({ x: x + 181, y: GROUND_Y - 42, w: 36, h: 42, kind: 'spike' });
-        obstacles.push({ x: x + 217, y: GROUND_Y - 42, w: 36, h: 42, kind: 'spike' });
-        collectibles.push({ x: x + 195, y: GROUND_Y - 160, r: 14, kind: 'ticket', bobPhase: 2.1 });
-        x += 400 * gapMult;
-      } else if (pat === 3) {
-        // Yellow Orb mid-air chain
-        obstacles.push({ x: x + 80, y: GROUND_Y - 46, w: 80, h: 46, kind: 'block' });
-        obstacles.push({ x: x + 165, y: GROUND_Y - 38, w: 36, h: 38, kind: 'spike' });
-        obstacles.push({ x: x + 201, y: GROUND_Y - 38, w: 36, h: 38, kind: 'spike' });
-        orbs.push({ x: x + 225, y: GROUND_Y - 120, r: 22, kind: 'yellow' });
-        obstacles.push({ x: x + 310, y: GROUND_Y - 90, w: 110, h: 90, kind: 'block' });
-        x += 510 * gapMult;
-      } else if (pat === 4) {
-        // Spinning industrial saw + high platform
-        obstacles.push({ x: x + 120, y: GROUND_Y - 44, w: 44, h: 44, kind: 'saw', phase: this.rng.range(0, 6.28) });
-        obstacles.push({ x: x + 230, y: GROUND_Y - 64, w: 120, h: 28, kind: 'block' });
-        collectibles.push({ x: x + 290, y: GROUND_Y - 102, r: 14, kind: 'ticket', bobPhase: 0.5 });
-        x += 430 * gapMult;
       } else {
-        // Single spike + elevated block + bonus
-        obstacles.push({ x: x + 90, y: GROUND_Y - 40, w: 38, h: 40, kind: 'spike' });
-        obstacles.push({ x: x + 220, y: GROUND_Y - 56, w: 120, h: 56, kind: 'block' });
-        x += 410 * gapMult;
+        obstacles.push({ x: x + 110, y: CEIL_Y, w: 120, h: 36, kind: 'fragile_block' });
+        collectibles.push({ x: x + 170, y: CEIL_Y + 78, r: 22, kind: 'turbo_ring', bobPhase: 0 });
+      }
+      x += 355 * effGap;
+    } else {
+      // CUBE / FENWICK — 10 Distinct Handcrafted Anti-Redundancy Patterns!
+      const pat = this.drawNextPattern(10);
+      switch (pat) {
+        case 0: // Double spike + ticket arc
+          obstacles.push({ x: x + 90, y: GROUND_Y - 40, w: 36, h: 40, kind: 'spike' });
+          obstacles.push({ x: x + 126, y: GROUND_Y - 40, w: 36, h: 40, kind: 'spike' });
+          collectibles.push({ x: x + 126, y: GROUND_Y - 108, r: 14, kind: 'ticket', bobPhase: 0 });
+          x += 330 * effGap;
+          break;
+        case 1: // Container staircase
+          obstacles.push({ x: x + 80, y: GROUND_Y - 48, w: 96, h: 48, kind: 'block' });
+          obstacles.push({ x: x + 230, y: GROUND_Y - 96, w: 112, h: 96, kind: 'block' });
+          obstacles.push({ x: x + 176, y: GROUND_Y - 36, w: 36, h: 36, kind: 'spike' });
+          collectibles.push({ x: x + 286, y: GROUND_Y - 134, r: 14, kind: 'ticket', bobPhase: 1.2 });
+          x += 460 * effGap;
+          break;
+        case 2: // Jump Pad launch over triple spikes + Turbo Ring
+          pads.push({ x: x + 70, y: GROUND_Y - 14, w: 48, h: 14 });
+          obstacles.push({ x: x + 145, y: GROUND_Y - 42, w: 36, h: 42, kind: 'spike' });
+          obstacles.push({ x: x + 181, y: GROUND_Y - 42, w: 36, h: 42, kind: 'spike' });
+          obstacles.push({ x: x + 217, y: GROUND_Y - 42, w: 36, h: 42, kind: 'spike' });
+          collectibles.push({ x: x + 195, y: GROUND_Y - 165, r: 22, kind: 'turbo_ring', bobPhase: 0 });
+          x += 405 * effGap;
+          break;
+        case 3: // Yellow Orb mid-air chain
+          obstacles.push({ x: x + 80, y: GROUND_Y - 46, w: 80, h: 46, kind: 'block' });
+          obstacles.push({ x: x + 165, y: GROUND_Y - 38, w: 36, h: 38, kind: 'spike' });
+          obstacles.push({ x: x + 201, y: GROUND_Y - 38, w: 36, h: 38, kind: 'spike' });
+          orbs.push({ x: x + 225, y: GROUND_Y - 122, r: 22, kind: 'yellow' });
+          obstacles.push({ x: x + 310, y: GROUND_Y - 90, w: 112, h: 90, kind: 'block' });
+          x += 510 * effGap;
+          break;
+        case 4: // Spinning Saw + Elevated Platform
+          obstacles.push({ x: x + 120, y: GROUND_Y - 44, w: 44, h: 44, kind: 'saw', phase: 0 });
+          obstacles.push({ x: x + 230, y: GROUND_Y - 68, w: 120, h: 28, kind: 'block' });
+          collectibles.push({ x: x + 290, y: GROUND_Y - 108, r: 14, kind: 'ticket', bobPhase: 0.5 });
+          x += 430 * effGap;
+          break;
+        case 5: // Hydraulic Moving Elevator Platform!
+          obstacles.push({ x: x + 90, y: GROUND_Y - 38, w: 36, h: 38, kind: 'spike' });
+          obstacles.push({
+            x: x + 195,
+            y: GROUND_Y - 90,
+            w: 124,
+            h: 28,
+            kind: 'moving_block',
+            baseY: GROUND_Y - 90,
+            ampY: 44,
+            freq: 2.3,
+            phase: this.rng.range(0, 6.28),
+          });
+          collectibles.push({ x: x + 257, y: GROUND_Y - 155, r: 14, kind: 'ticket', bobPhase: 1 });
+          x += 435 * effGap;
+          break;
+        case 6: // Fragile Collapsing Container Bridge!
+          obstacles.push({ x: x + 90, y: GROUND_Y - 62, w: 115, h: 28, kind: 'fragile_block' });
+          obstacles.push({ x: x + 165, y: GROUND_Y - 38, w: 36, h: 38, kind: 'spike' });
+          obstacles.push({ x: x + 265, y: GROUND_Y - 92, w: 115, h: 28, kind: 'fragile_block' });
+          collectibles.push({ x: x + 322, y: GROUND_Y - 134, r: 14, kind: 'ticket', bobPhase: 2 });
+          x += 470 * effGap;
+          break;
+        case 7: // Rhythmic Laser Gate + Jump Over
+          obstacles.push({
+            x: x + 140,
+            y: GROUND_Y - 125,
+            w: 22,
+            h: 125,
+            kind: 'laser_gate',
+            phase: this.rng.range(0, 6.28),
+            laserActive: true,
+          });
+          collectibles.push({ x: x + 151, y: GROUND_Y - 165, r: 14, kind: 'ticket', bobPhase: 0.4 });
+          x += 360 * effGap;
+          break;
+        case 8: // High-Speed Turbo Ring Runway + Saw
+          collectibles.push({ x: x + 115, y: GROUND_Y - 70, r: 24, kind: 'turbo_ring', bobPhase: 0 });
+          obstacles.push({ x: x + 250, y: GROUND_Y - 46, w: 46, h: 46, kind: 'saw', phase: 1.5 });
+          x += 405 * effGap;
+          break;
+        default: // Elevated Block + Spike Duo
+          obstacles.push({ x: x + 90, y: GROUND_Y - 40, w: 38, h: 40, kind: 'spike' });
+          obstacles.push({ x: x + 215, y: GROUND_Y - 58, w: 122, h: 58, kind: 'block' });
+          collectibles.push({ x: x + 276, y: GROUND_Y - 98, r: 14, kind: 'ticket', bobPhase: 0.8 });
+          x += 410 * effGap;
+          break;
       }
     }
 
-    // 6. Occasional Mystery Crate, Merchant Kiosk, or Shield pickup
+    // 6. Mystery Crate / Merchant / Shield bonus
     if (this.chunkCount % 6 === 0 && this.rng.next() < 0.65) {
       const roll = this.rng.next();
       const kind = roll < 0.45 ? 'crate' : roll < 0.78 ? 'merchant' : 'shield';
-      collectibles.push({
-        x: x - 65,
-        y: GROUND_Y - 82,
-        r: 20,
-        kind,
-        bobPhase: this.rng.range(0, 6.28),
-      });
+      collectibles.push({ x: x - 65, y: GROUND_Y - 82, r: 20, kind, bobPhase: this.rng.range(0, 6.28) });
     }
 
     return { obstacles, pads, orbs, portals, collectibles, nextX: x };

@@ -2,17 +2,19 @@ import * as THREE from 'three';
 import { SKINS, type PlayMode, type SkinDef, type SkinId } from '../config/constants';
 import type { PlayerPhysicsState } from '../engine/PhysicsController';
 import { toWorldSize, toWorldX, toWorldY } from './Coord3D';
+import { VoxelTextures } from './VoxelTextures';
 
 export function getSkinDef(id: SkinId): SkinDef {
   return SKINS.find((s) => s.id === id) || SKINS[0];
 }
 
 /**
- * Real 3D PBR Articulated Player Vehicle Renderer:
- * - 5 distinct 3D assemblies (Fenwick GT 25, Rocket GT 25, Flip-Ball Gyro, Wave Laser Dart, Spider Hexapod)
- * - Real spinning 3D alloy wheels, articulated tilting forks, pulsing plasma thruster, glowing LED headlight
- * - PBR Metallic/Emissive Skin system (including animated prismatic Diamant 25 Ans)
- * - 3D Shield Dome, 100% Platinum Orbiting Stars & Golden Crown, Spider vertical lightning beam
+ * MASTER Voxel 3D Articulated Player Vehicle Renderer:
+ * - Sculpted multi-voxel Fenwick GT 25 Ans with rotating orange roof beacon (gyrophare),
+ *   counterweight, hazard bumper, helmeted driver, articulated steel mast & tilting forks, 4 chunky alloy wheels
+ * - Unique 3D Geometry Attachments per Skin (Cyber Neon Fins, Tactical Red Laser Sight,
+ *   Gold/Chrome Aero Spoiler, Diamond Prismatic Crystal Shell)
+ * - EMP / Dash 3D Shockwave Ring, Shield Dome, 100% Platinum Orbiting Stars, Spider Lightning Beam, Wave Ribbon
  */
 export class Vehicle3D {
   public readonly root = new THREE.Group();
@@ -23,13 +25,21 @@ export class Vehicle3D {
   private readonly waveGroup = new THREE.Group();
   private readonly spiderGroup = new THREE.Group();
 
+  // Skin-specific 3D geometry kits!
+  private readonly skinCyberFins = new THREE.Group();
+  private readonly skinTacticalLaser = new THREE.Group();
+  private readonly skinAeroSpoiler = new THREE.Group();
+  private readonly skinDiamondPrism = new THREE.Group();
+
   private readonly wheels: THREE.Mesh[] = [];
   private readonly forksGroup = new THREE.Group();
+  private readonly roofBeacon: THREE.Mesh;
   private readonly rocketFlame: THREE.Mesh;
   private readonly ballRings: THREE.Mesh[] = [];
   private readonly spiderLegs: THREE.Group[] = [];
 
   private readonly shieldMesh: THREE.Mesh;
+  private readonly empWaveMesh: THREE.Mesh;
   private readonly platinumGroup = new THREE.Group();
   private readonly headlight: THREE.PointLight;
   private readonly spiderBeam: THREE.Mesh;
@@ -44,111 +54,147 @@ export class Vehicle3D {
 
   private currentSkin: SkinId = 'classic';
   private isP2: boolean;
+  private empTimer = 0;
 
   constructor(scene: THREE.Scene, isP2 = false) {
     this.isP2 = isP2;
 
     this.matBody1 = new THREE.MeshStandardMaterial({
       color: isP2 ? 0x0f172a : 0x0c1e3a,
-      metalness: 0.65,
-      roughness: 0.25,
+      metalness: 0.68,
+      roughness: 0.24,
     });
     this.matBody2 = new THREE.MeshStandardMaterial({
       color: isP2 ? 0x06b6d4 : 0xe11d48,
-      metalness: 0.55,
+      metalness: 0.58,
       roughness: 0.22,
     });
     this.matStripe = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: isP2 ? 0x22d3ee : 0xf5ca4c,
-      emissiveIntensity: 0.45,
-      metalness: 0.4,
+      emissiveIntensity: 0.5,
+      metalness: 0.45,
       roughness: 0.2,
     });
     this.matGlow = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x38bdf8,
-      emissiveIntensity: 1.8,
+      emissiveIntensity: 2.0,
       roughness: 0.1,
     });
 
-    const matDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.45 });
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.18 });
+    const matDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.55, roughness: 0.4 });
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.16 });
     const matGold = new THREE.MeshStandardMaterial({
       color: 0xf5ca4c,
       emissive: 0xd4a017,
-      emissiveIntensity: 0.45,
-      metalness: 0.85,
-      roughness: 0.2,
+      emissiveIntensity: 0.5,
+      metalness: 0.88,
+      roughness: 0.18,
+    });
+    const matHazard = new THREE.MeshStandardMaterial({
+      map: VoxelTextures.getHazardTexture(),
+      roughness: 0.35,
+      metalness: 0.3,
     });
 
     // =========================================================================
-    // 1. FENWICK GT 25 ANS (3D Sport Forklift)
+    // 1. SCULPTED VOXEL 3D FENWICK GT 25 ANS
     // =========================================================================
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.95, 1.45), this.matBody1);
-    chassis.position.set(-0.2, -0.15, 0);
-    chassis.castShadow = true;
-    this.fenwickGroup.add(chassis);
+    // Lower heavy chassis + rear counterweight voxel step
+    const baseChassis = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.72, 1.52), this.matBody1);
+    baseChassis.position.set(-0.2, -0.25, 0);
+    this.fenwickGroup.add(baseChassis);
 
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.48, 1.5), this.matBody2);
-    hood.position.set(-0.35, 0.25, 0);
+    const counterweight = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.98, 1.46), this.matBody2);
+    counterweight.position.set(-1.12, -0.05, 0);
+    this.fenwickGroup.add(counterweight);
+
+    const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.35, 1.54), matHazard);
+    rearBumper.position.set(-1.46, -0.35, 0);
+    this.fenwickGroup.add(rearBumper);
+
+    // Sculpted upper hood + racing stripe
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.44, 1.46), this.matBody2);
+    hood.position.set(-0.22, 0.25, 0);
     this.fenwickGroup.add(hood);
 
-    const racingStripe = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 1.54), this.matStripe);
-    racingStripe.position.set(-0.35, 0.08, 0);
-    this.fenwickGroup.add(racingStripe);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.14, 1.56), this.matStripe);
+    stripe.position.set(-0.35, 0.08, 0);
+    this.fenwickGroup.add(stripe);
 
-    // Roll-cage pillars
-    const pillarGeo = new THREE.BoxGeometry(0.12, 1.05, 0.12);
+    // Roll-cage & Roof + Rotating Orange Gyrophare Beacon!
+    const pillarGeo = new THREE.BoxGeometry(0.13, 1.08, 0.13);
     for (const [px, pz] of [
-      [-1.0, 0.58],
-      [-1.0, -0.58],
-      [0.25, 0.58],
-      [0.25, -0.58],
+      [-0.98, 0.6],
+      [-0.98, -0.6],
+      [0.28, 0.6],
+      [0.28, -0.6],
     ]) {
       const p = new THREE.Mesh(pillarGeo, matDark);
-      p.position.set(px, 0.82, pz);
+      p.position.set(px, 0.85, pz);
       this.fenwickGroup.add(p);
     }
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.12, 1.32), this.matBody1);
-    roof.position.set(-0.38, 1.35, 0);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.15, 1.38), this.matBody1);
+    roof.position.set(-0.35, 1.42, 0);
     this.fenwickGroup.add(roof);
 
-    // Driver helmet
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), matGold);
-    helmet.position.set(-0.42, 0.84, 0);
-    this.fenwickGroup.add(helmet);
+    // Rotating Gyrophare (orange warning beacon)
+    this.roofBeacon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.2, 0.26, 8),
+      new THREE.MeshStandardMaterial({
+        color: 0xfb923c,
+        emissive: 0xf97316,
+        emissiveIntensity: 2.2,
+      }),
+    );
+    this.roofBeacon.position.set(-0.78, 1.62, 0);
+    this.fenwickGroup.add(this.roofBeacon);
 
-    // Front glowing LED headlight bar
-    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 1.15), this.matGlow);
-    lamp.position.set(0.92, 0.15, 0);
-    this.fenwickGroup.add(lamp);
+    // Driver seat + voxel helmet + glowing visor
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 0.68), matDark);
+    seat.position.set(-0.68, 0.68, 0);
+    const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.46, 0.48), matGold);
+    helmet.position.set(-0.38, 0.92, 0);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.42), this.matGlow);
+    visor.position.set(-0.14, 0.94, 0);
+    this.fenwickGroup.add(seat, helmet, visor);
 
-    // Articulated Front Mast & Steel Forks
-    const mastL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.2, 0.16), matSteel);
-    mastL.position.set(1.05, 0.35, 0.42);
+    // Dual front LED headlights
+    const lampGeo = new THREE.BoxGeometry(0.16, 0.24, 0.34);
+    const lampL = new THREE.Mesh(lampGeo, this.matGlow);
+    lampL.position.set(0.92, 0.16, 0.48);
+    const lampR = lampL.clone();
+    lampR.position.z = -0.48;
+    this.fenwickGroup.add(lampL, lampR);
+
+    // Front Steel Mast + Crossbar + Articulated Tilting Forks
+    const mastL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.35, 0.18), matSteel);
+    mastL.position.set(1.06, 0.38, 0.44);
     const mastR = mastL.clone();
-    mastR.position.z = -0.42;
-    this.fenwickGroup.add(mastL, mastR);
+    mastR.position.z = -0.44;
+    const mastTop = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 1.06), matSteel);
+    mastTop.position.set(1.06, 1.48, 0);
+    this.fenwickGroup.add(mastL, mastR, mastTop);
 
-    const forkL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.18), matGold);
-    forkL.position.set(1.48, -0.68, 0.36);
+    const forkBack = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 1.08), matDark);
+    forkBack.position.set(1.18, -0.52, 0);
+    const forkL = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.13, 0.2), matGold);
+    forkL.position.set(1.62, -0.68, 0.36);
     const forkR = forkL.clone();
     forkR.position.z = -0.36;
-    this.forksGroup.add(forkL, forkR);
+    this.forksGroup.add(forkBack, forkL, forkR);
     this.fenwickGroup.add(this.forksGroup);
 
-    // 4 Spinning 3D Alloy Wheels
-    const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.26, 16);
+    // 4 Chunky Voxel Alloy Wheels
+    const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.3, 12);
     wheelGeo.rotateX(Math.PI * 0.5);
-    const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.3, 8);
-    rimGeo.rotateX(Math.PI * 0.5);
-
+    const rimGeo = new THREE.BoxGeometry(0.36, 0.36, 0.34);
     for (const [wx, wz] of [
-      [-0.82, 0.72],
-      [-0.82, -0.72],
-      [0.62, 0.72],
-      [0.62, -0.72],
+      [-0.86, 0.76],
+      [-0.86, -0.76],
+      [0.64, 0.76],
+      [0.64, -0.76],
     ]) {
       const w = new THREE.Mesh(wheelGeo, matDark);
       const rim = new THREE.Mesh(rimGeo, this.matStripe);
@@ -158,82 +204,107 @@ export class Vehicle3D {
       this.fenwickGroup.add(w);
     }
 
-    // =========================================================================
-    // 2. ROCKET GT 25 (3D Aerospace Ship)
-    // =========================================================================
-    const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 2.2, 16), this.matBody1);
-    fuselage.rotation.z = -Math.PI * 0.5;
-    this.rocketGroup.add(fuselage);
+    // ---- UNIQUE 3D SKIN GEOMETRY ATTACHMENTS ----
+    // 1. Cyber Neon Dorsal Fins
+    const finMat = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xe879f9, emissiveIntensity: 2.2 });
+    const finL = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.52, 0.08), finMat);
+    finL.position.set(-0.9, 1.62, 0.58);
+    finL.rotation.z = 0.25;
+    const finR = finL.clone();
+    finR.position.z = -0.58;
+    this.skinCyberFins.add(finL, finR);
+    this.fenwickGroup.add(this.skinCyberFins);
 
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 16), this.matBody2);
+    // 2. Tactical Defense Armor + Red Laser Sight Beam!
+    const laserMat = new THREE.MeshBasicMaterial({ color: 0xff1133, transparent: true, opacity: 0.72 });
+    const laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 14, 6), laserMat);
+    laserBeam.rotation.z = Math.PI * 0.5;
+    laserBeam.position.set(8.2, 0.25, 0);
+    const radarPod = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.42), matDark);
+    radarPod.position.set(0.15, 1.62, 0);
+    this.skinTacticalLaser.add(laserBeam, radarPod);
+    this.fenwickGroup.add(this.skinTacticalLaser);
+
+    // 3. Gold / Chrome Aero Spoiler
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 1.95), matGold);
+    wing.position.set(-1.35, 1.55, 0);
+    wing.rotation.z = 0.18;
+    this.skinAeroSpoiler.add(wing);
+    this.fenwickGroup.add(this.skinAeroSpoiler);
+
+    // 4. Diamond 25 Ans Faceted Crystal Aura Shell
+    const prism = new THREE.Mesh(
+      new THREE.OctahedronGeometry(1.55, 0),
+      new THREE.MeshBasicMaterial({ color: 0xa5f3fc, wireframe: true, transparent: true, opacity: 0.5 }),
+    );
+    this.skinDiamondPrism.add(prism);
+    this.fenwickGroup.add(this.skinDiamondPrism);
+
+    // =========================================================================
+    // 2. ROCKET GT 25 (Voxel Aerospace Fighter)
+    // =========================================================================
+    const fuselage = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.92, 0.95), this.matBody1);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.66, 1.15, 4), this.matBody2);
     nose.rotation.z = -Math.PI * 0.5;
-    nose.position.x = 1.65;
-    this.rocketGroup.add(nose);
-
-    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), this.matGlow);
-    canopy.scale.set(1.4, 0.7, 0.85);
-    canopy.position.set(0.45, 0.42, 0);
-    this.rocketGroup.add(canopy);
-
-    const wingGeo = new THREE.BoxGeometry(1.1, 0.1, 2.5);
-    const wings = new THREE.Mesh(wingGeo, this.matBody2);
-    wings.position.set(-0.35, -0.1, 0);
-    this.rocketGroup.add(wings);
-
-    const flameMat = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.9 });
-    this.rocketFlame = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.9, 12), flameMat);
+    nose.rotation.x = Math.PI * 0.25;
+    nose.position.x = 1.62;
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.42, 0.68), this.matGlow);
+    canopy.position.set(0.35, 0.52, 0);
+    const wings = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.14, 2.75), this.matBody2);
+    wings.position.set(-0.35, -0.05, 0);
+    this.rocketFlame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.52, 2.1, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.92 }),
+    );
     this.rocketFlame.rotation.z = Math.PI * 0.5;
-    this.rocketFlame.position.x = -1.95;
-    this.rocketGroup.add(this.rocketFlame);
+    this.rocketFlame.position.x = -2.0;
+    this.rocketGroup.add(fuselage, nose, canopy, wings, this.rocketFlame);
 
     // =========================================================================
-    // 3. FLIP-GRAVITY BALL (3D Gyroscopic Core)
+    // 3. FLIP-GRAVITY BALL (Gyroscopic Core)
     // =========================================================================
     const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.92, 1), this.matBody1);
-    this.ballGroup.add(core);
-    const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.1, 10, 28), this.matGlow);
-    const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.1, 10, 28), this.matBody2);
+    const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.14, 0.11, 8, 24), this.matGlow);
+    const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.14, 0.11, 8, 24), this.matBody2);
     r2.rotation.x = Math.PI * 0.5;
     this.ballRings.push(r1, r2);
-    this.ballGroup.add(r1, r2);
+    this.ballGroup.add(core, r1, r2);
 
     // =========================================================================
-    // 4. ONDE LASER (3D Stealth Dart)
+    // 4. ONDE LASER (Stealth Dart)
     // =========================================================================
-    const dart = new THREE.Mesh(new THREE.ConeGeometry(0.78, 2.3, 4), this.matBody2);
+    const dart = new THREE.Mesh(new THREE.ConeGeometry(0.82, 2.4, 4), this.matBody2);
     dart.rotation.z = -Math.PI * 0.5;
-    this.waveGroup.add(dart);
-    const dartCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.42), this.matGlow);
+    const dartCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), this.matGlow);
     dartCore.position.x = 0.25;
-    this.waveGroup.add(dartCore);
+    this.waveGroup.add(dart, dartCore);
 
     // =========================================================================
-    // 5. SPIDER MECH (3D Articulated Hexapod)
+    // 5. SPIDER MECH (6-Legged Voxel Hexapod)
     // =========================================================================
-    const spBody = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 1), this.matBody1);
-    spBody.scale.set(1.25, 0.72, 1.0);
-    this.spiderGroup.add(spBody);
-    const spVisor = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.28, 0.8), this.matGlow);
-    spVisor.position.set(0.68, 0.08, 0);
-    this.spiderGroup.add(spVisor);
+    const spBody = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.92, 1.35), this.matBody1);
+    const spVisor = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.34, 0.92), this.matGlow);
+    spVisor.position.set(0.72, 0.1, 0);
+    this.spiderGroup.add(spBody, spVisor);
 
     const legMat = new THREE.MeshStandardMaterial({
       color: 0xe879f9,
       emissive: 0xc026d3,
-      emissiveIntensity: 0.7,
+      emissiveIntensity: 0.85,
       metalness: 0.7,
-      roughness: 0.2,
     });
     for (const [lx, lz] of [
-      [-0.55, 0.6],
-      [-0.55, -0.6],
-      [0.55, 0.6],
-      [0.55, -0.6],
+      [-0.65, 0.72],
+      [0, 0.78],
+      [0.65, 0.72],
+      [-0.65, -0.72],
+      [0, -0.78],
+      [0.65, -0.72],
     ]) {
       const leg = new THREE.Group();
       const seg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 0.18), legMat);
-      seg.position.set(0, -0.5, 0);
-      seg.rotation.z = lx > 0 ? 0.35 : -0.35;
+      seg.position.y = -0.5;
+      seg.rotation.z = lx > 0 ? 0.35 : lx < 0 ? -0.35 : 0;
       leg.add(seg);
       leg.position.set(lx, -0.1, lz);
       this.spiderLegs.push(leg);
@@ -241,27 +312,27 @@ export class Vehicle3D {
     }
 
     // =========================================================================
-    // SHARED FX: Shield Dome, Platinum Orbiting Stars, Headlight, Spider Beam, Wave Ribbon
+    // SHARED FX
     // =========================================================================
     this.shieldMesh = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1.72, 2),
-      new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.55,
-      }),
+      new THREE.IcosahedronGeometry(1.78, 2),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.55 }),
     );
     this.shieldMesh.visible = false;
 
+    this.empWaveMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(1.4, 0.18, 10, 32),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.9 }),
+    );
+    this.empWaveMesh.visible = false;
+
     for (let i = 0; i < 3; i++) {
-      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), matGold);
-      this.platinumGroup.add(star);
+      this.platinumGroup.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.26), matGold));
     }
     this.platinumGroup.visible = false;
 
-    this.headlight = new THREE.PointLight(isP2 ? 0x22d3ee : 0xfef08a, 4.5, 16);
-    this.headlight.position.set(1.8, 0.4, 0.5);
+    this.headlight = new THREE.PointLight(isP2 ? 0x22d3ee : 0xfef08a, 5.2, 18);
+    this.headlight.position.set(2.0, 0.5, 0.6);
 
     this.root.add(
       this.fenwickGroup,
@@ -270,47 +341,56 @@ export class Vehicle3D {
       this.waveGroup,
       this.spiderGroup,
       this.shieldMesh,
+      this.empWaveMesh,
       this.platinumGroup,
       this.headlight,
     );
     scene.add(this.root);
 
-    // Spider vertical lightning beam (world-space)
     this.spiderBeam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.24, 1, 8),
+      new THREE.CylinderGeometry(0.26, 0.26, 1, 8),
       new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.9 }),
     );
     this.spiderBeam.visible = false;
     scene.add(this.spiderBeam);
 
-    // Wave 3D neon trail line
     this.waveGeo = new THREE.BufferGeometry();
     this.waveGeo.setAttribute('position', new THREE.BufferAttribute(this.wavePos, 3));
-    this.waveLine = new THREE.Line(
-      this.waveGeo,
-      new THREE.LineBasicMaterial({ color: 0x22d3ee, linewidth: 2 }),
-    );
+    this.waveLine = new THREE.Line(this.waveGeo, new THREE.LineBasicMaterial({ color: 0x22d3ee }));
     this.waveLine.visible = false;
     scene.add(this.waveLine);
   }
 
+  public triggerEmpRing(): void {
+    this.empTimer = 0.42;
+  }
+
   public applySkin(skinId: SkinId, time: number, fever: boolean): void {
+    this.skinCyberFins.visible = !this.isP2 && skinId === 'cyber';
+    this.skinTacticalLaser.visible = !this.isP2 && skinId === 'tactical';
+    this.skinAeroSpoiler.visible = !this.isP2 && (skinId === 'gold' || skinId === 'chrome');
+    this.skinDiamondPrism.visible = !this.isP2 && skinId === 'diamond';
+    if (this.skinDiamondPrism.visible) {
+      this.skinDiamondPrism.rotation.y = time * 2.4;
+      this.skinDiamondPrism.rotation.x = time * 1.3;
+    }
+
     if (this.isP2) return;
     if (fever) {
       this.matBody2.color.setHex(0xf5ca4c);
       this.matGlow.color.setHex(0xfef08a);
       this.matGlow.emissive.setHex(0xf5ca4c);
-      this.matGlow.emissiveIntensity = 2.6;
+      this.matGlow.emissiveIntensity = 2.8;
       return;
     }
     if (skinId === 'diamond') {
-      const hue = (time * 0.25) % 1;
+      const hue = (time * 0.28) % 1;
       this.matBody1.color.setHSL(hue, 0.85, 0.72);
       this.matBody2.color.setHSL((hue + 0.35) % 1, 0.9, 0.62);
       this.matBody1.metalness = 0.95;
       this.matBody1.roughness = 0.08;
       this.matGlow.emissive.setHSL(hue, 0.9, 0.65);
-      this.matGlow.emissiveIntensity = 2.2;
+      this.matGlow.emissiveIntensity = 2.4;
       return;
     }
     if (this.currentSkin !== skinId) {
@@ -321,9 +401,9 @@ export class Vehicle3D {
       this.matStripe.color.set(sk.stripe);
       this.matGlow.color.set(sk.wave);
       this.matGlow.emissive.set(sk.wave);
-      this.matGlow.emissiveIntensity = 1.7;
-      this.matBody1.metalness = skinId === 'gold' || skinId === 'chrome' ? 0.92 : 0.65;
-      this.matBody1.roughness = skinId === 'gold' || skinId === 'chrome' ? 0.14 : 0.25;
+      this.matGlow.emissiveIntensity = 1.9;
+      this.matBody1.metalness = skinId === 'gold' || skinId === 'chrome' ? 0.92 : 0.68;
+      this.matBody1.roughness = skinId === 'gold' || skinId === 'chrome' ? 0.12 : 0.24;
     }
   }
 
@@ -331,6 +411,7 @@ export class Vehicle3D {
     p: PlayerPhysicsState,
     skinId: SkinId,
     time: number,
+    dt: number,
     fever: boolean,
     bulldozer: boolean,
     isPlatinum: boolean,
@@ -347,15 +428,13 @@ export class Vehicle3D {
 
     const cx = toWorldX(p.x + p.w * 0.5);
     const cy = toWorldY(p.y + p.h * 0.5);
-    this.root.position.set(cx, cy, this.isP2 ? 1.15 : 0);
+    this.root.position.set(cx, cy, this.isP2 ? 1.25 : 0);
 
-    // Squash & Stretch + mini scaling + gravity flip
     const baseScale = p.mini ? 0.68 : 1.0;
     const flipY = p.gravityDir === -1 && p.mode !== 'ball' ? -1 : 1;
     this.root.scale.set(baseScale * p.scaleX, baseScale * p.scaleY * flipY, baseScale);
     this.root.rotation.z = -p.rotation;
 
-    // Show active mode assembly
     const mode: PlayMode = p.mode;
     this.fenwickGroup.visible = mode === 'cube' || mode === 'inverted';
     this.rocketGroup.visible = mode === 'rocket';
@@ -363,33 +442,41 @@ export class Vehicle3D {
     this.waveGroup.visible = mode === 'wave';
     this.spiderGroup.visible = mode === 'spider';
 
-    // Animate vehicle parts
     if (this.fenwickGroup.visible) {
-      for (const w of this.wheels) w.rotation.z -= 0.34;
-      const targetForkY = p.onGround ? 0 : 0.32;
+      for (const w of this.wheels) w.rotation.z -= 0.36;
+      const targetForkY = p.onGround ? 0 : 0.34;
       this.forksGroup.position.y += (targetForkY - this.forksGroup.position.y) * 0.25;
+      this.roofBeacon.rotation.y = time * 14;
+      (this.roofBeacon.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.4 + Math.abs(Math.sin(time * 12)) * 1.8;
     } else if (this.rocketGroup.visible) {
-      const f = 0.85 + Math.sin(time * 55) * 0.35;
-      this.rocketFlame.scale.set(1, f, 1);
+      this.rocketFlame.scale.set(1, 0.85 + Math.sin(time * 55) * 0.35, 1);
     } else if (this.ballGroup.visible) {
       this.ballRings[0].rotation.y = time * 5.5;
       this.ballRings[1].rotation.z = -time * 6.2;
     } else if (this.spiderGroup.visible) {
       for (let i = 0; i < this.spiderLegs.length; i++) {
-        this.spiderLegs[i].rotation.z = Math.sin(time * 22 + i * 1.6) * 0.35;
+        this.spiderLegs[i].rotation.z = Math.sin(time * 24 + i * 1.2) * 0.38;
       }
     }
 
-    // Shield / Bulldozer wireframe dome
+    // EMP / Dash expanding shockwave ring
+    if (this.empTimer > 0) {
+      this.empTimer = Math.max(0, this.empTimer - dt);
+      const t = 1 - this.empTimer / 0.42;
+      this.empWaveMesh.visible = true;
+      this.empWaveMesh.scale.setScalar(1 + t * 5.5);
+      (this.empWaveMesh.material as THREE.MeshBasicMaterial).opacity = (1 - t) * 0.9;
+    } else {
+      this.empWaveMesh.visible = false;
+    }
+
     this.shieldMesh.visible = p.hasShield || bulldozer;
     if (this.shieldMesh.visible) {
       const mat = this.shieldMesh.material as THREE.MeshBasicMaterial;
       mat.color.setHex(bulldozer ? 0xe879f9 : 0x38bdf8);
       this.shieldMesh.rotation.y = time * 2.5;
-      this.shieldMesh.rotation.x = time * 1.4;
     }
 
-    // 100% Platinum Orbiting Golden Stars
     this.platinumGroup.visible = isPlatinum && !this.isP2;
     if (this.platinumGroup.visible) {
       this.platinumGroup.children.forEach((star, i) => {
@@ -399,20 +486,17 @@ export class Vehicle3D {
       });
     }
 
-    // Spider vertical teleport lightning beam
     if (p.spiderFlashTimer > 0) {
       const y1 = toWorldY(p.spiderFromY);
       const y2 = toWorldY(p.spiderToY);
-      const len = Math.max(0.5, Math.abs(y2 - y1));
       this.spiderBeam.visible = true;
       this.spiderBeam.position.set(cx, (y1 + y2) * 0.5, 0);
-      this.spiderBeam.scale.set(1, len, 1);
+      this.spiderBeam.scale.set(1, Math.max(0.5, Math.abs(y2 - y1)), 1);
       (this.spiderBeam.material as THREE.MeshBasicMaterial).opacity = p.spiderFlashTimer / 0.24;
     } else {
       this.spiderBeam.visible = false;
     }
 
-    // Wave 3D laser ribbon
     if (mode === 'wave' && p.waveTrail.length > 1) {
       this.waveLine.visible = true;
       const count = Math.min(54, p.waveTrail.length);
@@ -428,7 +512,6 @@ export class Vehicle3D {
       this.waveLine.visible = false;
     }
 
-    // Invulnerability blink
     if (p.invulnTimer > 0 && Math.floor(time * 22) % 2 === 0) {
       this.root.visible = false;
     }
@@ -441,12 +524,7 @@ export class Ghost3D {
   constructor(scene: THREE.Scene) {
     this.mesh = new THREE.Mesh(
       new THREE.BoxGeometry(toWorldSize(52), toWorldSize(46), 1.4),
-      new THREE.MeshBasicMaterial({
-        color: 0x22d3ee,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.45,
-      }),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true, transparent: true, opacity: 0.45 }),
     );
     this.mesh.visible = false;
     scene.add(this.mesh);

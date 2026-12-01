@@ -46,8 +46,9 @@ import { World3D, type Projectile3DState } from '../rendering3d/World3D';
 import { leaderboardService, type GhostSample } from '../services/leaderboardService';
 import { profileService, type ToastNotice } from '../services/profileService';
 
-type AppView = 'menu' | 'playing';
-type MenuTab = 'play' | 'levels' | 'garage' | 'missions' | 'options' | 'help';
+type AppView = 'menu' | 'garage' | 'playing';
+type DrawerTab = 'none' | 'levels' | 'missions' | 'options' | 'help';
+type CameraPreset = '2.5D' | 'ISO' | 'CHASE' | 'TOP';
 
 export interface RunOptions {
   levelIdx?: number;
@@ -60,13 +61,15 @@ export interface RunOptions {
 
 const MODE_LIST: PlayMode[] = ['cube', 'rocket', 'inverted', 'ball', 'wave', 'spider'];
 const MENU_BIOMES: BiomeId[] = ['prestige', 'follow_gt', 'geometry', 'space', 'transport', 'warehouse'];
+const CAM_PRESETS: CameraPreset[] = ['2.5D', 'ISO', 'CHASE', 'TOP'];
 
 export class GameApp3D {
   private readonly container: HTMLElement;
   private readonly uiOverlay: HTMLElement;
   private readonly hudLayer: HTMLElement;
+  private readonly fxLayer: HTMLElement;
 
-  // Three.js WebGL2 + Bloom Post-Processing
+  // Three.js WebGL2 + Bloom
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
@@ -80,21 +83,24 @@ export class GameApp3D {
   private readonly p2Mesh: Vehicle3D;
   private readonly ghostMesh: Ghost3D;
   private readonly bossMesh: Boss3D;
+  private readonly turntableMesh: THREE.Mesh;
 
-  // Core Game Engine
+  // Engine
   private readonly inputMgr = new InputManager();
   private readonly demoAI = new DemoAI();
   private generator!: LevelGenerator;
 
   private view: AppView = 'menu';
-  private activeTab: MenuTab = 'play';
+  private drawer: DrawerTab = 'none';
+  private camPreset: CameraPreset = '2.5D';
+  private camLook = new THREE.Vector3(-0.5, 9.0, 0);
   private runOpts: RunOptions = {};
 
   private levelIdx = 0;
   private level: LevelDef = LEVELS[0];
   private diffId: DifficultyId = 'standard';
 
-  private p1: PlayerPhysicsState = createPlayerState(220, 'cube');
+  private p1: PlayerPhysicsState = createPlayerState(340, 'cube');
   private p2: PlayerPhysicsState | null = null;
   private duelWinsP1 = 0;
   private duelWinsP2 = 0;
@@ -118,6 +124,11 @@ export class GameApp3D {
   private bossRushSec = 0;
 
   private speedPortalMult = 1;
+  private turboBoostTimer = 0;
+  private abilityCharge = 100; // 0..100 for Active Dash + EMP!
+  private dashEmpTimer = 0;
+  private countdownTimer = 0;
+
   private feverGauge = 0;
   private feverTimer = 0;
   private combo = 0;
@@ -144,6 +155,7 @@ export class GameApp3D {
   private ended = false;
   private modalOpen = false;
   private autoRetryTimer = 0;
+  private hudDirtyAcc = 0;
 
   private lastFrameMs = performance.now();
   private fpsSmooth = 60;
@@ -152,12 +164,16 @@ export class GameApp3D {
     this.container = container;
     this.uiOverlay = uiOverlay;
 
-    // Create dedicated HUD layer
+    const appEl = document.getElementById('app')!;
     this.hudLayer = document.createElement('div');
     this.hudLayer.id = 'gt-hud-layer';
-    document.getElementById('app')?.appendChild(this.hudLayer);
+    appEl.appendChild(this.hudLayer);
 
-    // 1. High-DPI WebGL2 Renderer with ACES Filmic Tone Mapping
+    this.fxLayer = document.createElement('div');
+    this.fxLayer.id = 'gt-fx-layer';
+    appEl.appendChild(this.fxLayer);
+
+    // 1. High-DPI WebGL2 Renderer
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -165,24 +181,24 @@ export class GameApp3D {
     this.renderer.toneMappingExposure = 1.18;
     this.container.appendChild(this.renderer.domElement);
 
-    // 2. Scene & Cinematic 2.5D Perspective Camera
+    // 2. Scene & Camera
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 220);
-    this.camera.position.set(0, 10.6, 29.5);
-    this.camera.lookAt(2.5, 9.4, 0);
+    this.camera.position.set(-1.5, 10.2, 34.5);
+    this.camera.lookAt(this.camLook);
 
-    // 3. Post-Processing Bloom Pipeline
+    // 3. Post-Processing Bloom
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.55, // strength
-      0.45, // radius
-      0.72, // threshold
+      0.48,
+      0.42,
+      0.74,
     );
     this.composer.addPass(this.bloomPass);
 
-    // 4. 3D Engine Subsystems
+    // 4. 3D Subsystems
     this.biome3D = new Biome3DManager(this.scene);
     this.world3D = new World3D(this.scene);
     this.p1Mesh = new Vehicle3D(this.scene, false);
@@ -191,18 +207,32 @@ export class GameApp3D {
     this.ghostMesh = new Ghost3D(this.scene);
     this.bossMesh = new Boss3D(this.scene);
 
+    // 3D Lit Turntable Pedestal for Garage 3D mode!
+    this.turntableMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.2, 3.6, 0.5, 32),
+      new THREE.MeshStandardMaterial({
+        color: 0x0c1e3a,
+        emissive: 0xf5ca4c,
+        emissiveIntensity: 0.45,
+        metalness: 0.88,
+        roughness: 0.2,
+      }),
+    );
+    this.turntableMesh.position.set(-15, 0.25, 0);
+    this.turntableMesh.visible = false;
+    this.scene.add(this.turntableMesh);
+
     this.biome3D.setBiome('prestige');
     this.inputMgr.attach(this.renderer.domElement);
 
-    // Resize listener
     window.addEventListener('resize', () => this.onResize());
     leaderboardService.startRealtimeSync();
     leaderboardService.subscribe(() => {
-      if (this.view === 'menu' && this.activeTab === 'play') this.renderMenu();
+      if (this.view === 'menu' && this.drawer === 'none') this.renderTitleScreen();
     });
     profileService.onToast((t) => this.showToast(t));
 
-    this.renderMenu();
+    this.renderTitleScreen();
     requestAnimationFrame((now) => this.loop(now));
   }
 
@@ -222,7 +252,9 @@ export class GameApp3D {
     this.fpsSmooth += (1 / dt - this.fpsSmooth) * 0.1;
 
     if (this.view === 'menu') {
-      this.updateMenuShowcase(dt);
+      this.updateTitleShowcase(dt);
+    } else if (this.view === 'garage') {
+      this.updateGarageTurntable(dt);
     } else {
       this.updateGame(dt);
     }
@@ -230,16 +262,16 @@ export class GameApp3D {
     this.composer.render();
   }
 
-  private updateMenuShowcase(dt: number): void {
+  private updateTitleShowcase(dt: number): void {
     this.timeSec += dt;
+    this.turntableMesh.visible = false;
     const biome = MENU_BIOMES[Math.floor(this.timeSec / 7.5) % MENU_BIOMES.length];
     this.biome3D.setBiome(biome);
-    this.biome3D.update(11 * dt, this.timeSec);
+    this.biome3D.update(10 * dt, this.timeSec);
 
-    // Showcase player 3D Fenwick cruising smoothly on the reflective runway!
     this.p1.alive = true;
     this.p1.mode = 'cube';
-    this.p1.x = 340;
+    this.p1.x = 640;
     this.p1.y = GROUND_Y - this.p1.h;
     this.p1.rotation = 0;
     this.p1.scaleX = 1;
@@ -248,25 +280,69 @@ export class GameApp3D {
       this.p1,
       profileService.getProfile().skinId,
       this.timeSec,
+      dt,
       false,
       false,
       profileService.getCompletionStats().isPlatinum,
     );
+    this.p1Mesh.root.rotation.y = 0.22;
     this.p2Mesh.root.visible = false;
     this.bossMesh.sync(null, this.timeSec);
     this.ghostMesh.sync(false, 0, 0, this.timeSec);
 
-    // Gentle cinematic camera sway in menu
-    this.camera.position.set(Math.sin(this.timeSec * 0.4) * 2.4, 8.2 + Math.cos(this.timeSec * 0.35) * 0.8, 24.5);
-    this.camera.lookAt(-6, 4.2, 0);
+    // Sweeping hero camera framing the 3D Fenwick center-right in full screen!
+    const targetPos = new THREE.Vector3(-2 + Math.sin(this.timeSec * 0.45) * 2.2, 5.2 + Math.cos(this.timeSec * 0.35) * 0.6, 15.5);
+    const targetLook = new THREE.Vector3(-1.2, 2.6, 0);
+    this.camera.position.lerp(targetPos, Math.min(1, dt * 3.5));
+    this.camLook.lerp(targetLook, Math.min(1, dt * 3.5));
+    this.camera.lookAt(this.camLook);
+  }
+
+  private updateGarageTurntable(dt: number): void {
+    this.timeSec += dt;
+    this.biome3D.setBiome('prestige');
+    this.biome3D.update(2.5 * dt, this.timeSec);
+    this.turntableMesh.visible = true;
+    this.turntableMesh.position.set(0, 0.25, 0);
+    this.turntableMesh.rotation.y = this.timeSec * 0.85;
+
+    this.p1.alive = true;
+    this.p1.mode = 'cube';
+    this.p1.x = 640;
+    this.p1.y = GROUND_Y - this.p1.h - 10;
+    this.p1.rotation = 0;
+    this.p1.scaleX = 1.15;
+    this.p1.scaleY = 1.15;
+    this.p1Mesh.sync(
+      this.p1,
+      profileService.getProfile().skinId,
+      this.timeSec,
+      dt,
+      false,
+      false,
+      profileService.getCompletionStats().isPlatinum,
+    );
+    // Smooth 360° turntable rotation!
+    this.p1Mesh.root.rotation.y = this.timeSec * 0.85;
+    this.p2Mesh.root.visible = false;
+    this.bossMesh.sync(null, this.timeSec);
+
+    const targetPos = new THREE.Vector3(-4.2, 3.8, 9.2);
+    const targetLook = new THREE.Vector3(1.8, 1.8, 0);
+    this.camera.position.lerp(targetPos, Math.min(1, dt * 5));
+    this.camLook.lerp(targetLook, Math.min(1, dt * 5));
+    this.camera.lookAt(this.camLook);
   }
 
   // ===========================================================================
-  // GAMEPLAY LAUNCH & LOOP
+  // GAMEPLAY
   // ===========================================================================
   public startRun(opts: RunOptions): void {
     this.runOpts = opts;
     this.view = 'playing';
+    this.drawer = 'none';
+    this.turntableMesh.visible = false;
+    this.p1Mesh.root.rotation.y = 0;
     this.uiOverlay.innerHTML = '';
     this.inputMgr.reset();
     this.inputMgr.setDuelMode(Boolean(opts.isDuel));
@@ -280,6 +356,9 @@ export class GameApp3D {
     this.permScoreMult = 1;
     this.bossRushStage = 0;
     this.bossRushSec = 0;
+    this.abilityCharge = 100;
+    this.dashEmpTimer = 0;
+    this.turboBoostTimer = 0;
     this.ghostSamples = [];
     this.ghostRecordAcc = 0;
     this.ended = false;
@@ -294,6 +373,11 @@ export class GameApp3D {
       ? 7
       : Math.max(0, Math.min(LEVELS.length - 1, opts.levelIdx ?? profile.lastLevelIdx ?? 0));
     this.startLevel(startIdx, false);
+
+    if (opts.isDuel) {
+      this.countdownTimer = 2.4;
+      this.showBanner('🎮 DUEL 2P — PRÊTS ? 3 • 2 • 1 • GO !', '#38bdf8');
+    }
   }
 
   private startLevel(idx: number, keepScore: boolean): void {
@@ -302,8 +386,9 @@ export class GameApp3D {
     this.biome3D.setBiome(this.level.biome);
 
     this.levelTime = 0;
-    this.nextSpawnX = 760;
+    this.nextSpawnX = 820;
     this.speedPortalMult = 1;
+    this.turboBoostTimer = 0;
     this.tookHitThisLevel = false;
     this.coinsCollectedRun = [false, false, false];
     this.checkpoint = null;
@@ -357,9 +442,13 @@ export class GameApp3D {
         telegraphTimer: 0,
         shieldActive: bcfg.shield,
       };
-      this.triggerShake(0.4, 0.35);
+      this.triggerShake(0.45, 0.35);
+      this.showBanner(`⚠️ ALERTE BOSS — ${bcfg.name}`, '#ef4444');
     } else {
       this.boss = null;
+      if (!this.runOpts.isDuel) {
+        this.showBanner(`NIVEAU ${this.level.num} • ${this.level.name.toUpperCase()}`, BIOME_META[this.level.biome].accent);
+      }
     }
 
     if (this.level.biome === 'cea_wafer' && !this.runOpts.isDemo && !this.runOpts.isPractice) {
@@ -385,6 +474,13 @@ export class GameApp3D {
       return;
     }
 
+    if (inp.cameraJustPressed) {
+      const idx = (CAM_PRESETS.indexOf(this.camPreset) + 1) % CAM_PRESETS.length;
+      this.camPreset = CAM_PRESETS[idx];
+      sfx.playClick();
+      this.spawnFloatingPopup(`🎥 CAMÉRA : ${this.camPreset}`, '#38bdf8');
+    }
+
     if (inp.pauseJustPressed && !this.ended && !this.modalOpen) {
       this.paused = !this.paused;
       if (this.paused) this.showPauseOverlay();
@@ -400,6 +496,12 @@ export class GameApp3D {
     }
 
     this.world3D.updateParticles(dt);
+
+    if (this.countdownTimer > 0) {
+      this.countdownTimer = Math.max(0, this.countdownTimer - dt);
+      this.syncVisualsAndCamera(dt);
+      return;
+    }
 
     if (this.ended) {
       if (this.autoRetryTimer > 0) {
@@ -420,6 +522,22 @@ export class GameApp3D {
       return;
     }
 
+    // Active Ability: DASH TURBO + EMP SHOCKWAVE (Shift / E / LT / HUD Button)
+    if (inp.abilityJustPressed && this.abilityCharge >= 100 && !this.runOpts.isDemo) {
+      this.abilityCharge = 0;
+      this.dashEmpTimer = 0.48;
+      this.turboBoostTimer = Math.max(this.turboBoostTimer, 0.9);
+      this.hitstopTimer = 0.035;
+      this.triggerShake(0.6, 0.22);
+      this.p1Mesh.triggerEmpRing();
+      sfx.playFever();
+      this.world3D.spawnBurst(this.p1.x + 30, this.p1.y + 24, 28, 0x22d3ee);
+      // EMP destroys all enemy projectiles on screen!
+      const cleared = this.projectiles.filter((pr) => !pr.fromPlayer).length;
+      this.projectiles = this.projectiles.filter((pr) => pr.fromPlayer);
+      this.spawnFloatingPopup(cleared > 0 ? `⚡ DASH EMP (${cleared} TIR ANNULÉ !)` : '⚡ DASH TURBO !', '#22d3ee');
+    }
+
     if (this.runOpts.isPractice && inp.checkpointJustPressed) {
       this.checkpoint = {
         y: this.p1.y,
@@ -429,11 +547,17 @@ export class GameApp3D {
       };
       this.world3D.spawnBurst(this.p1.x + 25, this.p1.y + 20, 16, 0x4ade80);
       sfx.playClick();
+      this.spawnFloatingPopup('🚩 CHECKPOINT POSÉ !', '#4ade80');
     }
 
     this.timeSec += dt;
     this.levelTime += dt;
     if (this.runOpts.isBossRush) this.bossRushSec += dt;
+
+    // Recharge Active Ability smoothly
+    this.abilityCharge = Math.min(100, this.abilityCharge + dt * 13);
+    if (this.dashEmpTimer > 0) this.dashEmpTimer = Math.max(0, this.dashEmpTimer - dt);
+    if (this.turboBoostTimer > 0) this.turboBoostTimer = Math.max(0, this.turboBoostTimer - dt);
 
     if (this.feverTimer > 0) {
       this.feverTimer = Math.max(0, this.feverTimer - dt);
@@ -449,12 +573,12 @@ export class GameApp3D {
     const diff = DIFFICULTIES[this.diffId];
     const slowMul = this.slowmoTimer > 0 ? 0.75 : 1.0;
     const feverSpeedMul = this.feverTimer > 0 ? 1.08 : 1.0;
-    const speedPx = this.level.speed * diff.speedMult * this.speedPortalMult * slowMul * feverSpeedMul;
+    const turboMul = this.turboBoostTimer > 0 ? 1.24 : 1.0;
+    const speedPx = this.level.speed * diff.speedMult * this.speedPortalMult * slowMul * feverSpeedMul * turboMul;
     const dx = speedPx * dt;
 
     this.biome3D.update(dx / PX_PER_UNIT, this.timeSec);
 
-    // 500m Endurance Bonus
     this.distanceM += dx / 18;
     if (!this.runOpts.isDemo && !this.runOpts.isPractice) {
       const m500 = Math.floor(this.distanceM / 500);
@@ -465,6 +589,7 @@ export class GameApp3D {
         profileService.addTickets(2);
         sfx.playBadge();
         this.world3D.spawnBurst(this.p1.x + 25, this.p1.y, 26, 0xf5ca4c);
+        this.spawnFloatingPopup(`🛣️ ${m500 * 500}m ENDURANCE +250 PTS !`, '#f5ca4c');
       }
     }
 
@@ -481,7 +606,7 @@ export class GameApp3D {
 
     // Spawn chunks
     this.nextSpawnX -= dx;
-    while (this.nextSpawnX < LOGICAL_W + 320) {
+    while (this.nextSpawnX < LOGICAL_W + 340) {
       const chunk = this.generator.spawnChunk(
         this.nextSpawnX,
         this.level,
@@ -498,7 +623,21 @@ export class GameApp3D {
       this.nextSpawnX = chunk.nextX;
     }
 
-    for (const o of this.obstacles) o.x -= dx;
+    // Update dynamic obstacles (moving elevators, fragile countdown, rhythmic laser gates)
+    for (const o of this.obstacles) {
+      o.x -= dx;
+      if (o.kind === 'moving_block' && o.baseY !== undefined) {
+        o.y = o.baseY + Math.sin(this.timeSec * (o.freq || 2.2) + (o.phase || 0)) * (o.ampY || 44);
+      } else if (o.kind === 'fragile_block' && o.steppedTimer !== undefined) {
+        o.steppedTimer -= dt;
+        if (o.steppedTimer <= 0) {
+          o.destroyed = true;
+          this.world3D.spawnBurst(o.x + o.w * 0.5, o.y + o.h * 0.5, 14, 0xfb923c);
+        }
+      } else if (o.kind === 'laser_gate') {
+        o.laserActive = Math.sin(this.timeSec * 2.4 + (o.phase || 0)) > -0.15;
+      }
+    }
     for (const pd of this.pads) pd.x -= dx;
     for (const orb of this.orbs) orb.x -= dx;
     for (const pt of this.portals) pt.x -= dx;
@@ -548,13 +687,13 @@ export class GameApp3D {
           this.world3D.spawnBurst(this.p1.x + 20, this.p1.y + this.p1.h, 6, 0xe2e8f0);
         },
         onLethalObstacle: (o) => {
-          if (this.bulldozerTimer > 0) {
+          if (this.bulldozerTimer > 0 || this.dashEmpTimer > 0) {
             o.destroyed = true;
-            this.score += 25;
+            this.score += 35;
             this.hitstopTimer = 0.03;
             this.triggerShake(0.45, 0.14);
             sfx.playBossHit();
-            this.world3D.spawnBurst(o.x + o.w * 0.5, o.y + o.h * 0.5, 20, 0xe879f9);
+            this.world3D.spawnBurst(o.x + o.w * 0.5, o.y + o.h * 0.5, 22, 0x22d3ee);
             return;
           }
           this.handlePlayerHit(this.p1, false);
@@ -563,41 +702,24 @@ export class GameApp3D {
     );
 
     if (this.p2 && this.p2.alive) {
-      PhysicsController.step(
-        this.p2,
-        dt,
-        inp.p2.held,
-        inp.p2.justPressed,
-        this.obstacles,
-        this.orbs,
-        speedPx,
-        false,
-        {
-          onJump: (d) => sfx.playJump(d),
-          onFlip: () => sfx.playFlip(),
-          onSpiderTeleport: () => sfx.playSpiderTeleport(),
-          onOrb: () => sfx.playOrb(),
-          onLethalObstacle: () => this.handlePlayerHit(this.p2!, true),
-        },
-      );
+      PhysicsController.step(this.p2, dt, inp.p2.held, inp.p2.justPressed, this.obstacles, this.orbs, speedPx, false, {
+        onJump: (d) => sfx.playJump(d),
+        onFlip: () => sfx.playFlip(),
+        onSpiderTeleport: () => sfx.playSpiderTeleport(),
+        onOrb: () => sfx.playOrb(),
+        onLethalObstacle: () => this.handlePlayerHit(this.p2!, true),
+      });
     }
 
     // Ghost sample
     this.ghostRecordAcc += dt;
     if (this.ghostRecordAcc >= 0.05 && this.ghostSamples.length < 2400) {
       this.ghostRecordAcc = 0;
-      this.ghostSamples.push({
-        t: this.timeSec,
-        y: this.p1.y + this.p1.h * 0.5,
-        m: Math.max(0, MODE_LIST.indexOf(this.p1.mode)),
-      });
+      this.ghostSamples.push({ t: this.timeSec, y: this.p1.y + this.p1.h * 0.5, m: Math.max(0, MODE_LIST.indexOf(this.p1.mode)) });
     }
 
     // Magnet & Drone
-    const magnetRange =
-      (this.magnetTimer > 0 ? 280 : 0) +
-      (this.droneTimer > 0 ? 260 : 0) +
-      profileService.getUpgradeLevel('magnet') * 80;
+    const magnetRange = (this.magnetTimer > 0 ? 280 : 0) + (this.droneTimer > 0 ? 260 : 0) + profileService.getUpgradeLevel('magnet') * 80;
     if (magnetRange > 0) {
       const pcx = this.p1.x + this.p1.w * 0.5;
       const pcy = this.p1.y + this.p1.h * 0.5;
@@ -615,14 +737,7 @@ export class GameApp3D {
       this.droneFireCd -= dt;
       if (this.droneFireCd <= 0) {
         this.droneFireCd = 0.85;
-        this.projectiles.push({
-          x: this.p1.x + 80,
-          y: this.p1.y - 16,
-          vx: 820,
-          vy: (this.boss.y - (this.p1.y - 16)) * 1.4,
-          r: 10,
-          fromPlayer: true,
-        });
+        this.projectiles.push({ x: this.p1.x + 80, y: this.p1.y - 16, vx: 820, vy: (this.boss.y - (this.p1.y - 16)) * 1.4, r: 10, fromPlayer: true });
       }
     }
 
@@ -631,7 +746,6 @@ export class GameApp3D {
 
     if (this.boss) this.updateBoss(dt, diff.bossCadence);
 
-    // Projectiles
     for (const pr of this.projectiles) {
       pr.x += pr.vx * dt;
       pr.y += pr.vy * dt;
@@ -653,11 +767,21 @@ export class GameApp3D {
       this.onLevelCleared();
     }
 
-    // Sync 3D Scene
+    this.syncVisualsAndCamera(dt);
+
+    // Update HUD smoothly (~30Hz DOM refresh for zero jank)
+    this.hudDirtyAcc += dt;
+    if (this.hudDirtyAcc >= 0.033) {
+      this.hudDirtyAcc = 0;
+      this.renderHud(progressPct);
+    }
+  }
+
+  private syncVisualsAndCamera(dt: number): void {
     const profile = profileService.getProfile();
     const isPlat = profileService.getCompletionStats().isPlatinum;
-    this.p1Mesh.sync(this.p1, profile.skinId, this.timeSec, this.feverTimer > 0, this.bulldozerTimer > 0, isPlat);
-    if (this.p2) this.p2Mesh.sync(this.p2, 'cyber', this.timeSec, false, false, false);
+    this.p1Mesh.sync(this.p1, profile.skinId, this.timeSec, dt, this.feverTimer > 0, this.bulldozerTimer > 0 || this.dashEmpTimer > 0, isPlat);
+    if (this.p2) this.p2Mesh.sync(this.p2, 'cyber', this.timeSec, dt, false, false, false);
     this.bossMesh.sync(this.boss, this.timeSec);
     this.world3D.sync(this.obstacles, this.pads, this.orbs, this.portals, this.collectibles, this.projectiles, this.timeSec);
 
@@ -669,7 +793,7 @@ export class GameApp3D {
       this.ghostMesh.sync(false, 0, 0, this.timeSec);
     }
 
-    // Cinematic 2.5D Camera + Shake + Dynamic Bloom on FEVER (hero framed cleanly in left-third!)
+    // 4 Smoothly Interpolated 3D Camera Views (2.5D / ISO / CHASE / TOP)
     let sx = 0;
     let sy = 0;
     if (this.shakeTimer > 0 && profileService.getSettings().shake) {
@@ -677,14 +801,30 @@ export class GameApp3D {
       sx = (Math.random() - 0.5) * this.shakeIntensity;
       sy = (Math.random() - 0.5) * this.shakeIntensity;
     }
-    const targetZ = this.feverTimer > 0 ? 32.5 : this.boss ? 36.5 : 34.5;
-    this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, dt * 4);
-    this.camera.position.x = -1.5 + sx;
-    this.camera.position.y = 10.2 + sy;
-    this.camera.lookAt(-0.5, 9.0, 0);
-    this.bloomPass.strength = this.feverTimer > 0 ? 0.82 : 0.48;
 
-    this.renderHud(progressPct);
+    const desiredPos = new THREE.Vector3();
+    const desiredLook = new THREE.Vector3();
+    const feverPull = this.feverTimer > 0 ? -2.0 : this.boss ? 2.2 : 0;
+
+    if (this.camPreset === 'ISO') {
+      desiredPos.set(-14 + sx, 19.5 + sy, 27 + feverPull);
+      desiredLook.set(2.5, 6.5, -1.5);
+    } else if (this.camPreset === 'CHASE') {
+      desiredPos.set(-28 + sx, 8.8 + sy, 14 + feverPull * 0.5);
+      desiredLook.set(14, 7.5, 0);
+    } else if (this.camPreset === 'TOP') {
+      desiredPos.set(-2 + sx, 34 + sy, 12);
+      desiredLook.set(0, 6, 0);
+    } else {
+      // 2.5D Arcade Default
+      desiredPos.set(-1.5 + sx, 10.2 + sy, 34.5 + feverPull);
+      desiredLook.set(-0.5, 9.0, 0);
+    }
+
+    this.camera.position.lerp(desiredPos, Math.min(1, dt * 6));
+    this.camLook.lerp(desiredLook, Math.min(1, dt * 6));
+    this.camera.lookAt(this.camLook);
+    this.bloomPass.strength = this.feverTimer > 0 || this.dashEmpTimer > 0 ? 0.85 : 0.48;
   }
 
   private handleTriggers(p: PlayerPhysicsState, isP2: boolean): void {
@@ -712,7 +852,10 @@ export class GameApp3D {
         else if (pt.kind === 'mini_off') PhysicsController.setMini(p, false);
         else {
           PhysicsController.applyMode(p, pt.kind);
-          if (!isP2) this.generator.setMode(pt.kind);
+          if (!isP2) {
+            this.generator.setMode(pt.kind);
+            this.spawnFloatingPopup(`${MODE_META[pt.kind].icon} ${MODE_META[pt.kind].label.toUpperCase()}`, MODE_META[pt.kind].color);
+          }
         }
       }
     }
@@ -722,13 +865,14 @@ export class GameApp3D {
       const pcy = p.y + p.h * 0.5;
       for (const c of this.collectibles) {
         if (c.collected) continue;
-        if (Math.hypot(pcx - c.x, pcy - c.y) < c.r + 26) {
+        if (Math.hypot(pcx - c.x, pcy - c.y) < c.r + 28) {
           c.collected = true;
           if (c.kind === 'ticket') {
             const gain = this.overdriveTimer > 0 ? 2 : 1;
             this.ticketsRun += gain;
             this.score += 35 * gain;
             this.addFever(12);
+            this.abilityCharge = Math.min(100, this.abilityCharge + 10);
             this.styleScore += 6;
             sfx.playTicket();
             if (!this.runOpts.isDemo && !this.runOpts.isPractice) {
@@ -736,6 +880,14 @@ export class GameApp3D {
               profileService.progressMission('tickets', gain);
             }
             this.world3D.spawnBurst(c.x, c.y, 12, 0xf5ca4c);
+          } else if (c.kind === 'turbo_ring') {
+            this.turboBoostTimer = 1.4;
+            this.score += 100;
+            this.addFever(16);
+            this.abilityCharge = Math.min(100, this.abilityCharge + 22);
+            sfx.playPortal();
+            this.world3D.spawnBurst(c.x, c.y, 24, 0x22d3ee);
+            this.spawnFloatingPopup('🌀 ANNEAU TURBO +100 !', '#22d3ee');
           } else if (c.kind === 'coin') {
             this.coinsCollectedRun[c.coinIdx ?? 0] = true;
             this.score += 180;
@@ -743,16 +895,19 @@ export class GameApp3D {
             this.styleScore += 15;
             sfx.playSecretCoin();
             this.world3D.spawnBurst(c.x, c.y, 24, 0xfef08a);
+            this.spawnFloatingPopup('⭐ PIÈCE SECRÈTE +180 !', '#fef08a');
           } else if (c.kind === 'shield') {
             p.hasShield = true;
             sfx.playOrb();
             this.world3D.spawnBurst(c.x, c.y, 16, 0x38bdf8);
+            this.spawnFloatingPopup('🛡 BOUCLIER EPI !', '#38bdf8');
           } else if (c.kind === 'scanner') {
             sfx.playScannerBeep();
             this.score += 120;
             this.addFever(15);
             this.styleScore += 10;
             this.world3D.spawnBurst(c.x, c.y, 18, 0xef4444);
+            this.spawnFloatingPopup('📡 SCAN FOLLOW GT +120 !', '#60a5fa');
           } else if (c.kind === 'parcel') {
             sfx.playJump(true);
             const isSuper = this.superParcels > 0;
@@ -783,7 +938,9 @@ export class GameApp3D {
           this.score += 25;
           this.styleScore += 8;
           this.addFever(9);
+          this.abilityCharge = Math.min(100, this.abilityCharge + 8);
           sfx.playNearMiss();
+          if (this.combo % 3 === 0) this.spawnFloatingPopup(`⚡ FRÔLEMENT ×${this.combo} !`, '#f5ca4c');
           if (!this.runOpts.isDemo && !this.runOpts.isPractice) {
             profileService.progressMission('nearmiss', 1);
             const st = profileService.getProfile().pilotStats;
@@ -847,9 +1004,7 @@ export class GameApp3D {
     }
 
     this.ended = true;
-    const pct = this.boss
-      ? ((this.boss.maxHp - this.boss.hp) / this.boss.maxHp) * 100
-      : Math.min(99, (this.levelTime / this.level.dur) * 100);
+    const pct = this.boss ? ((this.boss.maxHp - this.boss.hp) / this.boss.maxHp) * 100 : Math.min(99, (this.levelTime / this.level.dur) * 100);
     if (!this.runOpts.isPractice) {
       profileService.recordLevelProgress(this.level.num, pct, this.coinsCollectedRun);
       profileService.addDistanceMeters(this.distanceM);
@@ -883,6 +1038,7 @@ export class GameApp3D {
       this.boss.hitFlash = 0.16;
       sfx.playShieldBreak();
       this.world3D.spawnBurst(this.boss.x - 40, this.boss.y, 24, 0x38bdf8);
+      this.spawnFloatingPopup('🛡 BOUCLIER BOSS BRISÉ !', '#38bdf8');
       return;
     }
     this.boss.hp = Math.max(0, this.boss.hp - dmg);
@@ -964,6 +1120,7 @@ export class GameApp3D {
       sfx.playFever();
       this.triggerShake(0.55, 0.2);
       this.world3D.spawnBurst(this.p1.x + 25, this.p1.y + 20, 32, 0xf5ca4c);
+      this.spawnFloatingPopup('🔥 MODE FEVER ×3 !', '#f5ca4c');
       if (!this.runOpts.isDemo && !this.runOpts.isPractice) {
         profileService.progressMission('fever', 1);
         const st = profileService.getProfile().pilotStats;
@@ -981,14 +1138,34 @@ export class GameApp3D {
   private returnToMenu(): void {
     sfx.stopMusic();
     this.view = 'menu';
+    this.drawer = 'none';
     this.hudLayer.innerHTML = '';
     this.hideOverlay();
-    this.renderMenu();
+    this.renderTitleScreen();
   }
 
   // ===========================================================================
-  // HUD, TOASTS & MENU UI
+  // CINEMATICS, FLOATING POPUPS & HUD
   // ===========================================================================
+  private showBanner(text: string, color: string): void {
+    const el = document.createElement('div');
+    el.className = 'gt-cine-banner';
+    el.style.borderColor = color;
+    el.style.color = color;
+    el.textContent = text;
+    this.fxLayer.appendChild(el);
+    setTimeout(() => el.remove(), 2200);
+  }
+
+  private spawnFloatingPopup(text: string, color: string): void {
+    const el = document.createElement('div');
+    el.className = 'gt-float-pop';
+    el.style.color = color;
+    el.textContent = text;
+    this.fxLayer.appendChild(el);
+    setTimeout(() => el.remove(), 1100);
+  }
+
   private renderHud(progressPct: number): void {
     const mm = MODE_META[this.p1.mode];
     const styleRank =
@@ -1004,6 +1181,8 @@ export class GameApp3D {
         : this.runOpts.isPractice
           ? `🚩 PRACTICE • NIV.${this.level.num}`
           : `NIV.${this.level.num} • ${this.level.name}`;
+
+    const empReady = this.abilityCharge >= 100;
 
     this.hudLayer.innerHTML = `
       <div class="gt-hud-bar">
@@ -1026,10 +1205,23 @@ export class GameApp3D {
           </div>
         </div>
       </div>
+      <div class="gt-hud-actions">
+        <button id="btnHudCam" class="gt-hud-pill" type="button">🎥 ${this.camPreset} (V)</button>
+        ${!this.runOpts.isDemo ? `<button id="btnHudEmp" class="gt-hud-pill ${empReady ? 'ready' : ''}" type="button">⚡ DASH EMP ${Math.floor(this.abilityCharge)}% (Shift)</button>` : ''}
+      </div>
       ${this.runOpts.isDuel ? `<div class="gt-hud-duel">🎮 DUEL 2P — J1 : ${this.duelWinsP1} VS J2 : ${this.duelWinsP2}</div>` : ''}
       ${this.boss ? `<div class="gt-hud-boss">⚠️ ${this.boss.cfg.name} — PV : ${this.boss.hp}/${this.boss.maxHp}</div>` : ''}
       ${this.runOpts.isDemo ? `<div class="gt-hud-demo">📺 MODE DÉMO TV IA — TOUCHEZ L’ÉCRAN OU ESPACE POUR JOUER</div>` : ''}
     `;
+
+    this.hudLayer.querySelector('#btnHudCam')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.inputMgr.triggerCameraSwitch();
+    });
+    this.hudLayer.querySelector('#btnHudEmp')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.inputMgr.triggerAbility();
+    });
   }
 
   private showToast(t: ToastNotice): void {
@@ -1045,32 +1237,254 @@ export class GameApp3D {
     this.modalOpen = false;
   }
 
-  private showPauseOverlay(): void {
+  // ===========================================================================
+  // MASTER FULL-SCREEN GAME TITLE UI & 3D GARAGE TURNTABLE
+  // ===========================================================================
+  private renderTitleScreen(): void {
+    const profile = profileService.getProfile();
+    const activeName = profileService.getActiveName();
+    const grade = getPilotGrade(profile.pilotXp);
+    const cs = profileService.getCompletionStats();
+    const top5 = leaderboardService.getDailyTop5();
+    const curLv = LEVELS[profile.lastLevelIdx] || LEVELS[0];
+
     this.uiOverlay.innerHTML = `
-      <div class="gt-modal-backdrop"><div class="gt-modal">
-        <h2>⏸ PAUSE</h2>
-        <p class="gt-sub">Niveau ${this.level.num} — ${this.level.name}</p>
-        <div class="gt-btn-row">
-          <button id="btnResume" class="gt-btn primary">▶ REPRENDRE</button>
-          <button id="btnRestart" class="gt-btn">↺ REJOUER</button>
-          <button id="btnQuit" class="gt-btn danger">🏠 MENU</button>
+      <div class="gt-game-title-hud">
+        <!-- Top Bar: Official Logo + Pilot Pills -->
+        <header class="gt-title-top">
+          <div class="gt-brand-hero">
+            <img src="./logo-25ans.png" alt="GT Logistics 25 Ans" class="gt-logo-hero" />
+            <div>
+              <h1>JEUX SCORE GT <span class="gt-tag-25">25 ANS</span></h1>
+              <p>ÉDITION 3D VOXEL • 25 NIVEAUX • 6 MODES • 3 BOSS</p>
+            </div>
+          </div>
+          <div class="gt-header-pills">
+            <button id="btnSwitchProfile" class="gt-pill" type="button">${cs.isPlatinum ? '👑 ' : '👤 '}${activeName} • Niv.${grade.lv}</button>
+            <span class="gt-pill gold">★ ${profile.bankedTickets}</span>
+            <span class="gt-pill ${leaderboardService.isOnline() ? 'online' : ''}">${leaderboardService.isOnline() ? '🟢 LIVE' : '💾 LOCAL'}</span>
+          </div>
+        </header>
+
+        <!-- Left Arcade Dock (3D World stays 100% open & alive!) -->
+        <aside class="gt-arcade-dock">
+          <button id="btnPlayCampaign" class="gt-arcade-btn hero">▶ JOUER <small>NIV.${curLv.num} • ${curLv.name}</small></button>
+          <button id="btnPlayDuel" class="gt-arcade-btn duel">🎮 DUEL 2P <small>J1 vs J2 Local</small></button>
+          <button id="btnOpenGarage" class="gt-arcade-btn gold">🏎 GARAGE 3D <small>Plateau Tournant</small></button>
+          <div class="gt-dock-mini-grid">
+            <button id="btnOpenLevels" class="gt-arcade-mini">🗺 25 Niveaux</button>
+            <button id="btnOpenMissions" class="gt-arcade-mini">🏆 ${cs.pct}% & KM</button>
+            <button id="btnPlayEndless" class="gt-arcade-mini">∞ Infini</button>
+            <button id="btnPlayBossRush" class="gt-arcade-mini">⚔ Boss Rush</button>
+            <button id="btnPlayPractice" class="gt-arcade-mini">🚩 Practice</button>
+            <button id="btnPlayDemo" class="gt-arcade-mini">📺 Démo TV</button>
+            <button id="btnOpenOptions" class="gt-arcade-mini">⚙ Options</button>
+            <button id="btnOpenHelp" class="gt-arcade-mini">❓ Aide</button>
+          </div>
+        </aside>
+
+        <!-- Bottom-Right Floating Difficulty + Top 5 Live Card -->
+        <aside class="gt-floating-right">
+          <div class="gt-diff-strip">
+            ${(Object.keys(DIFFICULTIES) as DifficultyId[])
+              .map((id) => `<button class="gt-diff-pill ${profile.diffId === id ? 'active' : ''}" data-diff="${id}">${DIFFICULTIES[id].label}</button>`)
+              .join('')}
+          </div>
+          <div class="gt-podium-card">
+            <h4>🏆 TOP 5 DU JOUR</h4>
+            ${
+              top5.length === 0
+                ? '<p class="gt-muted">Aucun score — soyez le #1 !</p>'
+                : top5.map((e, i) => `<div class="gt-lb-row"><span>#${i + 1} ${e.name}</span><strong>${e.score.toLocaleString('fr-FR')}</strong></div>`).join('')
+            }
+          </div>
+        </aside>
+
+        ${this.drawer !== 'none' ? `<section class="gt-drawer">${this.renderDrawerContent()}</section>` : ''}
+      </div>
+    `;
+
+    this.bindTitleActions();
+  }
+
+  private renderGarage3DUI(): void {
+    const profile = profileService.getProfile();
+    this.uiOverlay.innerHTML = `
+      <div class="gt-garage-hud">
+        <div class="gt-garage-top">
+          <button id="btnGarageBack" class="gt-btn">← RETOUR AU HALL</button>
+          <span class="gt-pill gold">★ ${profile.bankedTickets} Tickets d’Or</span>
         </div>
-      </div></div>`;
+        <aside class="gt-garage-drawer">
+          <h2>🏎 GARAGE 3D • PLATEAU TOURNANT</h2>
+          <p class="gt-sub">Cliquez sur une livrée pour transformer votre Fenwick 3D en direct !</p>
+          <div class="gt-skin-list">
+            ${SKINS.map((sk) => {
+              const owned = Boolean(profile.unlockedSkins[sk.id]);
+              const eq = profile.skinId === sk.id;
+              return `<div class="gt-skin-row ${eq ? 'equipped' : ''}">
+                <div class="gt-swatch-sm" style="background:${sk.swatch}"></div>
+                <div class="gt-skin-meta"><strong>${sk.name}</strong><small>${sk.desc}</small></div>
+                <button class="gt-btn ${eq ? 'primary' : ''}" data-skin="${sk.id}" ${!owned && profile.bankedTickets < sk.cost ? 'disabled' : ''}>
+                  ${eq ? '✓' : owned ? 'ÉQUIPER' : `★${sk.cost}`}
+                </button>
+              </div>`;
+            }).join('')}
+          </div>
+          <h3 style="margin:14px 0 8px;color:#f5ca4c;font-size:13px;">🔧 AMÉLIORATIONS PERMANENTES</h3>
+          <div class="gt-skin-list">
+            ${UPGRADE_DEFS.map((u) => {
+              const lv = profile.upgrades[u.id] || 0;
+              const cost = lv < 3 ? u.costs[lv] : 0;
+              return `<div class="gt-skin-row">
+                <div class="gt-skin-meta"><strong>${u.icon} ${u.name} (${lv}/3)</strong><small>${u.desc}</small></div>
+                <button class="gt-btn" data-upg="${u.id}" ${lv >= 3 || profile.bankedTickets < cost ? 'disabled' : ''}>
+                  ${lv >= 3 ? 'MAX' : `★${cost}`}
+                </button>
+              </div>`;
+            }).join('')}
+          </div>
+        </aside>
+      </div>
+    `;
+
+    this.uiOverlay.querySelector('#btnGarageBack')?.addEventListener('click', () => {
+      sfx.playClick();
+      this.view = 'menu';
+      this.renderTitleScreen();
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-skin]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (profileService.buyOrEquipSkin(b.dataset.skin as SkinId)) {
+          sfx.playNewRecord();
+          this.renderGarage3DUI();
+        }
+      });
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-upg]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (profileService.buyUpgrade(b.dataset.upg as UpgradeId)) {
+          sfx.playNewRecord();
+          this.renderGarage3DUI();
+        }
+      });
+    });
+  }
+
+  private renderDrawerContent(): string {
+    const profile = profileService.getProfile();
+    const cs = profileService.getCompletionStats();
+    const settings = profileService.getSettings();
+    const closeBtn = `<div class="gt-drawer-head"><h3>${this.drawer.toUpperCase()}</h3><button id="btnCloseDrawer" class="gt-btn">✕ FERMER</button></div>`;
+
+    if (this.drawer === 'levels') {
+      return `${closeBtn}<div class="gt-levels-grid">${LEVELS.map((lv, idx) => {
+        const pr = profileService.getLevelProgress(lv.num);
+        const m = getLevelMedal(pr);
+        const mi = m === 'gold' ? '🥇' : m === 'silver' ? '🥈' : m === 'bronze' ? '🥉' : '';
+        return `<button class="gt-level-card ${lv.isGrail ? 'grail' : ''}" data-lv-idx="${idx}" style="border-left:4px solid ${BIOME_META[lv.biome].accent}">
+          <div class="gt-lv-top"><strong>NIV.${lv.num} ${mi}</strong><span>${MODE_META[lv.mode].icon} ${pr.bestPct}%</span></div>
+          <div class="gt-lv-name">${lv.name}</div>
+          <div class="gt-lv-bot"><span>${BIOME_META[lv.biome].label}</span><span class="gt-coins">${pr.coins.map((c) => (c ? '★' : '☆')).join('')}</span></div>
+        </button>`;
+      }).join('')}</div>`;
+    }
+
+    if (this.drawer === 'missions') {
+      const missions = profileService.getDailyMissions();
+      const km = (profile.pilotStats.distanceM || 0) / 1000;
+      return `${closeBtn}<div class="gt-missions-wrap">
+        <div class="gt-panel"><h3>${cs.isPlatinum ? '👑 PLATINE 100 % !' : `🏆 100 % PLATINE : ${cs.pct} %`}</h3>
+          <div class="gt-progress-bar"><div style="width:${cs.pct}%"></div></div>
+          <p class="gt-sub">Niveaux ${cs.lvDone}/${cs.totalLevels} • Pièces ${cs.totalCoins}/${cs.maxCoins} • Or 🥇 ${cs.goldMedals} • Trophées ${cs.badgeDone}/${cs.badgeTotal}</p></div>
+        <div class="gt-panel"><h3>🛣️ ODOMÈTRE — ${km.toFixed(2)} KM</h3>
+          <div class="gt-km-row">${KM_MILESTONES.map((m) => `<div class="gt-km-chip ${km >= m.km ? 'done' : ''}"><strong>${m.km} km</strong><span>${m.label}</span><small>+${m.reward} ★</small></div>`).join('')}</div></div>
+        <div class="gt-panel"><h3>📅 MISSIONS DU JOUR</h3>
+          <div class="gt-km-row">${MISSION_DEFS.map((m) => { const cur = missions[m.id] || { progress: 0, claimed: false }; return `<div class="gt-km-chip ${cur.claimed ? 'done' : ''}"><strong>${m.title}</strong><span>${cur.progress}/${m.target}</span><small>+${m.reward} ★</small></div>`; }).join('')}</div></div>
+        <div class="gt-panel"><h3>🏅 LES 12 TROPHÉES</h3>
+          <div class="gt-trophy-grid">${TROPHY_LIST.map((t) => `<div class="gt-trophy-card ${profile.unlockedBadges[t.id] ? 'unlocked' : ''}"><span>${t.icon}</span><div><strong>${t.title}</strong><small>${t.desc} (+${t.reward} ★)</small></div></div>`).join('')}</div></div>
+      </div>`;
+    }
+
+    if (this.drawer === 'options') {
+      return `${closeBtn}<div class="gt-options-grid">
+        <label class="gt-opt-row"><span>🎥 Caméra 3D (${this.camPreset})</span><button class="gt-btn primary" id="btnOptCam">${this.camPreset}</button></label>
+        <label class="gt-opt-row"><span>🔊 Audio global</span><button class="gt-btn ${settings.soundOn ? 'primary' : ''}" data-opt="soundOn">${settings.soundOn ? 'ON' : 'OFF'}</button></label>
+        <label class="gt-opt-row"><span>🎲 Seed déterministe</span><button class="gt-btn ${settings.deterministic ? 'primary' : ''}" data-opt="deterministic">${settings.deterministic ? 'FIXE' : 'ALÉATOIRE'}</button></label>
+        <label class="gt-opt-row"><span>🏆 Tournoi Équitable</span><button class="gt-btn ${settings.tournament ? 'primary' : ''}" data-opt="tournament">${settings.tournament ? 'ACTIF' : 'OFF'}</button></label>
+        <label class="gt-opt-row"><span>⚡ Auto-Retry (0,6s)</span><button class="gt-btn ${settings.autoRetry ? 'primary' : ''}" data-opt="autoRetry">${settings.autoRetry ? 'ON' : 'OFF'}</button></label>
+        <label class="gt-opt-row"><span>📳 Tremblement 3D</span><button class="gt-btn ${settings.shake ? 'primary' : ''}" data-opt="shake">${settings.shake ? 'ON' : 'OFF'}</button></label>
+        <label class="gt-opt-row"><span>📊 Compteur FPS</span><button class="gt-btn ${settings.showFps ? 'primary' : ''}" data-opt="showFps">${settings.showFps ? 'ON' : 'OFF'}</button></label>
+      </div>`;
+    }
+
+    return `${closeBtn}<div class="gt-help">
+      <h3>🎮 COMMANDES MASTER</h3>
+      <ul>
+        <li><strong>Saut / Vol / Téléport</strong> : <code>Espace</code> / <code>W</code> / <code>↑</code> / Clic / Tactile</li>
+        <li><strong>Capacité Active (DASH + EMP)</strong> : <code>Shift</code> / <code>E</code> / Gâchette <code>LT/L2</code> / Bouton HUD</li>
+        <li><strong>Switch Caméra 3D (2.5D / ISO / CHASE / TOP)</strong> : <code>V</code> ou bouton HUD</li>
+        <li><strong>Duel 2P</strong> : J1 = <code>Espace</code>/<code>W</code>/Manette 1/Tactile Droit • J2 = <code>↑</code>/<code>Entrée</code>/Manette 2/Tactile Gauche</li>
+      </ul>
+    </div>`;
+  }
+
+  private bindTitleActions(): void {
+    this.uiOverlay.querySelector('#btnSwitchProfile')?.addEventListener('click', () => this.openProfileModal());
+    this.uiOverlay.querySelector('#btnPlayCampaign')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: profileService.getProfile().lastLevelIdx }); });
+    this.uiOverlay.querySelector('#btnPlayDuel')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: 0, isDuel: true }); });
+    this.uiOverlay.querySelector('#btnOpenGarage')?.addEventListener('click', () => { sfx.unlock(); sfx.playClick(); this.view = 'garage'; this.drawer = 'none'; this.renderGarage3DUI(); });
+    this.uiOverlay.querySelector('#btnOpenLevels')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'levels'; this.renderTitleScreen(); });
+    this.uiOverlay.querySelector('#btnOpenMissions')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'missions'; this.renderTitleScreen(); });
+    this.uiOverlay.querySelector('#btnOpenOptions')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'options'; this.renderTitleScreen(); });
+    this.uiOverlay.querySelector('#btnOpenHelp')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'help'; this.renderTitleScreen(); });
+    this.uiOverlay.querySelector('#btnCloseDrawer')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'none'; this.renderTitleScreen(); });
+    this.uiOverlay.querySelector('#btnPlayEndless')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: 0, isEndless: true }); });
+    this.uiOverlay.querySelector('#btnPlayPractice')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: profileService.getProfile().lastLevelIdx, isPractice: true }); });
+    this.uiOverlay.querySelector('#btnPlayBossRush')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ isBossRush: true }); });
+    this.uiOverlay.querySelector('#btnPlayDemo')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: 0, isDemo: true }); });
+
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach((b) => {
+      b.addEventListener('click', () => { profileService.getProfile().diffId = b.dataset.diff as DifficultyId; profileService.save(); sfx.playClick(); this.renderTitleScreen(); });
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-lv-idx]').forEach((b) => {
+      b.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: Number(b.dataset.lvIdx || 0) }); });
+    });
+    this.uiOverlay.querySelector('#btnOptCam')?.addEventListener('click', () => {
+      this.camPreset = CAM_PRESETS[(CAM_PRESETS.indexOf(this.camPreset) + 1) % CAM_PRESETS.length];
+      sfx.playClick();
+      this.renderTitleScreen();
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-opt]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const k = b.dataset.opt as keyof ReturnType<typeof profileService.getSettings>;
+        profileService.updateSettings({ [k]: !profileService.getSettings()[k] });
+        sfx.playClick();
+        this.renderTitleScreen();
+      });
+    });
+  }
+
+  private showPauseOverlay(): void {
+    this.uiOverlay.innerHTML = `<div class="gt-modal-backdrop"><div class="gt-modal">
+      <h2>⏸ PAUSE</h2><p class="gt-sub">Niveau ${this.level.num} — ${this.level.name}</p>
+      <div class="gt-btn-row">
+        <button id="btnResume" class="gt-btn primary">▶ REPRENDRE</button>
+        <button id="btnRestart" class="gt-btn">↺ REJOUER</button>
+        <button id="btnQuit" class="gt-btn danger">🏠 MENU</button>
+      </div></div></div>`;
     this.uiOverlay.querySelector('#btnResume')?.addEventListener('click', () => { this.paused = false; this.hideOverlay(); });
     this.uiOverlay.querySelector('#btnRestart')?.addEventListener('click', () => { this.paused = false; this.hideOverlay(); this.startLevel(this.levelIdx, false); });
     this.uiOverlay.querySelector('#btnQuit')?.addEventListener('click', () => this.returnToMenu());
   }
 
   private showDuelOverOverlay(winner: 'J1' | 'J2'): void {
-    this.uiOverlay.innerHTML = `
-      <div class="gt-modal-backdrop"><div class="gt-modal">
-        <h2>🏆 VICTOIRE ${winner} !</h2>
-        <p class="gt-big-score">J1 : ${this.duelWinsP1} — J2 : ${this.duelWinsP2}</p>
-        <div class="gt-btn-row">
-          <button id="btnRematch" class="gt-btn primary">⚡ REVANCHE INSTANTANÉE</button>
-          <button id="btnMenu" class="gt-btn">🏠 MENU</button>
-        </div>
-      </div></div>`;
+    this.uiOverlay.innerHTML = `<div class="gt-modal-backdrop"><div class="gt-modal">
+      <h2>🏆 VICTOIRE ${winner} !</h2><p class="gt-big-score">J1 : ${this.duelWinsP1} — J2 : ${this.duelWinsP2}</p>
+      <div class="gt-btn-row">
+        <button id="btnRematch" class="gt-btn primary">⚡ REVANCHE INSTANTANÉE</button>
+        <button id="btnMenu" class="gt-btn">🏠 MENU</button>
+      </div></div></div>`;
     this.uiOverlay.querySelector('#btnRematch')?.addEventListener('click', () => this.startRun({ ...this.runOpts, isDuel: true }));
     this.uiOverlay.querySelector('#btnMenu')?.addEventListener('click', () => this.returnToMenu());
   }
@@ -1082,23 +1496,17 @@ export class GameApp3D {
     const profile = profileService.getProfile();
     const isPlat = profileService.getCompletionStats().isPlatinum;
 
-    this.uiOverlay.innerHTML = `
-      <div class="gt-modal-backdrop"><div class="gt-modal">
-        <h2>${title}</h2>
-        <p class="gt-big-score">${Math.floor(this.score).toLocaleString('fr-FR')} PTS</p>
-        <p class="gt-sub">Niveau ${this.level.num} • ${this.level.name} • ★ ${this.ticketsRun} Tickets</p>
-        ${qualifies ? `<form id="recordForm" class="gt-record-form">
-          <div class="gt-badge-gold">🏆 TOP #${projRank} DU JOUR ! Enregistrez votre score :</div>
-          <div class="gt-input-row">
-            <input id="recordName" type="text" maxlength="20" value="${activeName.replace(/"/g, '&quot;')}" />
-            <button type="submit" class="gt-btn primary">✓ VALIDER</button>
-          </div></form>` : ''}
-        <div class="gt-btn-row">
-          <button id="btnRetry" class="gt-btn primary">${isVictory ? '▶ REJOUER' : '↺ RÉESSAYER (R)'}</button>
-          <button id="btnCard" class="gt-btn gold">📸 CARTE RECORD PNG</button>
-          <button id="btnMenu" class="gt-btn">🏠 MENU</button>
-        </div>
-      </div></div>`;
+    this.uiOverlay.innerHTML = `<div class="gt-modal-backdrop"><div class="gt-modal">
+      <h2>${title}</h2><p class="gt-big-score">${Math.floor(this.score).toLocaleString('fr-FR')} PTS</p>
+      <p class="gt-sub">Niveau ${this.level.num} • ${this.level.name} • ★ ${this.ticketsRun} Tickets</p>
+      ${qualifies ? `<form id="recordForm" class="gt-record-form"><div class="gt-badge-gold">🏆 TOP #${projRank} DU JOUR !</div>
+        <div class="gt-input-row"><input id="recordName" type="text" maxlength="20" value="${activeName.replace(/"/g, '&quot;')}" />
+        <button type="submit" class="gt-btn primary">✓ VALIDER</button></div></form>` : ''}
+      <div class="gt-btn-row">
+        <button id="btnRetry" class="gt-btn primary">${isVictory ? '▶ REJOUER' : '↺ RÉESSAYER (R)'}</button>
+        <button id="btnCard" class="gt-btn gold">📸 CARTE RECORD PNG</button>
+        <button id="btnMenu" class="gt-btn">🏠 MENU</button>
+      </div></div></div>`;
 
     this.uiOverlay.querySelector('#recordForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1106,7 +1514,7 @@ export class GameApp3D {
       await leaderboardService.submitScore({ name, score: this.score, level: this.level.num, difficulty: this.diffId, skin: profile.skinId }, this.ghostSamples);
       sfx.playNewRecord();
       const form = this.uiOverlay.querySelector('#recordForm');
-      if (form) form.innerHTML = `<div class="gt-badge-gold">✓ Score publié dans le Top 5 ${leaderboardService.isOnline() ? 'Live Firebase' : 'Local'} !</div>`;
+      if (form) form.innerHTML = `<div class="gt-badge-gold">✓ Publié dans le Top 5 ${leaderboardService.isOnline() ? 'Live Firebase' : 'Local'} !</div>`;
     });
     this.uiOverlay.querySelector('#btnCard')?.addEventListener('click', () => {
       exportCollectorRecordCard({ playerName: activeName, score: this.score, levelNum: this.level.num, levelName: this.level.name, difficulty: this.diffId, skinId: profile.skinId, rank: qualifies ? projRank : null, isPlatinum: isPlat });
@@ -1119,29 +1527,21 @@ export class GameApp3D {
     this.modalOpen = true;
     const pool = MYSTERY_CHOICES.filter((c) => !c.dailyMythic || !profileService.isDailyMythicUsed());
     const picks: MysteryChoice[] = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
-    this.uiOverlay.innerHTML = `
-      <div class="gt-modal-backdrop"><div class="gt-modal wide">
-        <h2>🎁 CAISSE MYSTÈRE GT</h2>
-        <div class="gt-card-grid">
-          ${picks.map((p) => `<button class="gt-pick-card" data-pick="${p.id}" style="border-color:${p.color}"><span class="gt-rarity" style="color:${p.color}">${p.rarityLabel}</span><strong>${p.title}</strong><small>${p.desc}</small></button>`).join('')}
-        </div>
-      </div></div>`;
-    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => {
-      b.addEventListener('click', () => { this.applyBonus(b.dataset.pick!); this.hideOverlay(); });
-    });
+    this.uiOverlay.innerHTML = `<div class="gt-modal-backdrop"><div class="gt-modal wide">
+      <h2>🎁 CAISSE MYSTÈRE GT</h2>
+      <div class="gt-card-grid">${picks.map((p) => `<button class="gt-pick-card" data-pick="${p.id}" style="border-color:${p.color}"><span class="gt-rarity" style="color:${p.color}">${p.rarityLabel}</span><strong>${p.title}</strong><small>${p.desc}</small></button>`).join('')}</div>
+    </div></div>`;
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => b.addEventListener('click', () => { this.applyBonus(b.dataset.pick!); this.hideOverlay(); }));
   }
 
   private openMerchantModal(): void {
     this.modalOpen = true;
     const picks: MerchantItem[] = MERCHANT_ITEMS.filter((c) => !c.dailyMythic || !profileService.isDailyMythicUsed()).slice(0, 3);
-    this.uiOverlay.innerHTML = `
-      <div class="gt-modal-backdrop"><div class="gt-modal wide">
-        <h2>🛒 MARCHAND LOGISTIQUE (★ ${this.ticketsRun} dispo)</h2>
-        <div class="gt-card-grid">
-          ${picks.map((p) => `<button class="gt-pick-card" data-buy="${p.id}" data-cost="${p.cost}" ${this.ticketsRun < p.cost ? 'disabled' : ''} style="border-color:${p.color}"><span class="gt-rarity" style="color:${p.color}">${p.rarityLabel} • ★ ${p.cost}</span><strong>${p.title}</strong><small>${p.desc}</small></button>`).join('')}
-        </div>
-        <div class="gt-btn-row"><button id="btnSkipShop" class="gt-btn">CONTINUER</button></div>
-      </div></div>`;
+    this.uiOverlay.innerHTML = `<div class="gt-modal-backdrop"><div class="gt-modal wide">
+      <h2>🛒 MARCHAND LOGISTIQUE (★ ${this.ticketsRun})</h2>
+      <div class="gt-card-grid">${picks.map((p) => `<button class="gt-pick-card" data-buy="${p.id}" data-cost="${p.cost}" ${this.ticketsRun < p.cost ? 'disabled' : ''} style="border-color:${p.color}"><span class="gt-rarity" style="color:${p.color}">${p.rarityLabel} • ★ ${p.cost}</span><strong>${p.title}</strong><small>${p.desc}</small></button>`).join('')}</div>
+      <div class="gt-btn-row"><button id="btnSkipShop" class="gt-btn">CONTINUER</button></div>
+    </div></div>`;
     this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-buy]').forEach((b) => {
       b.addEventListener('click', () => {
         const cost = Number(b.dataset.cost || 0);
@@ -1173,175 +1573,6 @@ export class GameApp3D {
     else if (id === 'pack_prestige') { profileService.markDailyMythicUsed(); this.score += 500; this.p1.hasShield = true; this.p1.extraShields++; this.overdriveTimer = 8; }
   }
 
-  private renderMenu(): void {
-    const profile = profileService.getProfile();
-    const activeName = profileService.getActiveName();
-    const grade = getPilotGrade(profile.pilotXp);
-    const cs = profileService.getCompletionStats();
-    const settings = profileService.getSettings();
-
-    this.uiOverlay.innerHTML = `
-      <div class="gt-menu-shell">
-        <header class="gt-menu-header">
-          <div class="gt-brand">
-            <img src="./logo-25ans.png" alt="GT Logistics 25 Ans" class="gt-logo-badge" />
-            <div>
-              <h1>JEUX SCORE GT <span class="gt-tag-25">3D • 25 ANS</span></h1>
-              <p>Moteur 2.5D/3D Three.js + Bloom + 120 Hz + Firebase</p>
-            </div>
-          </div>
-          <div class="gt-header-pills">
-            <button id="btnSwitchProfile" class="gt-pill" type="button">${cs.isPlatinum ? '👑 ' : '👤 '}${activeName} • Niv.${grade.lv}</button>
-            <span class="gt-pill gold">★ ${profile.bankedTickets} Tickets</span>
-            <span class="gt-pill ${leaderboardService.isOnline() ? 'online' : ''}">${leaderboardService.isOnline() ? '🟢 Firebase Live' : '💾 Mode Local'}</span>
-          </div>
-        </header>
-        <nav class="gt-tabs">
-          <button class="gt-tab ${this.activeTab === 'play' ? 'active' : ''}" data-tab="play">▶ JOUER</button>
-          <button class="gt-tab ${this.activeTab === 'levels' ? 'active' : ''}" data-tab="levels">🗺 25 NIVEAUX</button>
-          <button class="gt-tab ${this.activeTab === 'garage' ? 'active' : ''}" data-tab="garage">🏎 GARAGE 3D</button>
-          <button class="gt-tab ${this.activeTab === 'missions' ? 'active' : ''}" data-tab="missions">🏆 100 % & KM (${cs.pct}%)</button>
-          <button class="gt-tab ${this.activeTab === 'options' ? 'active' : ''}" data-tab="options">⚙ OPTIONS</button>
-          <button class="gt-tab ${this.activeTab === 'help' ? 'active' : ''}" data-tab="help">❓ AIDE</button>
-        </nav>
-        <main class="gt-tab-body">${this.renderTabBody(settings)}</main>
-      </div>`;
-
-    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => {
-      b.addEventListener('click', () => { sfx.unlock(); sfx.playClick(); this.activeTab = b.dataset.tab as MenuTab; this.renderMenu(); });
-    });
-    this.uiOverlay.querySelector('#btnSwitchProfile')?.addEventListener('click', () => this.openProfileModal());
-    this.bindMenuActions();
-  }
-
-  private renderTabBody(settings: ReturnType<typeof profileService.getSettings>): string {
-    const profile = profileService.getProfile();
-    const cs = profileService.getCompletionStats();
-    if (this.activeTab === 'play') {
-      const top5 = leaderboardService.getDailyTop5();
-      const allTime = leaderboardService.getAllTimeTop20().slice(0, 5);
-      const curLv = LEVELS[profile.lastLevelIdx] || LEVELS[0];
-      return `<div class="gt-play-layout">
-        <section class="gt-panel">
-          <h3>DIFFICULTÉ</h3>
-          <div class="gt-diff-row">${(Object.keys(DIFFICULTIES) as DifficultyId[]).map((id) => {
-            const d = DIFFICULTIES[id];
-            return `<button class="gt-diff-btn ${profile.diffId === id ? 'active' : ''}" data-diff="${id}"><strong>${d.label}</strong><span>${d.shortTag}</span></button>`;
-          }).join('')}</div>
-          <div class="gt-cta-grid">
-            <button id="btnPlayCampaign" class="gt-btn primary xl">▶ CAMPAGNE 3D (NIV.${curLv.num})</button>
-            <button id="btnPlayDuel" class="gt-btn duel xl">🎮 DUEL 2P (J1 vs J2)</button>
-            <button id="btnPlayEndless" class="gt-btn">∞ MODE INFINI</button>
-            <button id="btnPlayPractice" class="gt-btn">🚩 PRACTICE (CHECKPOINT C)</button>
-            <button id="btnPlayBossRush" class="gt-btn gold">⚔ BOSS RUSH ${profile.bestBossRushSec > 0 ? `(${profile.bestBossRushSec.toFixed(1)}s)` : ''}</button>
-            <button id="btnPlayDemo" class="gt-btn">📺 DÉMO TV (IA)</button>
-          </div>
-          ${settings.tournament ? '<div class="gt-tourney-banner">🏆 MODE TOURNOI ÉQUITABLE ACTIF</div>' : ''}
-        </section>
-        <section class="gt-panel">
-          <h3>🏆 TOP 5 DU JOUR ${leaderboardService.isOnline() ? '(LIVE)' : '(LOCAL)'}</h3>
-          <div class="gt-lb-list">${top5.length === 0 ? '<p class="gt-muted">Soyez le #1 du jour !</p>' : top5.map((e, i) => `<div class="gt-lb-row"><span>#${i + 1} ${e.name}</span><strong>${e.score.toLocaleString('fr-FR')} PTS</strong></div>`).join('')}</div>
-          <h3 style="margin-top:12px;">🌟 TOP GÉNÉRAL</h3>
-          <div class="gt-lb-list">${allTime.length === 0 ? '<p class="gt-muted">En attente de scores...</p>' : allTime.map((e, i) => `<div class="gt-lb-row"><span>#${i + 1} ${e.name} (Niv.${e.level})</span><strong>${e.score.toLocaleString('fr-FR')}</strong></div>`).join('')}</div>
-        </section>
-      </div>`;
-    }
-    if (this.activeTab === 'levels') {
-      return `<div class="gt-levels-grid">${LEVELS.map((lv, idx) => {
-        const pr = profileService.getLevelProgress(lv.num);
-        const m = getLevelMedal(pr);
-        const mi = m === 'gold' ? '🥇' : m === 'silver' ? '🥈' : m === 'bronze' ? '🥉' : '';
-        return `<button class="gt-level-card ${lv.isGrail ? 'grail' : ''}" data-lv-idx="${idx}" style="border-left:4px solid ${BIOME_META[lv.biome].accent}">
-          <div class="gt-lv-top"><strong>NIV.${lv.num} ${mi}</strong><span>${MODE_META[lv.mode].icon} ${pr.bestPct}%</span></div>
-          <div class="gt-lv-name">${lv.name}</div>
-          <div class="gt-lv-bot"><span>${BIOME_META[lv.biome].label}</span><span class="gt-coins">${pr.coins.map((c) => (c ? '★' : '☆')).join('')}</span></div>
-        </button>`;
-      }).join('')}</div>`;
-    }
-    if (this.activeTab === 'garage') {
-      return `<div><h3>🎨 LIVRÉES 3D (★ ${profile.bankedTickets})</h3>
-        <div class="gt-skin-grid">${SKINS.map((sk) => {
-          const owned = Boolean(profile.unlockedSkins[sk.id]);
-          const eq = profile.skinId === sk.id;
-          return `<div class="gt-skin-card ${eq ? 'equipped' : ''}">
-            <div class="gt-swatch" style="background:${sk.swatch};color:${sk.text}">GT 25</div>
-            <strong>${sk.name}</strong><small>${sk.desc}</small>
-            <button class="gt-btn ${eq ? 'primary' : ''}" data-skin="${sk.id}" ${!owned && profile.bankedTickets < sk.cost ? 'disabled' : ''}>${eq ? '✓ ÉQUIPÉ' : owned ? 'ÉQUIPER' : `★ DÉBLOQUER (${sk.cost})`}</button>
-          </div>`;
-        }).join('')}</div>
-        <h3 style="margin-top:14px;">🔧 AMÉLIORATIONS</h3>
-        <div class="gt-upg-grid">${UPGRADE_DEFS.map((u) => {
-          const lv = profile.upgrades[u.id] || 0;
-          const cost = lv < 3 ? u.costs[lv] : 0;
-          return `<div class="gt-upg-card"><strong>${u.icon} ${u.name} (${lv}/3)</strong><small>${u.desc}</small>
-            <button class="gt-btn" data-upg="${u.id}" ${lv >= 3 || profile.bankedTickets < cost ? 'disabled' : ''}>${lv >= 3 ? '✓ MAX' : `AMÉLIORER (★ ${cost})`}</button></div>`;
-        }).join('')}</div></div>`;
-    }
-    if (this.activeTab === 'missions') {
-      const missions = profileService.getDailyMissions();
-      const km = (profile.pilotStats.distanceM || 0) / 1000;
-      return `<div class="gt-missions-wrap">
-        <div class="gt-panel"><h3>${cs.isPlatinum ? '👑 PLATINE 100 % !' : `🏆 CHASSE AU 100 % : ${cs.pct} %`}</h3>
-          <div class="gt-progress-bar"><div style="width:${cs.pct}%"></div></div>
-          <p class="gt-sub">Niveaux ${cs.lvDone}/${cs.totalLevels} • Pièces ${cs.totalCoins}/${cs.maxCoins} • Or 🥇 ${cs.goldMedals} • Trophées ${cs.badgeDone}/${cs.badgeTotal}</p></div>
-        <div class="gt-panel"><h3>🛣️ ODOMÈTRE — ${km.toFixed(2)} KM</h3>
-          <div class="gt-km-row">${KM_MILESTONES.map((m) => `<div class="gt-km-chip ${km >= m.km ? 'done' : ''}"><strong>${m.km} km</strong><span>${m.label}</span><small>+${m.reward} ★</small></div>`).join('')}</div></div>
-        <div class="gt-panel"><h3>📅 MISSIONS DU JOUR</h3>
-          <div class="gt-km-row">${MISSION_DEFS.map((m) => { const cur = missions[m.id] || { progress: 0, claimed: false }; return `<div class="gt-km-chip ${cur.claimed ? 'done' : ''}"><strong>${m.title}</strong><span>${cur.progress}/${m.target}</span><small>+${m.reward} ★</small></div>`; }).join('')}</div></div>
-        <div class="gt-panel"><h3>🏅 LES 12 TROPHÉES</h3>
-          <div class="gt-trophy-grid">${TROPHY_LIST.map((t) => `<div class="gt-trophy-card ${profile.unlockedBadges[t.id] ? 'unlocked' : ''}"><span>${t.icon}</span><div><strong>${t.title}</strong><small>${t.desc} (+${t.reward} ★)</small></div></div>`).join('')}</div></div>
-      </div>`;
-    }
-    if (this.activeTab === 'options') {
-      return `<div class="gt-panel gt-options-grid">
-        <label class="gt-opt-row"><span>🔊 Audio global</span><button class="gt-btn ${settings.soundOn ? 'primary' : ''}" data-opt="soundOn">${settings.soundOn ? 'ON' : 'OFF'}</button></label>
-        <label class="gt-opt-row"><span>🎲 Seed déterministe</span><button class="gt-btn ${settings.deterministic ? 'primary' : ''}" data-opt="deterministic">${settings.deterministic ? 'FIXE' : 'ALÉATOIRE'}</button></label>
-        <label class="gt-opt-row"><span>🏆 Mode Tournoi Équitable</span><button class="gt-btn ${settings.tournament ? 'primary' : ''}" data-opt="tournament">${settings.tournament ? 'ACTIF' : 'OFF'}</button></label>
-        <label class="gt-opt-row"><span>⚡ Auto-Retry (0,6s)</span><button class="gt-btn ${settings.autoRetry ? 'primary' : ''}" data-opt="autoRetry">${settings.autoRetry ? 'ON' : 'OFF'}</button></label>
-        <label class="gt-opt-row"><span>📳 Tremblement Caméra 3D</span><button class="gt-btn ${settings.shake ? 'primary' : ''}" data-opt="shake">${settings.shake ? 'ON' : 'OFF'}</button></label>
-        <label class="gt-opt-row"><span>📊 Compteur FPS</span><button class="gt-btn ${settings.showFps ? 'primary' : ''}" data-opt="showFps">${settings.showFps ? 'ON' : 'OFF'}</button></label>
-      </div>`;
-    }
-    return `<div class="gt-panel gt-help">
-      <h3>🎮 COMMANDES</h3>
-      <ul>
-        <li><strong>Solo</strong> : <code>Espace</code> / <code>W</code> / <code>↑</code> / Clic / Tactile • <code>C</code> Checkpoint • <code>R</code> Rejouer • <code>P</code> Pause</li>
-        <li><strong>Duel 2P</strong> : J1 = <code>Espace</code>/<code>W</code>/Manette 1/Tactile Droit • J2 = <code>↑</code>/<code>Entrée</code>/Manette 2/Tactile Gauche</li>
-      </ul>
-      <h3 style="margin-top:10px;">🚀 LES 6 MODES 3D</h3>
-      <ul>${Object.values(MODE_META).map((m) => `<li><strong>${m.icon} ${m.label}</strong> — ${m.hint}</li>`).join('')}</ul>
-    </div>`;
-  }
-
-  private bindMenuActions(): void {
-    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach((b) => {
-      b.addEventListener('click', () => { profileService.getProfile().diffId = b.dataset.diff as DifficultyId; profileService.save(); sfx.playClick(); this.renderMenu(); });
-    });
-    this.uiOverlay.querySelector('#btnPlayCampaign')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: profileService.getProfile().lastLevelIdx }); });
-    this.uiOverlay.querySelector('#btnPlayDuel')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: 0, isDuel: true }); });
-    this.uiOverlay.querySelector('#btnPlayEndless')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: 0, isEndless: true }); });
-    this.uiOverlay.querySelector('#btnPlayPractice')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: profileService.getProfile().lastLevelIdx, isPractice: true }); });
-    this.uiOverlay.querySelector('#btnPlayBossRush')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ isBossRush: true }); });
-    this.uiOverlay.querySelector('#btnPlayDemo')?.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: 0, isDemo: true }); });
-    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-lv-idx]').forEach((b) => {
-      b.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: Number(b.dataset.lvIdx || 0) }); });
-    });
-    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-skin]').forEach((b) => {
-      b.addEventListener('click', () => { if (profileService.buyOrEquipSkin(b.dataset.skin as SkinId)) { sfx.playNewRecord(); this.renderMenu(); } });
-    });
-    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-upg]').forEach((b) => {
-      b.addEventListener('click', () => { if (profileService.buyUpgrade(b.dataset.upg as UpgradeId)) { sfx.playNewRecord(); this.renderMenu(); } });
-    });
-    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-opt]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const k = b.dataset.opt as keyof ReturnType<typeof profileService.getSettings>;
-        profileService.updateSettings({ [k]: !profileService.getSettings()[k] });
-        sfx.playClick();
-        this.renderMenu();
-      });
-    });
-  }
-
   private openProfileModal(): void {
     const profiles = profileService.listProfiles();
     const active = profileService.getActiveName();
@@ -1352,11 +1583,11 @@ export class GameApp3D {
       <form id="newProfForm" class="gt-input-row" style="margin-top:12px;"><input id="newProfInput" type="text" maxlength="14" placeholder="Nouveau pilote..." /><button type="submit" class="gt-btn primary">+ CRÉER</button></form>
       <div class="gt-btn-row"><button id="btnCloseProf" class="gt-btn">FERMER</button></div></div>`;
     this.uiOverlay.appendChild(modal);
-    modal.querySelectorAll<HTMLButtonElement>('[data-prof]').forEach((b) => b.addEventListener('click', () => { profileService.switchProfile(b.dataset.prof!); this.renderMenu(); }));
+    modal.querySelectorAll<HTMLButtonElement>('[data-prof]').forEach((b) => b.addEventListener('click', () => { profileService.switchProfile(b.dataset.prof!); this.renderTitleScreen(); }));
     modal.querySelector('#newProfForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const v = modal.querySelector<HTMLInputElement>('#newProfInput')?.value.trim();
-      if (v) { profileService.switchProfile(v); this.renderMenu(); }
+      if (v) { profileService.switchProfile(v); this.renderTitleScreen(); }
     });
     modal.querySelector('#btnCloseProf')?.addEventListener('click', () => modal.remove());
   }

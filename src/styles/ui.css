@@ -810,3 +810,379 @@ body.kbd-open .gt-modal-backdrop {
 
 .gt-toast strong { color: var(--gt-gold); font-size: 14px; }
 .gt-toast span { color: #e2e8f0; font-size: 12px; }
+
+/* =========================================================================
+   MASTER GAME UI — FULL-SCREEN CINEMATIC TITLE, GARAGE 3D TURNTABLE & FX
+   ========================================================================= */
+.gt-game-title-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 24px;
+}
+
+.gt-game-title-hud > * {
+  pointer-events: auto;
+}
+
+.gt-title-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.gt-brand-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(5, 13, 28, 0.72);
+  backdrop-filter: blur(10px);
+  padding: 10px 18px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(245, 202, 76, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.gt-logo-hero {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2.5px solid var(--gt-gold);
+  background: #ffffff;
+  object-fit: cover;
+}
+
+.gt-brand-hero h1 {
+  font-size: clamp(20px, 2.6vw, 30px);
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 12px rgba(245, 202, 76, 0.35);
+}
+
+.gt-brand-hero p {
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+
+/* Left Arcade Dock — leaves 3D world wide open! */
+.gt-arcade-dock {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  width: min(330px, 44vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gt-arcade-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 13px 18px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.gt-arcade-btn small {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.88;
+}
+
+.gt-arcade-btn:hover {
+  transform: translateX(6px) scale(1.02);
+  filter: brightness(1.12);
+}
+
+.gt-arcade-btn.hero {
+  background: linear-gradient(135deg, #e30613 0%, #991b1b 100%);
+  border-color: #fca5a5;
+}
+
+.gt-arcade-btn.duel {
+  background: linear-gradient(135deg, #0284c7 0%, #6d28d9 100%);
+  border-color: #38bdf8;
+}
+
+.gt-arcade-btn.gold {
+  background: linear-gradient(135deg, #f5ca4c 0%, #b45309 100%);
+  color: #050d1c;
+  border-color: #fef08a;
+}
+
+.gt-dock-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.gt-arcade-mini {
+  background: rgba(5, 13, 28, 0.78);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #f8fafc;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.15s;
+}
+
+.gt-arcade-mini:hover {
+  border-color: var(--gt-gold);
+  transform: translateY(-1px);
+}
+
+/* Bottom-Right Floating Difficulty + Top 5 Podium */
+.gt-floating-right {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: min(300px, 40vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gt-diff-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  background: rgba(5, 13, 28, 0.78);
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 202, 76, 0.25);
+}
+
+.gt-diff-pill {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #cbd5e1;
+  padding: 6px 4px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gt-diff-pill.active {
+  background: var(--gt-gold);
+  color: #050d1c;
+}
+
+.gt-podium-card {
+  background: rgba(5, 13, 28, 0.78);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(245, 202, 76, 0.35);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.gt-podium-card h4 {
+  font-size: 12px;
+  color: var(--gt-gold);
+  margin-bottom: 8px;
+  letter-spacing: 0.6px;
+}
+
+/* Slide-in Right Drawer (Levels / 100% / Options / Help) */
+.gt-drawer {
+  position: fixed;
+  top: 86px;
+  right: 24px;
+  bottom: 24px;
+  width: min(680px, 92vw);
+  background: rgba(5, 13, 28, 0.92);
+  backdrop-filter: blur(14px);
+  border: 1.5px solid var(--gt-gold);
+  border-radius: 16px;
+  padding: 16px;
+  overflow-y: auto;
+  z-index: 40;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+}
+
+.gt-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.gt-drawer-head h3 {
+  color: var(--gt-gold);
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+/* 3D Garage Turntable HUD */
+.gt-garage-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  padding: 18px 24px;
+}
+
+.gt-garage-hud > * {
+  pointer-events: auto;
+}
+
+.gt-garage-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gt-garage-drawer {
+  position: fixed;
+  top: 18px;
+  right: 24px;
+  bottom: 18px;
+  width: min(410px, 46vw);
+  background: rgba(5, 13, 28, 0.86);
+  backdrop-filter: blur(14px);
+  border: 1.5px solid var(--gt-gold);
+  border-radius: 16px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.gt-garage-drawer h2 {
+  font-size: 16px;
+  color: var(--gt-gold);
+  margin-bottom: 4px;
+}
+
+.gt-skin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gt-skin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.gt-skin-row.equipped {
+  border-color: var(--gt-gold);
+}
+
+.gt-swatch-sm {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.gt-skin-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.gt-skin-meta strong {
+  font-size: 12px;
+}
+
+.gt-skin-meta small {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+/* In-Game Interactive HUD Pills (Camera Switch & Active EMP) */
+.gt-hud-actions {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.gt-hud-pill {
+  background: rgba(5, 13, 28, 0.82);
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  color: #e2e8f0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.gt-hud-pill.ready {
+  border-color: #22d3ee;
+  color: #67e8f9;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.55);
+}
+
+/* Cinematics & Floating Arcade Popups */
+#gt-fx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.gt-cine-banner {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(5, 13, 28, 0.9);
+  border-top: 3px solid var(--gt-gold);
+  border-bottom: 3px solid var(--gt-gold);
+  padding: 12px 38px;
+  font-size: clamp(18px, 2.8vw, 28px);
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-shadow: 0 0 18px currentColor;
+  animation: gtBannerPop 2.2s ease forwards;
+}
+
+@keyframes gtBannerPop {
+  0% { opacity: 0; transform: translate(-50%, -18px) scale(0.92); }
+  14% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -12px) scale(1.04); }
+}
+
+.gt-float-pop {
+  position: fixed;
+  top: 34%;
+  left: 32%;
+  font-size: 20px;
+  font-weight: 900;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+  animation: gtFloatUp 1.1s ease-out forwards;
+}
+
+@keyframes gtFloatUp {
+  0% { opacity: 0; transform: translateY(12px) scale(0.85); }
+  20% { opacity: 1; transform: translateY(0) scale(1.08); }
+  100% { opacity: 0; transform: translateY(-48px) scale(1); }
+}

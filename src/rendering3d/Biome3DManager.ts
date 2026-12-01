@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BIOME_META, type BiomeId } from '../config/levels';
 import { CEIL_WORLD_Y } from './Coord3D';
+import { VoxelTextures } from './VoxelTextures';
 
 interface PropInstance {
   mesh: THREE.Object3D;
@@ -42,11 +43,13 @@ export class Biome3DManager {
     this.dirLight.position.set(16, 28, 22);
     scene.add(this.dirLight);
 
-    // Reflective Metallic Runway Floor (Y = 0)
+    // Reflective Textured Metallic Runway Floor (Y = 0)
+    const floorTex = VoxelTextures.getFloorTexture();
     this.floorMat = new THREE.MeshStandardMaterial({
-      color: 0x0b1629,
-      metalness: 0.82,
-      roughness: 0.24,
+      color: 0xffffff,
+      map: floorTex,
+      metalness: 0.72,
+      roughness: 0.26,
     });
     const floor = new THREE.Mesh(new THREE.BoxGeometry(110, 2.6, 12), this.floorMat);
     floor.position.set(0, -1.3, -1);
@@ -352,6 +355,11 @@ export class Biome3DManager {
   }
 
   public update(scrollDeltaWorld: number, time: number): void {
+    // Scroll textured metallic floor UV
+    if (this.floorMat.map) {
+      this.floorMat.map.offset.x += scrollDeltaWorld * 0.25;
+    }
+
     // Scroll runway speed chevrons
     for (let i = 0; i < this.chevrons.length; i++) {
       const ch = this.chevrons[i];

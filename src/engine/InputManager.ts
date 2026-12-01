@@ -9,6 +9,8 @@ export interface InputSnapshot {
   pauseJustPressed: boolean;
   checkpointJustPressed: boolean;
   retryJustPressed: boolean;
+  abilityJustPressed: boolean;
+  cameraJustPressed: boolean;
 }
 
 export class InputManager {
@@ -18,12 +20,15 @@ export class InputManager {
   private p2TouchHeld = false;
   private p1PadHeld = false;
   private p2PadHeld = false;
+  private p1AbilityPadPrev = false;
 
   private p1Queued = false;
   private p2Queued = false;
   private pauseQueued = false;
   private checkpointQueued = false;
   private retryQueued = false;
+  private abilityQueued = false;
+  private cameraQueued = false;
 
   private prevP1Held = false;
   private prevP2Held = false;
@@ -68,6 +73,14 @@ export class InputManager {
     this.duelMode = duel;
   }
 
+  public triggerAbility(): void {
+    this.abilityQueued = true;
+  }
+
+  public triggerCameraSwitch(): void {
+    this.cameraQueued = true;
+  }
+
   public reset(): void {
     this.p1KeyHeld = false;
     this.p2KeyHeld = false;
@@ -78,6 +91,8 @@ export class InputManager {
     this.pauseQueued = false;
     this.checkpointQueued = false;
     this.retryQueued = false;
+    this.abilityQueued = false;
+    this.cameraQueued = false;
     this.activeTouches.clear();
   }
 
@@ -96,6 +111,8 @@ export class InputManager {
       pauseJustPressed: this.pauseQueued,
       checkpointJustPressed: this.checkpointQueued,
       retryJustPressed: this.retryQueued,
+      abilityJustPressed: this.abilityQueued,
+      cameraJustPressed: this.cameraQueued,
     };
 
     this.prevP1Held = p1Held;
@@ -105,6 +122,8 @@ export class InputManager {
     this.pauseQueued = false;
     this.checkpointQueued = false;
     this.retryQueued = false;
+    this.abilityQueued = false;
+    this.cameraQueued = false;
 
     return snap;
   }
@@ -115,17 +134,12 @@ export class InputManager {
       const pad = pads[playerIdx];
       const actuator = (pad as unknown as { vibrationActuator?: { playEffect?: (type: string, opts: object) => void } })?.vibrationActuator;
       if (actuator && typeof actuator.playEffect === 'function') {
-        actuator.playEffect('dual-rumble', {
-          startDelay: 0,
-          duration: durationMs,
-          weakMagnitude: weak,
-          strongMagnitude: strong,
-        });
+        actuator.playEffect('dual-rumble', { startDelay: 0, duration: durationMs, weakMagnitude: weak, strongMagnitude: strong });
       } else if (navigator.vibrate) {
         navigator.vibrate(Math.min(80, durationMs));
       }
     } catch {
-      // ignore unsupported haptics
+      // ignore
     }
   }
 
@@ -136,6 +150,9 @@ export class InputManager {
       const g2 = pads[1];
       this.p1PadHeld = Boolean(g1 && (g1.buttons[0]?.pressed || g1.buttons[1]?.pressed || g1.buttons[7]?.pressed || g1.buttons[12]?.pressed));
       this.p2PadHeld = Boolean(g2 && (g2.buttons[0]?.pressed || g2.buttons[1]?.pressed || g2.buttons[7]?.pressed || g2.buttons[12]?.pressed));
+      const abNow = Boolean(g1 && (g1.buttons[2]?.pressed || g1.buttons[6]?.pressed));
+      if (abNow && !this.p1AbilityPadPrev) this.abilityQueued = true;
+      this.p1AbilityPadPrev = abNow;
     } catch {
       this.p1PadHeld = false;
       this.p2PadHeld = false;
@@ -161,6 +178,14 @@ export class InputManager {
     }
     if (code === 'KeyR') {
       if (!e.repeat) this.retryQueued = true;
+      return;
+    }
+    if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyE') {
+      if (!e.repeat) this.abilityQueued = true;
+      return;
+    }
+    if (code === 'KeyV') {
+      if (!e.repeat) this.cameraQueued = true;
       return;
     }
 
@@ -210,7 +235,6 @@ export class InputManager {
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
       if (this.duelMode) {
-        // Right side = J1, Left side = J2 (per spec)
         const side: 'p1' | 'p2' = t.clientX >= midX ? 'p1' : 'p2';
         this.activeTouches.set(t.identifier, side);
         if (side === 'p1') {
