@@ -2080,3 +2080,373 @@ body.kbd-open .gt-modal-backdrop {
   max-width: 240px;
   outline: none;
 }
+
+/* =========================================================================
+   DEDICATED 3-TIER DEVICE LAYOUTS: MOBILE LANDSCAPE • TABLET • TV 55" 4K
+   (Zero overlapping elements on any screen size!)
+   ========================================================================= */
+
+/* --- 1. MOBILE LANDSCAPE (Smartphones: ~640-940px wide x 320-520px tall) --- */
+@media (max-height: 540px), (max-width: 920px) and (orientation: landscape) {
+  .gt-game-title-hud {
+    padding: 8px 12px;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    align-items: center;
+  }
+
+  .gt-title-top {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .gt-brand-hero {
+    padding: 4px 10px;
+    gap: 8px;
+    border-radius: 10px;
+  }
+
+  .gt-logo-hero {
+    width: 30px;
+    height: 30px;
+    border-width: 2px;
+  }
+
+  .gt-brand-hero h1 {
+    font-size: 14px;
+    letter-spacing: 0.4px;
+  }
+
+  .gt-brand-hero p {
+    display: none;
+  }
+
+  .gt-header-pills {
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+
+  .gt-pill {
+    padding: 4px 8px;
+    font-size: 10.5px;
+  }
+
+  /* Left 2x2 Compact Racing Blade Grid (No fixed overlap!) */
+  .gt-arcade-dock {
+    position: static;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    align-self: center;
+  }
+
+  .gt-blade {
+    padding: 7px 10px;
+    border-left-width: 4px;
+    transform: skewX(-7deg);
+  }
+
+  .gt-blade:hover {
+    transform: skewX(-7deg) translateX(3px);
+  }
+
+  .gt-blade-inner {
+    gap: 7px;
+    transform: skewX(7deg);
+  }
+
+  .gt-blade-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 14px;
+  }
+
+  .gt-blade strong {
+    font-size: 12.5px;
+    letter-spacing: 0.5px;
+  }
+
+  .gt-blade small {
+    font-size: 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 120px;
+  }
+
+  /* Right Compact Difficulty + Top 5 Card */
+  .gt-floating-right {
+    position: static;
+    width: 100%;
+    max-width: 290px;
+    justify-self: end;
+    align-self: center;
+    gap: 6px;
+  }
+
+  .gt-diff-strip {
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .gt-diff-pill {
+    padding: 4px 2px;
+    font-size: 9.5px;
+  }
+
+  .gt-podium-card {
+    padding: 7px 10px;
+    max-height: 112px;
+    overflow-y: auto;
+  }
+
+  .gt-podium-card h4 {
+    font-size: 10px;
+    margin-bottom: 4px;
+  }
+
+  .gt-lb-row {
+    padding: 3px 6px;
+    font-size: 10.5px;
+  }
+
+  /* Single-Line Scrollable Bottom Mode Ribbon */
+  .gt-mode-ribbon {
+    position: static;
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px 6px;
+    gap: 5px;
+    scrollbar-width: none;
+  }
+
+  .gt-mode-ribbon::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gt-ribbon-btn {
+    padding: 5px 9px;
+    font-size: 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Mobile Campaign Map */
+  .gt-map-hud {
+    padding: 8px 12px;
+  }
+
+  .gt-chapter-tabs {
+    gap: 5px;
+    margin-top: 4px;
+  }
+
+  .gt-ch-tab {
+    padding: 5px 7px;
+  }
+
+  .gt-ch-tab strong {
+    font-size: 9.5px;
+  }
+
+  .gt-map-road {
+    padding: 4px 2px;
+    gap: 8px;
+  }
+
+  .gt-node-circle {
+    width: 52px;
+    height: 52px;
+  }
+
+  .gt-node-icon {
+    font-size: 18px;
+  }
+
+  .gt-node-pct {
+    font-size: 9.5px;
+  }
+
+  .gt-node-title {
+    font-size: 10px;
+  }
+
+  .gt-briefing-dock {
+    padding: 8px 12px;
+    gap: 10px;
+  }
+
+  .gt-brief-left h2 {
+    font-size: 15px;
+    margin-bottom: 3px;
+  }
+
+  .gt-brief-pill {
+    font-size: 9.5px;
+    padding: 2px 7px;
+  }
+
+  .gt-btn.xl {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  /* Mobile Garage 3D */
+  .gt-garage-hud {
+    padding: 8px 12px;
+  }
+
+  .gt-garage-drawer {
+    top: 8px;
+    right: 10px;
+    bottom: 8px;
+    width: 48vw;
+    padding: 10px;
+  }
+
+  .gt-garage-drawer.wide-tree {
+    width: 62vw;
+  }
+
+  .gt-vehicle-switcher {
+    left: 10px;
+    bottom: 8px;
+    max-width: 46vw;
+  }
+
+  .gt-veh-btn {
+    padding: 5px 7px;
+    font-size: 10px;
+  }
+
+  /* Mobile Holographic Loot Cards (All 3 fit side-by-side without scrolling!) */
+  .gt-loot-header {
+    margin-bottom: 8px;
+  }
+
+  .gt-loot-header h2 {
+    font-size: 18px;
+  }
+
+  .gt-loot-header p {
+    display: none;
+  }
+
+  .gt-foil-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .gt-foil-card {
+    min-height: 175px;
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .gt-foil-emblem {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+  }
+
+  .gt-foil-title {
+    font-size: 12.5px;
+  }
+
+  .gt-foil-desc {
+    font-size: 10px;
+  }
+
+  .gt-foil-cta {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  /* Mobile In-Game HUD */
+  .gt-hud-bar {
+    padding: 6px 12px;
+  }
+
+  .gt-hud-left strong {
+    font-size: 12px;
+  }
+
+  .gt-hud-right strong {
+    font-size: 15px;
+  }
+
+  .gt-style-rank {
+    font-size: 18px;
+    padding: 1px 7px;
+  }
+
+  .gt-hud-actions {
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .gt-hud-pill {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .gt-drawer {
+    top: 52px;
+    right: 10px;
+    bottom: 10px;
+    width: calc(100vw - 20px);
+    padding: 12px;
+  }
+}
+
+/* --- 2. TV 55" / 4K BIG SCREEN (Extra-crisp living-room & event readability) --- */
+@media (min-width: 1580px) and (min-height: 860px) {
+  .gt-arcade-dock {
+    width: 390px;
+    bottom: 94px;
+    gap: 14px;
+  }
+
+  .gt-blade {
+    padding: 17px 24px;
+  }
+
+  .gt-blade strong {
+    font-size: 22px;
+  }
+
+  .gt-blade small {
+    font-size: 13px;
+  }
+
+  .gt-ribbon-btn {
+    padding: 10px 16px;
+    font-size: 13px;
+  }
+
+  .gt-floating-right {
+    width: 350px;
+  }
+
+  .gt-podium-card {
+    padding: 16px 18px;
+  }
+
+  .gt-lb-row {
+    font-size: 14px;
+    padding: 8px 12px;
+  }
+
+  .gt-hud-left strong {
+    font-size: 18px;
+  }
+
+  .gt-hud-right strong {
+    font-size: 26px;
+  }
+}
