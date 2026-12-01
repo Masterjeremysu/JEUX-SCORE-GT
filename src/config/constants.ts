@@ -18,8 +18,27 @@ export const COLORS = {
 
 export type DifficultyId = 'chill' | 'standard' | 'hard' | 'expert';
 export type PlayMode = 'cube' | 'rocket' | 'inverted' | 'ball' | 'wave' | 'spider';
-export type SkinId = 'classic' | 'cyber' | 'gold' | 'tactical' | 'chrome' | 'diamond';
-export type UpgradeId = 'magnet' | 'fever' | 'armor' | 'score';
+export type SkinId =
+  | 'classic'
+  | 'cyber'
+  | 'gold'
+  | 'tactical'
+  | 'chrome'
+  | 'diamond'
+  | 'magma'
+  | 'follow_erp'
+  | 'emerald'
+  | 'obsidian';
+export type UpgradeId =
+  | 'magnet'
+  | 'fever'
+  | 'armor'
+  | 'score'
+  | 'emp_cd'
+  | 'second_wind'
+  | 'dash_power'
+  | 'boss_slayer'
+  | 'golden_touch';
 
 export interface DifficultyConfig {
   id: DifficultyId;
@@ -222,6 +241,62 @@ export const SKINS: SkinDef[] = [
     wave: '#a5f3fc',
     swatch: 'linear-gradient(135deg,#ffffff 18%,#67e8f9 48%,#c084fc 78%,#f5ca4c 100%)',
   },
+  {
+    id: 'magma',
+    name: '🔥 Forge Magma',
+    cost: 45,
+    desc: 'Carbone volcanique incandescence lave + double échappement flammes 3D.',
+    body1: '#1c1917',
+    body2: '#ea580c',
+    stripe: '#fbbf24',
+    text: '#fef08a',
+    cage: '#dc2626',
+    trail: '249,115,22',
+    wave: '#fb923c',
+    swatch: 'linear-gradient(135deg,#1c1917 20%,#dc2626 60%,#fbbf24 100%)',
+  },
+  {
+    id: 'follow_erp',
+    name: '📡 Follow GT • CEA',
+    cost: 55,
+    desc: 'Bleu cobalt officiel #2c4da6 + antenne RFID & scanner laser rouge.',
+    body1: '#2c4da6',
+    body2: '#e30613',
+    stripe: '#93c5fd',
+    text: '#ffffff',
+    cage: '#60a5fa',
+    trail: '96,165,250',
+    wave: '#38bdf8',
+    swatch: 'linear-gradient(135deg,#1e3a8a 20%,#2c4da6 65%,#e30613 100%)',
+  },
+  {
+    id: 'emerald',
+    name: '🌿 Émeraude ISO 14001',
+    cost: 75,
+    desc: 'Châssis éco-énergie vert émeraude + anneaux orbitaux verts 3D.',
+    body1: '#064e3b',
+    body2: '#10b981',
+    stripe: '#6ee7b7',
+    text: '#ecfdf5',
+    cage: '#34d399',
+    trail: '52,211,153',
+    wave: '#34d399',
+    swatch: 'linear-gradient(135deg,#022c22 15%,#059669 60%,#6ee7b7 100%)',
+  },
+  {
+    id: 'obsidian',
+    name: '👑 Obsidienne Royale',
+    cost: 120,
+    desc: 'Noir mat absolu + couronne halo or 3D & éclairs impériaux.',
+    body1: '#09090b',
+    body2: '#27272a',
+    stripe: '#f5ca4c',
+    text: '#f5ca4c',
+    cage: '#f5ca4c',
+    trail: '245,202,76',
+    wave: '#f5ca4c',
+    swatch: 'linear-gradient(135deg,#09090b 35%,#27272a 65%,#f5ca4c 100%)',
+  },
 ];
 
 export interface PilotGrade {
@@ -248,19 +323,34 @@ export function getPilotGrade(xp: number): PilotGrade {
   return g;
 }
 
+export type SkillBranch = 'defense' | 'combat' | 'economy';
+
 export interface UpgradeDef {
   id: UpgradeId;
+  branch: SkillBranch;
+  tier: 1 | 2 | 3;
+  requires?: { id: UpgradeId; minLv: number };
   icon: string;
   name: string;
-  costs: [number, number, number];
+  costs: number[];
   desc: string;
 }
 
 export const UPGRADE_DEFS: UpgradeDef[] = [
-  { id: 'magnet', icon: '🧲', name: 'Aimant Pro', costs: [12, 28, 55], desc: 'Attire automatiquement les Tickets d’Or à distance (+90/+160/+240 px).' },
-  { id: 'fever', icon: '🔥', name: 'Batterie FEVER', costs: [12, 28, 55], desc: 'Prolonge le mode FEVER ×3 (8s → 9,5s → 11s → 12,5s).' },
-  { id: 'armor', icon: '◈', name: 'Armure EPI', costs: [15, 32, 60], desc: 'Invincibilité prolongée ; au Niv. 3 démarre avec un Bouclier EPI !' },
-  { id: 'score', icon: '★', name: 'Bonus 25 Ans', costs: [12, 28, 55], desc: 'Multiplicateur de score permanent (+5 % / +10 % / +15 %).' },
+  // Branch 1: DÉFENSE & SURVIE
+  { id: 'armor', branch: 'defense', tier: 1, icon: '🛡', name: 'Armure EPI', costs: [15, 32, 60], desc: 'Invincibilité prolongée ; au Niv. 3 démarre avec un Bouclier EPI !' },
+  { id: 'emp_cd', branch: 'defense', tier: 2, requires: { id: 'armor', minLv: 1 }, icon: '⚡', name: 'Condensateur EMP', costs: [18, 36, 65], desc: 'Recharge la capacité active DASH EMP +25 % / +50 % / +80 % plus vite.' },
+  { id: 'second_wind', branch: 'defense', tier: 3, requires: { id: 'armor', minLv: 2 }, icon: '💠', name: 'Bouclier de Secours', costs: [75], desc: 'ULTIME : +1 Bouclier EPI de réserve automatique au début de chaque run !' },
+
+  // Branch 2: VITESSE & COMBAT
+  { id: 'fever', branch: 'combat', tier: 1, icon: '🔥', name: 'Batterie FEVER', costs: [12, 28, 55], desc: 'Prolonge le mode FEVER ×3 (8s → 9,5s → 11s → 12,5s).' },
+  { id: 'dash_power', branch: 'combat', tier: 2, requires: { id: 'fever', minLv: 1 }, icon: '🚀', name: 'Surcharge Dash', costs: [18, 36, 65], desc: 'Prolonge la percée destructrice du DASH EMP (+0,25s / +0,5s / +0,8s).' },
+  { id: 'boss_slayer', branch: 'combat', tier: 3, requires: { id: 'fever', minLv: 2 }, icon: '⚔', name: 'Colis Titan', costs: [75], desc: 'ULTIME : Démarre chaque combat de Boss avec +2 Super-Colis (×2 dégâts) !' },
+
+  // Branch 3: ÉCONOMIE & SCORE
+  { id: 'magnet', branch: 'economy', tier: 1, icon: '🧲', name: 'Aimant Pro', costs: [12, 28, 55], desc: 'Attire automatiquement les Tickets d’Or à distance (+90/+160/+240 px).' },
+  { id: 'score', branch: 'economy', tier: 2, requires: { id: 'magnet', minLv: 1 }, icon: '★', name: 'Bonus 25 Ans', costs: [15, 32, 60], desc: 'Multiplicateur de score permanent (+5 % / +10 % / +15 %).' },
+  { id: 'golden_touch', branch: 'economy', tier: 3, requires: { id: 'score', minLv: 2 }, icon: '👑', name: 'Touche d’Or 25A', costs: [80], desc: 'ULTIME : +1 Ticket bonus tous les 500 m & +25 % d’XP Pilote !' },
 ];
 
 export interface MissionDef {

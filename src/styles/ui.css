@@ -1186,3 +1186,173 @@ body.kbd-open .gt-modal-backdrop {
   20% { opacity: 1; transform: translateY(0) scale(1.08); }
   100% { opacity: 0; transform: translateY(-48px) scale(1); }
 }
+
+/* =========================================================================
+   3D SHOWROOM VEHICLE SWITCHER & 3-BRANCH SKILL TREE
+   ========================================================================= */
+.gt-vehicle-switcher {
+  position: fixed;
+  left: 24px;
+  bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gt-preview-badge {
+  align-self: flex-start;
+  background: rgba(5, 13, 28, 0.85);
+  border: 1px solid rgba(245, 202, 76, 0.45);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.gt-preview-badge strong {
+  color: var(--gt-gold);
+}
+
+.gt-veh-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gt-veh-btn {
+  background: rgba(5, 13, 28, 0.82);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  color: #e2e8f0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gt-veh-btn.active {
+  background: linear-gradient(135deg, #f5ca4c, #d4a017);
+  color: #050d1c;
+  border-color: #fef08a;
+}
+
+.gt-garage-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.gt-garage-drawer.wide-tree {
+  width: min(740px, 64vw);
+}
+
+.gt-skin-row {
+  cursor: pointer;
+}
+
+.gt-skin-row.previewing {
+  border-color: var(--gt-cyan);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.3);
+}
+
+.gt-skill-tree {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .gt-skill-tree {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gt-tree-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-top: 3px solid var(--branch-accent);
+  border-radius: 12px;
+  padding: 10px;
+}
+
+.gt-branch-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--branch-accent);
+  letter-spacing: 0.6px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.gt-tree-link {
+  width: 3px;
+  height: 18px;
+  background: rgba(148, 163, 184, 0.3);
+}
+
+.gt-tree-link.active {
+  background: var(--branch-accent);
+  box-shadow: 0 0 10px var(--branch-accent);
+}
+
+.gt-skill-node {
+  width: 100%;
+  background: rgba(7, 17, 36, 0.9);
+  border: 1.5px solid rgba(148, 163, 184, 0.3);
+  border-radius: 10px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gt-skill-node.unlocked {
+  border-color: var(--branch-accent);
+}
+
+.gt-skill-node.maxed {
+  border-color: var(--gt-gold);
+  box-shadow: 0 0 14px rgba(245, 202, 76, 0.25);
+}
+
+.gt-skill-node.locked {
+  opacity: 0.52;
+}
+
+.gt-skill-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gt-skill-icon {
+  font-size: 20px;
+}
+
+.gt-skill-head strong {
+  display: block;
+  font-size: 12px;
+}
+
+.gt-skill-lvl {
+  font-size: 10px;
+  color: var(--branch-accent);
+  font-weight: 800;
+}
+
+.gt-skill-node small {
+  font-size: 10.5px;
+  color: #cbd5e1;
+  line-height: 1.3;
+}
+
+.gt-skill-req {
+  font-size: 10px;
+  color: #f87171;
+  font-weight: 700;
+}

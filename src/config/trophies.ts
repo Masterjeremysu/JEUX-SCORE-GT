@@ -97,8 +97,9 @@ export function computeCompletionStats(
   const badgeTotal = badgeKeys.length;
   const badgeDone = badgeKeys.filter((k) => Boolean(unlockedBadges[k])).length;
   const skinDone = SKINS.filter((s) => Boolean(unlockedSkins[s.id])).length;
-  const upgPts = UPGRADE_DEFS.reduce((acc, u) => acc + Math.min(3, Number(upgrades?.[u.id]) || 0), 0);
-  const garageFrac = (skinDone + upgPts) / (SKINS.length + UPGRADE_DEFS.length * 3);
+  const upgPts = UPGRADE_DEFS.reduce((acc, u) => acc + Math.min(u.costs.length, Number(upgrades?.[u.id]) || 0), 0);
+  const maxUpgPts = UPGRADE_DEFS.reduce((acc, u) => acc + u.costs.length, 0);
+  const garageFrac = (skinDone + upgPts) / (SKINS.length + maxUpgPts);
 
   const pct = Math.min(
     100,

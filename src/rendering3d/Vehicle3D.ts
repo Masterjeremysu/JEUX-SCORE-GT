@@ -25,11 +25,15 @@ export class Vehicle3D {
   private readonly waveGroup = new THREE.Group();
   private readonly spiderGroup = new THREE.Group();
 
-  // Skin-specific 3D geometry kits!
+  // Skin-specific 3D geometry kits (attached to root so ALL 5 vehicles show them!)
   private readonly skinCyberFins = new THREE.Group();
   private readonly skinTacticalLaser = new THREE.Group();
   private readonly skinAeroSpoiler = new THREE.Group();
   private readonly skinDiamondPrism = new THREE.Group();
+  private readonly skinMagmaPipes = new THREE.Group();
+  private readonly skinFollowAntenna = new THREE.Group();
+  private readonly skinEmeraldRings = new THREE.Group();
+  private readonly skinObsidianCrown = new THREE.Group();
 
   private readonly wheels: THREE.Mesh[] = [];
   private readonly forksGroup = new THREE.Group();
@@ -204,16 +208,15 @@ export class Vehicle3D {
       this.fenwickGroup.add(w);
     }
 
-    // ---- UNIQUE 3D SKIN GEOMETRY ATTACHMENTS ----
+    // ---- UNIQUE 3D SKIN GEOMETRY ATTACHMENTS (Visible across ALL 5 Vehicles!) ----
     // 1. Cyber Neon Dorsal Fins
     const finMat = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xe879f9, emissiveIntensity: 2.2 });
     const finL = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.52, 0.08), finMat);
-    finL.position.set(-0.9, 1.62, 0.58);
+    finL.position.set(-0.9, 1.48, 0.58);
     finL.rotation.z = 0.25;
     const finR = finL.clone();
     finR.position.z = -0.58;
     this.skinCyberFins.add(finL, finR);
-    this.fenwickGroup.add(this.skinCyberFins);
 
     // 2. Tactical Defense Armor + Red Laser Sight Beam!
     const laserMat = new THREE.MeshBasicMaterial({ color: 0xff1133, transparent: true, opacity: 0.72 });
@@ -221,24 +224,74 @@ export class Vehicle3D {
     laserBeam.rotation.z = Math.PI * 0.5;
     laserBeam.position.set(8.2, 0.25, 0);
     const radarPod = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.42), matDark);
-    radarPod.position.set(0.15, 1.62, 0);
+    radarPod.position.set(0.15, 1.56, 0);
     this.skinTacticalLaser.add(laserBeam, radarPod);
-    this.fenwickGroup.add(this.skinTacticalLaser);
 
     // 3. Gold / Chrome Aero Spoiler
     const wing = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 1.95), matGold);
-    wing.position.set(-1.35, 1.55, 0);
+    wing.position.set(-1.35, 1.45, 0);
     wing.rotation.z = 0.18;
     this.skinAeroSpoiler.add(wing);
-    this.fenwickGroup.add(this.skinAeroSpoiler);
 
     // 4. Diamond 25 Ans Faceted Crystal Aura Shell
     const prism = new THREE.Mesh(
-      new THREE.OctahedronGeometry(1.55, 0),
-      new THREE.MeshBasicMaterial({ color: 0xa5f3fc, wireframe: true, transparent: true, opacity: 0.5 }),
+      new THREE.OctahedronGeometry(1.65, 0),
+      new THREE.MeshBasicMaterial({ color: 0xa5f3fc, wireframe: true, transparent: true, opacity: 0.52 }),
     );
     this.skinDiamondPrism.add(prism);
-    this.fenwickGroup.add(this.skinDiamondPrism);
+
+    // 5. Magma Dual Volcanic Exhaust Pipes + Flame Cores
+    const pipeMat = new THREE.MeshStandardMaterial({ color: 0x292524, metalness: 0.85, roughness: 0.3 });
+    const lavaMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+    for (const pz of [0.55, -0.55]) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.0, 8), pipeMat);
+      pipe.position.set(-1.35, 0.95, pz);
+      pipe.rotation.z = 0.35;
+      const lava = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.9, 8), lavaMat);
+      lava.position.set(-1.62, 1.45, pz);
+      lava.rotation.z = 0.35;
+      this.skinMagmaPipes.add(pipe, lava);
+    }
+
+    // 6. Follow GT • CEA RFID Antenna + Cobalt Beacon + Red Barcode Laser
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 6), matSteel);
+    ant.position.set(-0.7, 1.85, 0);
+    const ceaOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xe30613, emissive: 0xe30613, emissiveIntensity: 2.5 }),
+    );
+    ceaOrb.position.set(-0.7, 2.4, 0);
+    const scanBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 10, 6), laserMat);
+    scanBeam.rotation.z = Math.PI * 0.5;
+    scanBeam.position.set(6.2, -0.2, 0);
+    this.skinFollowAntenna.add(ant, ceaOrb, scanBeam);
+
+    // 7. Emerald ISO 14001 Orbiting Bio-Energy Rings
+    const emMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.72 });
+    const emRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.06, 8, 32), emMat);
+    const emRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.06, 8, 32), emMat);
+    emRing2.rotation.x = Math.PI * 0.5;
+    this.skinEmeraldRings.add(emRing1, emRing2);
+
+    // 8. Obsidian Royal Floating Golden Halo Crown
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.95, 0.1, 10, 28),
+      new THREE.MeshStandardMaterial({ color: 0xf5ca4c, emissive: 0xf5ca4c, emissiveIntensity: 2.2, metalness: 0.9 }),
+    );
+    halo.rotation.x = Math.PI * 0.5;
+    halo.position.set(-0.2, 2.05, 0);
+    this.skinObsidianCrown.add(halo);
+
+    this.root.add(
+      this.skinCyberFins,
+      this.skinTacticalLaser,
+      this.skinAeroSpoiler,
+      this.skinDiamondPrism,
+      this.skinMagmaPipes,
+      this.skinFollowAntenna,
+      this.skinEmeraldRings,
+      this.skinObsidianCrown,
+    );
 
     // =========================================================================
     // 2. ROCKET GT 25 (Voxel Aerospace Fighter)
@@ -370,9 +423,21 @@ export class Vehicle3D {
     this.skinTacticalLaser.visible = !this.isP2 && skinId === 'tactical';
     this.skinAeroSpoiler.visible = !this.isP2 && (skinId === 'gold' || skinId === 'chrome');
     this.skinDiamondPrism.visible = !this.isP2 && skinId === 'diamond';
+    this.skinMagmaPipes.visible = !this.isP2 && skinId === 'magma';
+    this.skinFollowAntenna.visible = !this.isP2 && skinId === 'follow_erp';
+    this.skinEmeraldRings.visible = !this.isP2 && skinId === 'emerald';
+    this.skinObsidianCrown.visible = !this.isP2 && skinId === 'obsidian';
+
     if (this.skinDiamondPrism.visible) {
       this.skinDiamondPrism.rotation.y = time * 2.4;
       this.skinDiamondPrism.rotation.x = time * 1.3;
+    }
+    if (this.skinEmeraldRings.visible) {
+      this.skinEmeraldRings.rotation.y = time * 2.8;
+      this.skinEmeraldRings.rotation.z = time * 1.6;
+    }
+    if (this.skinObsidianCrown.visible) {
+      this.skinObsidianCrown.position.y = Math.sin(time * 4) * 0.15;
     }
 
     if (this.isP2) return;

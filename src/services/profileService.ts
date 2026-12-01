@@ -76,7 +76,17 @@ function createDefaultProfile(): ProfileData {
     pilotXp: 0,
     unlockedSkins: { classic: true },
     skinId: 'classic',
-    upgrades: { magnet: 0, fever: 0, armor: 0, score: 0 },
+    upgrades: {
+      magnet: 0,
+      fever: 0,
+      armor: 0,
+      score: 0,
+      emp_cd: 0,
+      second_wind: 0,
+      dash_power: 0,
+      boss_slayer: 0,
+      golden_touch: 0,
+    },
     unlockedBadges: {},
     levelProgress: {},
     pilotStats: {
@@ -157,15 +167,25 @@ class ProfileService {
 
   public getUpgradeLevel(id: UpgradeId): number {
     if (this.settings.tournament) return 0; // Fair Tournament Mode
-    return Math.min(3, Math.max(0, Number(this.getProfile().upgrades[id]) || 0));
+    const def = UPGRADE_DEFS.find((u) => u.id === id);
+    const maxLv = def ? def.costs.length : 3;
+    return Math.min(maxLv, Math.max(0, Number(this.getProfile().upgrades[id]) || 0));
+  }
+
+  public isSkillPrerequisiteMet(id: UpgradeId): boolean {
+    const def = UPGRADE_DEFS.find((u) => u.id === id);
+    if (!def || !def.requires) return true;
+    const reqLv = Number(this.getProfile().upgrades[def.requires.id]) || 0;
+    return reqLv >= def.requires.minLv;
   }
 
   public buyUpgrade(id: UpgradeId): boolean {
     const p = this.getProfile();
     const def = UPGRADE_DEFS.find((u) => u.id === id);
     if (!def) return false;
-    const lv = p.upgrades[id] || 0;
-    if (lv >= 3) return false;
+    if (!this.isSkillPrerequisiteMet(id)) return false;
+    const lv = Number(p.upgrades[id]) || 0;
+    if (lv >= def.costs.length) return false;
     const cost = def.costs[lv];
     if (p.bankedTickets < cost) return false;
     p.bankedTickets -= cost;

@@ -92,6 +92,12 @@ export class GameApp3D {
 
   private view: AppView = 'menu';
   private drawer: DrawerTab = 'none';
+  private garageTab: 'skins' | 'skills' = 'skins';
+  private garagePreviewMode: PlayMode = 'cube';
+  private garagePreviewSkin: SkinId | null = null;
+  private garageYaw = 0;
+  private garageDragging = false;
+  private garageLastX = 0;
   private camPreset: CameraPreset = '2.5D';
   private camLook = new THREE.Vector3(-0.5, 9.0, 0);
   private runOpts: RunOptions = {};
@@ -225,6 +231,21 @@ export class GameApp3D {
     this.biome3D.setBiome('prestige');
     this.inputMgr.attach(this.renderer.domElement);
 
+    // Interactive 360° Drag-to-Rotate inside the 3D Showroom Garage
+    this.renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (this.view !== 'garage') return;
+      this.garageDragging = true;
+      this.garageLastX = e.clientX;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!this.garageDragging || this.view !== 'garage') return;
+      this.garageYaw += (e.clientX - this.garageLastX) * 0.012;
+      this.garageLastX = e.clientX;
+    });
+    window.addEventListener('pointerup', () => {
+      this.garageDragging = false;
+    });
+
     window.addEventListener('resize', () => this.onResize());
     leaderboardService.startRealtimeSync();
     leaderboardService.subscribe(() => {
@@ -301,34 +322,41 @@ export class GameApp3D {
   private updateGarageTurntable(dt: number): void {
     this.timeSec += dt;
     this.biome3D.setBiome('prestige');
-    this.biome3D.update(2.5 * dt, this.timeSec);
+    this.biome3D.update(2.2 * dt, this.timeSec);
+    if (!this.garageDragging) {
+      this.garageYaw += dt * 0.65;
+    }
+
     this.turntableMesh.visible = true;
     this.turntableMesh.position.set(0, 0.25, 0);
-    this.turntableMesh.rotation.y = this.timeSec * 0.85;
+    this.turntableMesh.rotation.y = this.garageYaw;
 
     this.p1.alive = true;
-    this.p1.mode = 'cube';
+    this.p1.mode = this.garagePreviewMode;
+    this.p1.gravityDir = 1;
     this.p1.x = 640;
-    this.p1.y = GROUND_Y - this.p1.h - 10;
+    this.p1.y = GROUND_Y - this.p1.h - (this.garagePreviewMode === 'rocket' || this.garagePreviewMode === 'wave' ? 38 : 12);
     this.p1.rotation = 0;
-    this.p1.scaleX = 1.15;
-    this.p1.scaleY = 1.15;
+    this.p1.scaleX = 1.25;
+    this.p1.scaleY = 1.25;
+
+    const showSkin = this.garagePreviewSkin ?? profileService.getProfile().skinId;
     this.p1Mesh.sync(
       this.p1,
-      profileService.getProfile().skinId,
+      showSkin,
       this.timeSec,
       dt,
       false,
       false,
       profileService.getCompletionStats().isPlatinum,
     );
-    // Smooth 360° turntable rotation!
-    this.p1Mesh.root.rotation.y = this.timeSec * 0.85;
+    this.p1Mesh.root.rotation.y = this.garageYaw;
     this.p2Mesh.root.visible = false;
     this.bossMesh.sync(null, this.timeSec);
+    this.ghostMesh.sync(false, 0, 0, this.timeSec);
 
-    const targetPos = new THREE.Vector3(-4.2, 3.8, 9.2);
-    const targetLook = new THREE.Vector3(1.8, 1.8, 0);
+    const targetPos = new THREE.Vector3(-4.2, 4.2, 9.6);
+    const targetLook = new THREE.Vector3(2.0, 2.2, 0);
     this.camera.position.lerp(targetPos, Math.min(1, dt * 5));
     this.camLook.lerp(targetLook, Math.min(1, dt * 5));
     this.camera.lookAt(this.camLook);
@@ -419,6 +447,9 @@ export class GameApp3D {
     if (diff.startShield || profileService.getUpgradeLevel('armor') >= 3) {
       this.p1.hasShield = true;
     }
+    if (profileService.getUpgradeLevel('second_wind') >= 1) {
+      this.p1.extraShields += 1;
+    }
 
     if (this.runOpts.isDuel) {
       this.p2 = createPlayerState(250, this.level.mode);
@@ -443,6 +474,9 @@ export class GameApp3D {
         shieldActive: bcfg.shield,
       };
       this.triggerShake(0.45, 0.35);
+      if (profileService.getUpgradeLevel('boss_slayer') >= 1) {
+        this.superParcels += 2;
+      }
       this.showBanner(`⚠️ ALERTE BOSS — ${bcfg.name}`, '#ef4444');
     } else {
       this.boss = null;
@@ -525,8 +559,9 @@ export class GameApp3D {
     // Active Ability: DASH TURBO + EMP SHOCKWAVE (Shift / E / LT / HUD Button)
     if (inp.abilityJustPressed && this.abilityCharge >= 100 && !this.runOpts.isDemo) {
       this.abilityCharge = 0;
-      this.dashEmpTimer = 0.48;
-      this.turboBoostTimer = Math.max(this.turboBoostTimer, 0.9);
+      const dashBonus = profileService.getUpgradeLevel('dash_power') * 0.26;
+      this.dashEmpTimer = 0.48 + dashBonus;
+      this.turboBoostTimer = Math.max(this.turboBoostTimer, 0.9 + dashBonus * 0.5);
       this.hitstopTimer = 0.035;
       this.triggerShake(0.6, 0.22);
       this.p1Mesh.triggerEmpRing();
@@ -554,8 +589,9 @@ export class GameApp3D {
     this.levelTime += dt;
     if (this.runOpts.isBossRush) this.bossRushSec += dt;
 
-    // Recharge Active Ability smoothly
-    this.abilityCharge = Math.min(100, this.abilityCharge + dt * 13);
+    // Recharge Active Ability smoothly (boosted by Condensateur EMP skill!)
+    const empRateMul = 1 + [0, 0.25, 0.5, 0.8][profileService.getUpgradeLevel('emp_cd')] || 1;
+    this.abilityCharge = Math.min(100, this.abilityCharge + dt * 13 * empRateMul);
     if (this.dashEmpTimer > 0) this.dashEmpTimer = Math.max(0, this.dashEmpTimer - dt);
     if (this.turboBoostTimer > 0) this.turboBoostTimer = Math.max(0, this.turboBoostTimer - dt);
 
@@ -585,11 +621,12 @@ export class GameApp3D {
       if (m500 > this.lastEndurance500m) {
         this.lastEndurance500m = m500;
         this.score += 250;
-        this.ticketsRun += 2;
-        profileService.addTickets(2);
+        const tGain = 2 + (profileService.getUpgradeLevel('golden_touch') >= 1 ? 1 : 0);
+        this.ticketsRun += tGain;
+        profileService.addTickets(tGain);
         sfx.playBadge();
         this.world3D.spawnBurst(this.p1.x + 25, this.p1.y, 26, 0xf5ca4c);
-        this.spawnFloatingPopup(`🛣️ ${m500 * 500}m ENDURANCE +250 PTS !`, '#f5ca4c');
+        this.spawnFloatingPopup(`🛣️ ${m500 * 500}m ENDURANCE +250 PTS (+${tGain}★) !`, '#f5ca4c');
       }
     }
 
@@ -1309,53 +1346,139 @@ export class GameApp3D {
 
   private renderGarage3DUI(): void {
     const profile = profileService.getProfile();
+    const previewSkinId = this.garagePreviewSkin ?? profile.skinId;
+    const previewSkin = SKINS.find((s) => s.id === previewSkinId) || SKINS[0];
+    const vehicles: Array<{ mode: PlayMode; label: string }> = [
+      { mode: 'cube', label: '🚜 Fenwick GT' },
+      { mode: 'rocket', label: '🚀 Fusée 25' },
+      { mode: 'ball', label: '⚡ Ball Gyro' },
+      { mode: 'wave', label: '🌊 Onde Laser' },
+      { mode: 'spider', label: '🕷️ Spider Mech' },
+    ];
+
+    const renderSkillBranch = (branch: 'defense' | 'combat' | 'economy', title: string, accent: string) => {
+      const nodes = UPGRADE_DEFS.filter((u) => u.branch === branch).sort((a, b) => a.tier - b.tier);
+      return `
+        <div class="gt-tree-branch" style="--branch-accent:${accent}">
+          <div class="gt-branch-title">${title}</div>
+          ${nodes
+            .map((u, idx) => {
+              const lv = Number(profile.upgrades[u.id]) || 0;
+              const maxLv = u.costs.length;
+              const reqMet = profileService.isSkillPrerequisiteMet(u.id);
+              const cost = lv < maxLv ? u.costs[lv] : 0;
+              const canBuy = reqMet && lv < maxLv && profile.bankedTickets >= cost;
+              const stateCls = lv >= maxLv ? 'maxed' : !reqMet ? 'locked' : lv > 0 ? 'unlocked' : '';
+              return `
+                ${idx > 0 ? `<div class="gt-tree-link ${reqMet ? 'active' : ''}"></div>` : ''}
+                <div class="gt-skill-node ${stateCls}">
+                  <div class="gt-skill-head">
+                    <span class="gt-skill-icon">${u.icon}</span>
+                    <div>
+                      <strong>${u.name}</strong>
+                      <span class="gt-skill-lvl">${u.tier === 3 ? '★ ULTIME' : `Niv.${lv}/${maxLv}`}</span>
+                    </div>
+                  </div>
+                  <small>${u.desc}</small>
+                  ${
+                    !reqMet && u.requires
+                      ? `<div class="gt-skill-req">🔒 Requis : ${UPGRADE_DEFS.find((x) => x.id === u.requires!.id)?.name} Niv.${u.requires.minLv}</div>`
+                      : `<button class="gt-btn ${lv >= maxLv ? 'gold' : canBuy ? 'primary' : ''}" data-upg="${u.id}" ${!canBuy ? 'disabled' : ''}>
+                          ${lv >= maxLv ? '✓ MAÎTRISÉ' : `★ DÉBLOQUER (${cost})`}
+                        </button>`
+                  }
+                </div>`;
+            })
+            .join('')}
+        </div>`;
+    };
+
     this.uiOverlay.innerHTML = `
       <div class="gt-garage-hud">
         <div class="gt-garage-top">
           <button id="btnGarageBack" class="gt-btn">← RETOUR AU HALL</button>
           <span class="gt-pill gold">★ ${profile.bankedTickets} Tickets d’Or</span>
+          <span class="gt-pill">🖱 Glisser pour tourner 360°</span>
         </div>
-        <aside class="gt-garage-drawer">
-          <h2>🏎 GARAGE 3D • PLATEAU TOURNANT</h2>
-          <p class="gt-sub">Cliquez sur une livrée pour transformer votre Fenwick 3D en direct !</p>
-          <div class="gt-skin-list">
-            ${SKINS.map((sk) => {
-              const owned = Boolean(profile.unlockedSkins[sk.id]);
-              const eq = profile.skinId === sk.id;
-              return `<div class="gt-skin-row ${eq ? 'equipped' : ''}">
-                <div class="gt-swatch-sm" style="background:${sk.swatch}"></div>
-                <div class="gt-skin-meta"><strong>${sk.name}</strong><small>${sk.desc}</small></div>
-                <button class="gt-btn ${eq ? 'primary' : ''}" data-skin="${sk.id}" ${!owned && profile.bankedTickets < sk.cost ? 'disabled' : ''}>
-                  ${eq ? '✓' : owned ? 'ÉQUIPER' : `★${sk.cost}`}
-                </button>
-              </div>`;
-            }).join('')}
+
+        <!-- Bottom-Left 3D Vehicle Switcher Bar on the Turntable -->
+        <div class="gt-vehicle-switcher">
+          <div class="gt-preview-badge">APERÇU 3D : <strong>${previewSkin.name}</strong></div>
+          <div class="gt-veh-pills">
+            ${vehicles
+              .map(
+                (v) => `<button class="gt-veh-btn ${this.garagePreviewMode === v.mode ? 'active' : ''}" data-gmode="${v.mode}">${v.label}</button>`,
+              )
+              .join('')}
           </div>
-          <h3 style="margin:14px 0 8px;color:#f5ca4c;font-size:13px;">🔧 AMÉLIORATIONS PERMANENTES</h3>
-          <div class="gt-skin-list">
-            ${UPGRADE_DEFS.map((u) => {
-              const lv = profile.upgrades[u.id] || 0;
-              const cost = lv < 3 ? u.costs[lv] : 0;
-              return `<div class="gt-skin-row">
-                <div class="gt-skin-meta"><strong>${u.icon} ${u.name} (${lv}/3)</strong><small>${u.desc}</small></div>
-                <button class="gt-btn" data-upg="${u.id}" ${lv >= 3 || profile.bankedTickets < cost ? 'disabled' : ''}>
-                  ${lv >= 3 ? 'MAX' : `★${cost}`}
-                </button>
-              </div>`;
-            }).join('')}
+        </div>
+
+        <!-- Right Showroom Drawer (10 Skins OR 3-Branch Skill Tree) -->
+        <aside class="gt-garage-drawer ${this.garageTab === 'skills' ? 'wide-tree' : ''}">
+          <div class="gt-garage-tabs">
+            <button class="gt-tab ${this.garageTab === 'skins' ? 'active' : ''}" data-gtab="skins">🎨 LIVRÉES 3D (${SKINS.length})</button>
+            <button class="gt-tab ${this.garageTab === 'skills' ? 'active' : ''}" data-gtab="skills">🌳 ARBRE DE COMPÉTENCES</button>
           </div>
+          ${
+            this.garageTab === 'skins'
+              ? `<p class="gt-sub">Cliquez sur une livrée pour la prévisualiser en 3D sur les 5 véhicules !</p>
+                 <div class="gt-skin-list">
+                   ${SKINS.map((sk) => {
+                     const owned = Boolean(profile.unlockedSkins[sk.id]);
+                     const eq = profile.skinId === sk.id;
+                     const isPrev = previewSkinId === sk.id;
+                     return `<div class="gt-skin-row ${eq ? 'equipped' : isPrev ? 'previewing' : ''}" data-prev-skin="${sk.id}">
+                       <div class="gt-swatch-sm" style="background:${sk.swatch}"></div>
+                       <div class="gt-skin-meta"><strong>${sk.name}</strong><small>${sk.desc}</small></div>
+                       <button class="gt-btn ${eq ? 'primary' : ''}" data-skin="${sk.id}" ${!owned && profile.bankedTickets < sk.cost ? 'disabled' : ''}>
+                         ${eq ? '✓ ÉQUIPÉ' : owned ? 'ÉQUIPER' : `★${sk.cost}`}
+                       </button>
+                     </div>`;
+                   }).join('')}
+                 </div>`
+              : `<p class="gt-sub">Débloquez vos branches pour atteindre les pouvoirs ULTIMES (neutralisés en Mode Tournoi).</p>
+                 <div class="gt-skill-tree">
+                   ${renderSkillBranch('defense', '🛡 DÉFENSE & EMP', '#38bdf8')}
+                   ${renderSkillBranch('combat', '⚡ VITESSE & COMBAT', '#e879f9')}
+                   ${renderSkillBranch('economy', '★ ÉCONOMIE 25 ANS', '#f5ca4c')}
+                 </div>`
+          }
         </aside>
       </div>
     `;
 
     this.uiOverlay.querySelector('#btnGarageBack')?.addEventListener('click', () => {
       sfx.playClick();
+      this.garagePreviewSkin = null;
       this.view = 'menu';
       this.renderTitleScreen();
     });
-    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-skin]').forEach((b) => {
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-gtab]').forEach((b) => {
       b.addEventListener('click', () => {
-        if (profileService.buyOrEquipSkin(b.dataset.skin as SkinId)) {
+        sfx.playClick();
+        this.garageTab = b.dataset.gtab as 'skins' | 'skills';
+        this.renderGarage3DUI();
+      });
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-gmode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.playClick();
+        this.garagePreviewMode = b.dataset.gmode as PlayMode;
+        this.renderGarage3DUI();
+      });
+    });
+    this.uiOverlay.querySelectorAll<HTMLElement>('[data-prev-skin]').forEach((row) => {
+      row.addEventListener('click', () => {
+        this.garagePreviewSkin = row.dataset.prevSkin as SkinId;
+        this.renderGarage3DUI();
+      });
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-skin]').forEach((b) => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = b.dataset.skin as SkinId;
+        this.garagePreviewSkin = id;
+        if (profileService.buyOrEquipSkin(id)) {
           sfx.playNewRecord();
           this.renderGarage3DUI();
         }

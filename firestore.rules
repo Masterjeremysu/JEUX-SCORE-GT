@@ -17,7 +17,7 @@ rules_version = '2';
 //      - score: number (required, 20..500000) - final run score
 //      - level: int (required, 1..25) - highest level reached
 //      - difficulty: string (required, enum: chill|standard|hard|expert)
-//      - skin: string (required, enum: classic|cyber|gold|tactical|chrome|diamond)
+//      - skin: string (required, enum: classic|cyber|gold|tactical|chrome|diamond|magma|follow_erp|emerald|obsidian)
 //      - createdAt: timestamp (required, must equal request.time)
 //
 // 2. Collection: leaderboard_alltime
@@ -91,7 +91,7 @@ service cloud.firestore {
     }
 
     function isValidSkin(skin) {
-      return skin in ['classic', 'cyber', 'gold', 'tactical', 'chrome', 'diamond'];
+      return skin in ['classic', 'cyber', 'gold', 'tactical', 'chrome', 'diamond', 'magma', 'follow_erp', 'emerald', 'obsidian'];
     }
 
     // ===============================================================
