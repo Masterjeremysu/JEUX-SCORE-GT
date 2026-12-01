@@ -771,10 +771,24 @@ export class GameApp3D {
     this.portals = this.portals.filter((pt) => pt.x > -80);
     this.collectibles = this.collectibles.filter((c) => c.x > -80 && !c.collected);
 
+    // Demo TV auto-cycles cinematic 3D cameras every 14s (2.5D -> ISO -> CHASE) for maximum wow-factor!
+    if (this.runOpts.isDemo && Math.floor(this.timeSec / 14) !== Math.floor((this.timeSec - dt) / 14)) {
+      const nextCam = this.camRig.cyclePreset();
+      if (nextCam === 'TOP') this.camRig.cyclePreset(); // keep 2.5D, ISO & CHASE for TV presentation
+    }
+
     // 120Hz Physics + Collision Engine
     const p1Ctrl = this.runOpts.isDemo
       ? this.demoAI.decide(this.p1, this.obstacles, this.orbs, speedPx, dt)
       : inp.p1;
+
+    // Demo AI pro-move: intentionally fires DASH EMP shockwave on tight traps!
+    if (this.runOpts.isDemo && 'wantDashEmp' in p1Ctrl && p1Ctrl.wantDashEmp && this.dashEmpTimer <= 0) {
+      this.dashEmpTimer = 0.45;
+      this.p1Mesh.triggerEmpRing();
+      this.world3D.spawnBurst(this.p1.x + 30, this.p1.y + 24, 24, 0x22d3ee);
+      this.spawnFloatingPopup('⚡ IA DASH EMP !', '#22d3ee');
+    }
 
     PhysicsController.step(
       this.p1,
@@ -1054,12 +1068,12 @@ export class GameApp3D {
   private handlePlayerHit(p: PlayerPhysicsState, isP2: boolean): void {
     if (p.invulnTimer > 0) return;
 
-    // In Demo TV mode, the AI never dies stupidly — it triggers a cool Auto-Phase Shield & keeps showcasing all 25 levels!
+    // In Demo TV mode, if a rare extreme trap hits, trigger a badass EMP Smash instead of dying/blinking!
     if (this.runOpts.isDemo) {
-      p.invulnTimer = 1.25;
-      p.vy = -p.gravityDir * 520;
-      this.obstacles = this.obstacles.filter((o) => o.x > p.x + 180 || o.x + o.w < p.x - 40);
-      this.world3D.spawnBurst(p.x + p.w * 0.5, p.y + p.h * 0.5, 18, 0x22d3ee);
+      this.dashEmpTimer = 0.4;
+      this.p1Mesh.triggerEmpRing();
+      this.obstacles = this.obstacles.filter((o) => o.x > p.x + 160 || o.x + o.w < p.x - 40);
+      this.world3D.spawnBurst(p.x + p.w * 0.5, p.y + p.h * 0.5, 22, 0x22d3ee);
       return;
     }
 
