@@ -119,6 +119,8 @@ export class LevelGenerator {
   private coinsSpawned = 0;
   private currentMode: PlayMode = 'cube';
   private chunkCount = 0;
+  private cratesSpawned = 0;
+  private merchantsSpawned = 0;
   private patternDeck: number[] = [];
   private lastPatternId = -1;
 
@@ -415,11 +417,17 @@ export class LevelGenerator {
       }
     }
 
-    // 6. Mystery Crate / Merchant / Shield bonus
-    if (this.chunkCount % 6 === 0 && this.rng.next() < 0.65) {
-      const roll = this.rng.next();
-      const kind = roll < 0.45 ? 'crate' : roll < 0.78 ? 'merchant' : 'shield';
-      collectibles.push({ x: x - 65, y: GROUND_Y - 82, r: 20, kind, bobPhase: this.rng.range(0, 6.28) });
+    // 6. Moderated Mystery Crate (max 1 per level around 35-55%) & Merchant (max 1 around 62-78%)
+    if (!isBoss) {
+      if (this.cratesSpawned < 1 && progressPct >= 34 && progressPct <= 58 && this.rng.next() < 0.45) {
+        this.cratesSpawned++;
+        collectibles.push({ x: x - 65, y: GROUND_Y - 88, r: 22, kind: 'crate', bobPhase: this.rng.range(0, 6.28) });
+      } else if (this.merchantsSpawned < 1 && progressPct >= 62 && progressPct <= 80 && this.rng.next() < 0.45) {
+        this.merchantsSpawned++;
+        collectibles.push({ x: x - 65, y: GROUND_Y - 88, r: 22, kind: 'merchant', bobPhase: this.rng.range(0, 6.28) });
+      } else if (this.chunkCount % 9 === 0 && this.rng.next() < 0.4) {
+        collectibles.push({ x: x - 65, y: GROUND_Y - 82, r: 20, kind: 'shield', bobPhase: this.rng.range(0, 6.28) });
+      }
     }
 
     return { obstacles, pads, orbs, portals, collectibles, nextX: x };

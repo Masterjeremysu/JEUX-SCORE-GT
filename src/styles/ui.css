@@ -1627,3 +1627,444 @@ body.kbd-open .gt-modal-backdrop {
   gap: 10px;
   align-items: center;
 }
+
+/* =========================================================================
+   AAA SLANTED RACING BLADES, MODE RIBBON & HOLOGRAPHIC FOIL LOOT CARDS
+   ========================================================================= */
+.gt-arcade-dock {
+  bottom: 78px;
+  gap: 11px;
+}
+
+.gt-blade {
+  position: relative;
+  overflow: hidden;
+  border: none;
+  border-left: 5px solid #ffffff;
+  transform: skewX(-10deg);
+  padding: 13px 20px;
+  border-radius: 6px 14px 6px 14px;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s;
+}
+
+.gt-blade:hover {
+  transform: skewX(-10deg) translateX(10px) scale(1.03);
+  filter: brightness(1.14);
+}
+
+.gt-blade-inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transform: skewX(10deg);
+  text-align: left;
+}
+
+.gt-blade-icon {
+  font-size: 22px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gt-blade strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  line-height: 1.1;
+}
+
+.gt-blade small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.88;
+}
+
+.gt-blade.hero {
+  background: linear-gradient(125deg, #e30613 0%, #991b1b 70%, #450a0a 100%);
+  border-left-color: #fef08a;
+}
+
+.gt-blade.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+  animation: gtBladeSheen 3.2s infinite;
+}
+
+@keyframes gtBladeSheen {
+  0% { transform: translateX(-120%); }
+  60%, 100% { transform: translateX(140%); }
+}
+
+.gt-blade.duel {
+  background: linear-gradient(125deg, #0284c7 0%, #4f46e5 65%, #3b0764 100%);
+  border-left-color: #38bdf8;
+}
+
+.gt-blade.gold {
+  background: linear-gradient(125deg, #f5ca4c 0%, #d97706 75%, #78350f 100%);
+  color: #050d1c;
+  border-left-color: #ffffff;
+}
+
+.gt-blade.cyan {
+  background: linear-gradient(125deg, rgba(14, 38, 74, 0.94) 0%, rgba(12, 74, 110, 0.92) 100%);
+  border-left-color: #22d3ee;
+}
+
+/* Bottom Horizontal Game Mode Ribbon */
+.gt-mode-ribbon {
+  position: fixed;
+  left: 24px;
+  bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  background: rgba(5, 13, 28, 0.78);
+  backdrop-filter: blur(12px);
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+
+.gt-ribbon-btn {
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid transparent;
+  color: #e2e8f0;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s, background 0.12s;
+}
+
+.gt-ribbon-btn:hover {
+  border-color: var(--gt-gold);
+  background: rgba(245, 202, 76, 0.16);
+  transform: translateY(-2px);
+}
+
+.gt-ribbon-btn.gold-accent {
+  border-color: rgba(245, 202, 76, 0.55);
+  color: var(--gt-gold);
+}
+
+/* =========================================================================
+   AAA HOLOGRAPHIC FOIL LOOT CARDS (MYSTERY CRATE & MERCHANT SHOP)
+   ========================================================================= */
+.gt-loot-backdrop {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(38, 15, 76, 0.88) 0%, rgba(4, 9, 20, 0.94) 75%);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 60;
+}
+
+.gt-loot-stage {
+  width: min(940px, 96vw);
+  text-align: center;
+}
+
+.gt-loot-header {
+  margin-bottom: 22px;
+}
+
+.gt-loot-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--gt-gold);
+  background: rgba(245, 202, 76, 0.14);
+  border: 1px solid rgba(245, 202, 76, 0.45);
+  padding: 4px 14px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.gt-loot-header h2 {
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-shadow: 0 0 24px rgba(245, 202, 76, 0.45);
+}
+
+.gt-loot-header p {
+  font-size: 13px;
+  color: #cbd5e1;
+  margin-top: 4px;
+}
+
+.gt-loot-header code {
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(245, 202, 76, 0.5);
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: var(--gt-gold);
+  font-weight: 800;
+}
+
+.gt-foil-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+@media (max-width: 720px) {
+  .gt-foil-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gt-foil-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(170deg, rgba(15, 30, 62, 0.96) 0%, rgba(7, 13, 28, 0.98) 100%);
+  border: 2.5px solid var(--card-col);
+  border-radius: 18px;
+  padding: 18px 16px 16px;
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 280px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 26px color-mix(in srgb, var(--card-col) 30%, transparent);
+  animation: gtCardDeal 0.38s cubic-bezier(0.22, 1, 0.36, 1) var(--delay) both;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+@keyframes gtCardDeal {
+  from { opacity: 0; transform: translateY(34px) scale(0.88); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.gt-foil-card:hover:not(:disabled) {
+  transform: translateY(-10px) scale(1.03);
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.75), 0 0 40px color-mix(in srgb, var(--card-col) 65%, transparent);
+}
+
+.gt-foil-card:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.gt-foil-card.rarity-legendary {
+  background: linear-gradient(160deg, #451a03 0%, #1e1b4b 55%, #090d16 100%);
+}
+
+.gt-foil-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, transparent 30%, rgba(255, 255, 255, 0.14) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.55s ease;
+}
+
+.gt-foil-card:hover .gt-foil-sheen {
+  transform: translateX(120%);
+}
+
+.gt-foil-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.gt-foil-rarity {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--card-col);
+}
+
+.gt-foil-key,
+.gt-foil-price {
+  font-size: 12px;
+  font-weight: 900;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fef08a;
+}
+
+.gt-foil-emblem {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--card-col) 35%, transparent), rgba(5, 13, 28, 0.9));
+  border: 2.5px solid var(--card-col);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  box-shadow: 0 0 26px color-mix(in srgb, var(--card-col) 50%, transparent);
+}
+
+.gt-foil-title {
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.gt-foil-desc {
+  font-size: 12.5px;
+  color: #cbd5e1;
+  line-height: 1.4;
+  flex: 1;
+}
+
+.gt-foil-cta {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--card-col);
+  color: #050d1c;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+}
+
+/* Pro Options Switches & Pilot Guide */
+.gt-opt-grid-pro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gt-opt-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1.5px solid rgba(148, 163, 184, 0.24);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.gt-opt-card.is-on {
+  border-color: rgba(245, 202, 76, 0.45);
+}
+
+.gt-opt-card strong {
+  display: block;
+  font-size: 13px;
+}
+
+.gt-opt-card small {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.gt-switch {
+  min-width: 84px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.4);
+  background: #0f172a;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.gt-switch.on {
+  background: linear-gradient(135deg, #f5ca4c, #d97706);
+  border-color: #fef08a;
+  color: #050d1c;
+}
+
+.gt-guide-pro {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gt-guide-keys {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.gt-key-card {
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gt-key-card.accent {
+  border-color: #22d3ee;
+}
+
+.gt-key-card kbd {
+  display: inline-block;
+  background: #050d1c;
+  border: 1px solid var(--gt-gold);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  padding: 3px 8px;
+  color: var(--gt-gold);
+  font-size: 11px;
+  font-weight: 900;
+  margin-right: 4px;
+}
+
+.gt-key-card span {
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.gt-guide-modes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.gt-mode-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.78);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.gt-mt-ico {
+  font-size: 22px;
+}
+
+.gt-mode-tile strong {
+  display: block;
+  font-size: 12px;
+}
+
+.gt-mode-tile small {
+  font-size: 11px;
+  color: #94a3b8;
+}

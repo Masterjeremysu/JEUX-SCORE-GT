@@ -1331,22 +1331,44 @@ export class GameApp3D {
           </div>
         </header>
 
-        <!-- Left Arcade Dock (3D World stays 100% open & alive!) -->
+        <!-- Left AAA Slanted Racing Blades (3D World stays wide open!) -->
         <aside class="gt-arcade-dock">
-          <button id="btnPlayCampaign" class="gt-arcade-btn hero">▶ JOUER <small>NIV.${curLv.num} • ${curLv.name}</small></button>
-          <button id="btnPlayDuel" class="gt-arcade-btn duel">🎮 DUEL 2P <small>J1 vs J2 Local</small></button>
-          <button id="btnOpenGarage" class="gt-arcade-btn gold">🏎 GARAGE 3D <small>Plateau Tournant</small></button>
-          <div class="gt-dock-mini-grid">
-            <button id="btnOpenLevels" class="gt-arcade-mini">🗺 25 Niveaux</button>
-            <button id="btnOpenMissions" class="gt-arcade-mini">🏆 ${cs.pct}% & KM</button>
-            <button id="btnPlayEndless" class="gt-arcade-mini">∞ Infini</button>
-            <button id="btnPlayBossRush" class="gt-arcade-mini">⚔ Boss Rush</button>
-            <button id="btnPlayPractice" class="gt-arcade-mini">🚩 Practice</button>
-            <button id="btnPlayDemo" class="gt-arcade-mini">📺 Démo TV</button>
-            <button id="btnOpenOptions" class="gt-arcade-mini">⚙ Options</button>
-            <button id="btnOpenHelp" class="gt-arcade-mini">❓ Aide</button>
-          </div>
+          <button id="btnPlayCampaign" class="gt-blade hero">
+            <span class="gt-blade-inner">
+              <span class="gt-blade-icon">▶</span>
+              <span><strong>JOUER</strong><small>NIV.${curLv.num} • ${curLv.name}</small></span>
+            </span>
+          </button>
+          <button id="btnPlayDuel" class="gt-blade duel">
+            <span class="gt-blade-inner">
+              <span class="gt-blade-icon">⚔</span>
+              <span><strong>DUEL 2P</strong><small>J1 vs J2 Local</small></span>
+            </span>
+          </button>
+          <button id="btnOpenGarage" class="gt-blade gold">
+            <span class="gt-blade-inner">
+              <span class="gt-blade-icon">🏎</span>
+              <span><strong>GARAGE 3D</strong><small>Showroom 5 Véhicules & Arbre</small></span>
+            </span>
+          </button>
+          <button id="btnOpenLevels" class="gt-blade cyan">
+            <span class="gt-blade-inner">
+              <span class="gt-blade-icon">🗺</span>
+              <span><strong>CAMPAGNE</strong><small>Carte 5 Chapitres • ${cs.lvDone}/25</small></span>
+            </span>
+          </button>
         </aside>
+
+        <!-- Bottom-Center Sleek Game Mode Ribbon -->
+        <nav class="gt-mode-ribbon">
+          <button id="btnOpenMissions" class="gt-ribbon-btn gold-accent">🏆 ${cs.pct}% & KM</button>
+          <button id="btnPlayEndless" class="gt-ribbon-btn">∞ INFINI</button>
+          <button id="btnPlayBossRush" class="gt-ribbon-btn">💀 BOSS RUSH</button>
+          <button id="btnPlayPractice" class="gt-ribbon-btn">🚩 PRACTICE</button>
+          <button id="btnPlayDemo" class="gt-ribbon-btn">📺 DÉMO TV</button>
+          <button id="btnOpenOptions" class="gt-ribbon-btn">⚙ OPTIONS</button>
+          <button id="btnOpenHelp" class="gt-ribbon-btn">❓ GUIDE</button>
+        </nav>
 
         <!-- Bottom-Right Floating Difficulty + Top 5 Live Card -->
         <aside class="gt-floating-right">
@@ -1678,25 +1700,42 @@ export class GameApp3D {
     }
 
     if (this.drawer === 'options') {
-      return `${closeBtn}<div class="gt-options-grid">
-        <label class="gt-opt-row"><span>🎥 Caméra 3D (${this.camRig.getPreset()})</span><button class="gt-btn primary" id="btnOptCam">${this.camRig.getPreset()}</button></label>
-        <label class="gt-opt-row"><span>🔊 Audio global</span><button class="gt-btn ${settings.soundOn ? 'primary' : ''}" data-opt="soundOn">${settings.soundOn ? 'ON' : 'OFF'}</button></label>
-        <label class="gt-opt-row"><span>🎲 Seed déterministe</span><button class="gt-btn ${settings.deterministic ? 'primary' : ''}" data-opt="deterministic">${settings.deterministic ? 'FIXE' : 'ALÉATOIRE'}</button></label>
-        <label class="gt-opt-row"><span>🏆 Tournoi Équitable</span><button class="gt-btn ${settings.tournament ? 'primary' : ''}" data-opt="tournament">${settings.tournament ? 'ACTIF' : 'OFF'}</button></label>
-        <label class="gt-opt-row"><span>⚡ Auto-Retry (0,6s)</span><button class="gt-btn ${settings.autoRetry ? 'primary' : ''}" data-opt="autoRetry">${settings.autoRetry ? 'ON' : 'OFF'}</button></label>
-        <label class="gt-opt-row"><span>📳 Tremblement 3D</span><button class="gt-btn ${settings.shake ? 'primary' : ''}" data-opt="shake">${settings.shake ? 'ON' : 'OFF'}</button></label>
-        <label class="gt-opt-row"><span>📊 Compteur FPS</span><button class="gt-btn ${settings.showFps ? 'primary' : ''}" data-opt="showFps">${settings.showFps ? 'ON' : 'OFF'}</button></label>
+      const toggle = (key: string, label: string, sub: string, active: boolean, onTxt = 'ACTIF', offTxt = 'OFF') => `
+        <div class="gt-opt-card ${active ? 'is-on' : ''}">
+          <div><strong>${label}</strong><small>${sub}</small></div>
+          <button class="gt-switch ${active ? 'on' : ''}" data-opt="${key}">${active ? onTxt : offTxt}</button>
+        </div>`;
+      return `${closeBtn}<div class="gt-opt-grid-pro">
+        <div class="gt-opt-card is-on">
+          <div><strong>🎥 Caméra 3D par défaut</strong><small>2.5D Arcade • ISO 3/4 • Poursuite • Top-Down</small></div>
+          <button class="gt-switch on" id="btnOptCam">${this.camRig.getPreset()}</button>
+        </div>
+        ${toggle('soundOn', '🔊 Synthé & Effets Audio', 'Musiques par biome + SFX WebAudio', settings.soundOn, 'ON', 'MUET')}
+        ${toggle('deterministic', '🎲 Tracé Déterministe', 'Même parcours pour comparer les scores', settings.deterministic, 'FIXE', 'ALÉATOIRE')}
+        ${toggle('tournament', '🏆 Mode Tournoi Équitable', 'Neutralise l’arbre de compétences (TV)', settings.tournament, 'ACTIF', 'OFF')}
+        ${toggle('autoRetry', '⚡ Auto-Retry Instantané', 'Relance automatique en 0,6s après crash', settings.autoRetry, '0,6s', 'OFF')}
+        ${toggle('shake', '📳 Tremblements Caméra 3D', 'Impacts Boss, Dash EMP et téléportations', settings.shake, 'ON', 'OFF')}
+        ${toggle('showFps', '📊 Compteur FPS', 'Affiche les images par seconde en HUD', settings.showFps, 'ON', 'OFF')}
       </div>`;
     }
 
-    return `${closeBtn}<div class="gt-help">
-      <h3>🎮 COMMANDES MASTER</h3>
-      <ul>
-        <li><strong>Saut / Vol / Téléport</strong> : <code>Espace</code> / <code>W</code> / <code>↑</code> / Clic / Tactile</li>
-        <li><strong>Capacité Active (DASH + EMP)</strong> : <code>Shift</code> / <code>E</code> / Gâchette <code>LT/L2</code> / Bouton HUD</li>
-        <li><strong>Switch Caméra 3D (2.5D / ISO / CHASE / TOP)</strong> : <code>V</code> ou bouton HUD</li>
-        <li><strong>Duel 2P</strong> : J1 = <code>Espace</code>/<code>W</code>/Manette 1/Tactile Droit • J2 = <code>↑</code>/<code>Entrée</code>/Manette 2/Tactile Gauche</li>
-      </ul>
+    return `${closeBtn}<div class="gt-guide-pro">
+      <div class="gt-guide-keys">
+        <div class="gt-key-card"><kbd>ESPACE</kbd> / <kbd>W</kbd> / <kbd>↑</kbd><span>Sauter • Voler • Flip • Téléport</span></div>
+        <div class="gt-key-card accent"><kbd>SHIFT</kbd> / <kbd>E</kbd> / <kbd>LT</kbd><span>Capacité Active DASH + EMP</span></div>
+        <div class="gt-key-card"><kbd>V</kbd><span>Switcher Caméra (2.5D / ISO / CHASE / TOP)</span></div>
+        <div class="gt-key-card"><kbd>C</kbd> / <kbd>R</kbd> / <kbd>P</kbd><span>Checkpoint • Rejouer • Pause</span></div>
+      </div>
+      <div class="gt-guide-modes">
+        ${Object.values(MODE_META)
+          .map(
+            (m) => `<div class="gt-mode-tile" style="border-left:4px solid ${m.color}">
+              <span class="gt-mt-ico">${m.icon}</span>
+              <div><strong>${m.label}</strong><small>${m.hint}</small></div>
+            </div>`,
+          )
+          .join('')}
+      </div>
     </div>`;
   }
 
@@ -1802,29 +1841,121 @@ export class GameApp3D {
     this.uiOverlay.querySelector('#btnMenu')?.addEventListener('click', () => this.returnToMenu());
   }
 
+  private getBonusIcon(id: string): string {
+    const map: Record<string, string> = {
+      bulldozer: '⚡',
+      bulldozer_pro: '⚡',
+      slowmo: '⏱',
+      overdrive: '🌟',
+      shield: '🛡',
+      double_shield: '💠',
+      drone: '🤖',
+      drone_pro: '🤖',
+      rocket_boost: '🚀',
+      jetpack: '🔥',
+      level_warp: '⏩',
+      warp_mega: '⏩',
+      jackpot25: '🏆',
+      pack_prestige: '👑',
+      super_parcel: '📦',
+      super_parcel_4: '📦',
+      magnet_express: '🧲',
+      perm_mult: '📈',
+    };
+    return map[id] || '★';
+  }
+
   private openMysteryCrateModal(): void {
     this.modalOpen = true;
     const pool = MYSTERY_CHOICES.filter((c) => !c.dailyMythic || !profileService.isDailyMythicUsed());
     const picks: MysteryChoice[] = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
-    this.uiOverlay.innerHTML = `<div class="gt-modal-backdrop"><div class="gt-modal wide">
-      <h2>🎁 CAISSE MYSTÈRE GT</h2>
-      <div class="gt-card-grid">${picks.map((p) => `<button class="gt-pick-card" data-pick="${p.id}" style="border-color:${p.color}"><span class="gt-rarity" style="color:${p.color}">${p.rarityLabel}</span><strong>${p.title}</strong><small>${p.desc}</small></button>`).join('')}</div>
-    </div></div>`;
-    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => b.addEventListener('click', () => { this.applyBonus(b.dataset.pick!); this.hideOverlay(); }));
+    this.uiOverlay.innerHTML = `
+      <div class="gt-loot-backdrop">
+        <div class="gt-loot-stage">
+          <div class="gt-loot-header">
+            <span class="gt-loot-eyebrow">⚡ BONUS LOGISTIQUE DÉBLOQUÉ</span>
+            <h2>🎁 CAISSE MYSTÈRE GT 25 ANS</h2>
+            <p>Choisissez 1 pouvoir immédiat (clic ou touches <code>1</code> / <code>2</code> / <code>3</code>)</p>
+          </div>
+          <div class="gt-foil-grid">
+            ${picks
+              .map(
+                (p, idx) => `
+              <button class="gt-foil-card rarity-${p.rarity}" data-pick="${p.id}" style="--card-col:${p.color};--delay:${idx * 90}ms">
+                <div class="gt-foil-sheen"></div>
+                <div class="gt-foil-top">
+                  <span class="gt-foil-rarity">${p.rarityLabel}</span>
+                  <span class="gt-foil-key">${idx + 1}</span>
+                </div>
+                <div class="gt-foil-emblem">${this.getBonusIcon(p.id)}</div>
+                <strong class="gt-foil-title">${p.title}</strong>
+                <p class="gt-foil-desc">${p.desc}</p>
+                <div class="gt-foil-cta">ACTIVER CE POUVOIR</div>
+              </button>`,
+              )
+              .join('')}
+          </div>
+        </div>
+      </div>`;
+
+    const choose = (id: string) => {
+      window.removeEventListener('keydown', onKey);
+      this.applyBonus(id);
+      this.hideOverlay();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === '1' && picks[0]) choose(picks[0].id);
+      else if (e.key === '2' && picks[1]) choose(picks[1].id);
+      else if (e.key === '3' && picks[2]) choose(picks[2].id);
+    };
+    window.addEventListener('keydown', onKey);
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) =>
+      b.addEventListener('click', () => choose(b.dataset.pick!)),
+    );
   }
 
   private openMerchantModal(): void {
     this.modalOpen = true;
-    const picks: MerchantItem[] = MERCHANT_ITEMS.filter((c) => !c.dailyMythic || !profileService.isDailyMythicUsed()).slice(0, 3);
-    this.uiOverlay.innerHTML = `<div class="gt-modal-backdrop"><div class="gt-modal wide">
-      <h2>🛒 MARCHAND LOGISTIQUE (★ ${this.ticketsRun})</h2>
-      <div class="gt-card-grid">${picks.map((p) => `<button class="gt-pick-card" data-buy="${p.id}" data-cost="${p.cost}" ${this.ticketsRun < p.cost ? 'disabled' : ''} style="border-color:${p.color}"><span class="gt-rarity" style="color:${p.color}">${p.rarityLabel} • ★ ${p.cost}</span><strong>${p.title}</strong><small>${p.desc}</small></button>`).join('')}</div>
-      <div class="gt-btn-row"><button id="btnSkipShop" class="gt-btn">CONTINUER</button></div>
-    </div></div>`;
+    const picks: MerchantItem[] = MERCHANT_ITEMS.filter((c) => !c.dailyMythic || !profileService.isDailyMythicUsed())
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+    this.uiOverlay.innerHTML = `
+      <div class="gt-loot-backdrop">
+        <div class="gt-loot-stage">
+          <div class="gt-loot-header">
+            <span class="gt-loot-eyebrow">★ ${this.ticketsRun} TICKETS DISPONIBLES SUR CETTE MANCHE</span>
+            <h2>🛒 MARCHAND LOGISTIQUE PRO</h2>
+            <p>Équipez un module exclusif avant de reprendre la piste</p>
+          </div>
+          <div class="gt-foil-grid">
+            ${picks
+              .map(
+                (p, idx) => `
+              <button class="gt-foil-card rarity-${p.rarity}" data-buy="${p.id}" data-cost="${p.cost}" ${this.ticketsRun < p.cost ? 'disabled' : ''} style="--card-col:${p.color};--delay:${idx * 90}ms">
+                <div class="gt-foil-sheen"></div>
+                <div class="gt-foil-top">
+                  <span class="gt-foil-rarity">${p.rarityLabel}</span>
+                  <span class="gt-foil-price">★ ${p.cost}</span>
+                </div>
+                <div class="gt-foil-emblem">${this.getBonusIcon(p.id)}</div>
+                <strong class="gt-foil-title">${p.title}</strong>
+                <p class="gt-foil-desc">${p.desc}</p>
+                <div class="gt-foil-cta">${this.ticketsRun >= p.cost ? `ACHETER (★ ${p.cost})` : 'TICKETS INSUFFISANTS'}</div>
+              </button>`,
+              )
+              .join('')}
+          </div>
+          <div class="gt-btn-row"><button id="btnSkipShop" class="gt-btn">▶ CONTINUER LA COURSE</button></div>
+        </div>
+      </div>`;
+
     this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-buy]').forEach((b) => {
       b.addEventListener('click', () => {
         const cost = Number(b.dataset.cost || 0);
-        if (this.ticketsRun >= cost) { this.ticketsRun -= cost; this.applyBonus(b.dataset.buy!); }
+        if (this.ticketsRun >= cost) {
+          this.ticketsRun -= cost;
+          this.applyBonus(b.dataset.buy!);
+        }
         this.hideOverlay();
       });
     });
