@@ -38,6 +38,169 @@ export class Biome3DManager {
   private readonly fireworks: Array<{ group: THREE.Group; phase: number; x: number; y: number }> = [];
 
   private currentBiome: BiomeId | null = null;
+  private readonly texCache = new Map<string, THREE.CanvasTexture>();
+
+  private getCachedTexture(key: string, builder: () => THREE.CanvasTexture): THREE.CanvasTexture {
+    const hit = this.texCache.get(key);
+    if (hit) return hit;
+    const tex = builder();
+    this.texCache.set(key, tex);
+    return tex;
+  }
+
+  private createSkyscraperTexture(): THREE.CanvasTexture {
+    return this.getCachedTexture('skyscraper', () => {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 512;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#091428';
+      ctx.fillRect(0, 0, 256, 512);
+      // Glass curtain wall mullions
+      ctx.fillStyle = '#142645';
+      for (let x = 0; x < 256; x += 32) ctx.fillRect(x, 0, 4, 512);
+      for (let y = 0; y < 512; y += 24) ctx.fillRect(0, y, 256, 3);
+      // Lit modern office windows (deterministic pattern)
+      for (let row = 1; row < 20; row++) {
+        for (let col = 0; col < 8; col++) {
+          const h = (row * 31 + col * 17) % 11;
+          if (h < 5) {
+            ctx.fillStyle = h === 0 ? '#fef08a' : h < 3 ? '#38bdf8' : '#93c5fd';
+            ctx.globalAlpha = h === 0 ? 0.85 : 0.48;
+            ctx.fillRect(col * 32 + 6, row * 24 + 5, 22, 14);
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    });
+  }
+
+  private createWaferTexture(): THREE.CanvasTexture {
+    return this.getCachedTexture('wafer', () => {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d')!;
+      const g = ctx.createLinearGradient(0, 0, 256, 256);
+      g.addColorStop(0, '#0c4a6e');
+      g.addColorStop(0.35, '#38bdf8');
+      g.addColorStop(0.65, '#818cf8');
+      g.addColorStop(1, '#0284c7');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      // Micro-die silicon grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i <= 256; i += 16) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, 256);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(256, i);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(128, 128, 120, 0, Math.PI * 2);
+      ctx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    });
+  }
+
+  private createWarehouseSignTexture(): THREE.CanvasTexture {
+    return this.getCachedTexture('warehouse_sign', () => {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#0b1936';
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.fillStyle = '#e30613';
+      ctx.fillRect(0, 0, 18, 128);
+      ctx.fillStyle = '#f5ca4c';
+      ctx.fillRect(0, 114, 512, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 34px system-ui, sans-serif';
+      ctx.fillText('GT LOGISTICS • HUB 25 ANS', 34, 58);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '700 20px system-ui, sans-serif';
+      ctx.fillText('QUAI AUTOMATISÉ • FLUX TENDU 24/7', 34, 94);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    });
+  }
+
+  private createEarthTexture(): THREE.CanvasTexture {
+    return this.getCachedTexture('earth', () => {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext('2d')!;
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, '#075985');
+      g.addColorStop(0.5, '#0369a1');
+      g.addColorStop(1, '#0c4a6e');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 256);
+      // Stylized continents
+      ctx.fillStyle = '#15803d';
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.ellipse(140, 110, 68, 38, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(310, 95, 85, 45, -0.15, 0, Math.PI * 2);
+      ctx.ellipse(380, 165, 52, 28, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      // Cloud bands
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = 0.35;
+      for (let i = 0; i < 14; i++) {
+        ctx.beginPath();
+        ctx.ellipse((i * 47) % 512, 36 + ((i * 29) % 180), 48 + (i % 3) * 18, 8, 0.08, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    });
+  }
+
+  private createPrestigeBannerTexture(): THREE.CanvasTexture {
+    return this.getCachedTexture('prestige_banner', () => {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 160;
+      const ctx = c.getContext('2d')!;
+      const g = ctx.createLinearGradient(0, 0, 512, 160);
+      g.addColorStop(0, '#450a0a');
+      g.addColorStop(0.5, '#991b1b');
+      g.addColorStop(1, '#450a0a');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 160);
+      ctx.strokeStyle = '#f5ca4c';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, 500, 148);
+      ctx.fillStyle = '#f5ca4c';
+      ctx.font = '900 40px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('GT LOGISTICS • 25 ANS', 256, 76);
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = '700 22px system-ui, sans-serif';
+      ctx.fillText('2001 — 2026 • GALA D’EXCELLENCE', 256, 120);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    });
+  }
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -248,30 +411,42 @@ export class Biome3DManager {
     this.starField.visible =
       biome === 'space' || biome === 'geometry' || biome === 'prestige' || biome === 'night_indus' || biome === 'defense';
 
-    // Build Multi-Depth 3D Parallax Scenery!
+    // Build Multi-Depth 3D Parallax Scenery (Shared Geometries + Cached HD Textures = 60-120 FPS!)
     if (biome === 'warehouse') {
       const rackMat = new THREE.MeshStandardMaterial({ color: 0x1b365d, metalness: 0.78, roughness: 0.28 });
-      const palletColors = [0xea580c, 0xd97706, 0x0284c7, 0xe11d48];
-      const stripMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.38 });
+      const palletMats = [0xea580c, 0xd97706, 0x0284c7, 0xe11d48].map(
+        (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.15 }),
+      );
+      const stripMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42 });
       const craneMat = new THREE.MeshStandardMaterial({ color: 0xf5b800, emissive: 0xd97706, emissiveIntensity: 0.35, metalness: 0.7 });
+      const signMat = new THREE.MeshStandardMaterial({
+        map: this.createWarehouseSignTexture(),
+        emissive: 0x1e3a8a,
+        emissiveIntensity: 0.35,
+        roughness: 0.25,
+      });
 
-      // Layer 1 (Near) & Layer 2 (Far) Industrial Racks
+      const postGeo = new THREE.BoxGeometry(0.55, 18, 1.4);
+      const shelfGeo = new THREE.BoxGeometry(5.4, 0.28, 1.5);
+      const cargoGeo = new THREE.BoxGeometry(2.0, 1.7, 1.3);
+      const ledGeo = new THREE.BoxGeometry(0.12, 16.5, 0.12);
+      const signGeo = new THREE.BoxGeometry(11.5, 2.8, 0.25);
+
       for (let i = 0; i < 12; i++) {
         const g = new THREE.Group();
-        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 18, 1.4), rackMat);
+        const pL = new THREE.Mesh(postGeo, rackMat);
         pL.position.set(-2.5, 9, 0);
-        const pR = pL.clone();
-        pR.position.x = 2.5;
+        const pR = new THREE.Mesh(postGeo, rackMat);
+        pR.position.set(2.5, 9, 0);
         g.add(pL, pR);
         for (let sy = 3.2; sy <= 14.5; sy += 3.6) {
-          const shelf = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.28, 1.5), rackMat);
+          const shelf = new THREE.Mesh(shelfGeo, rackMat);
           shelf.position.set(0, sy, 0);
-          const boxMat = new THREE.MeshStandardMaterial({ color: palletColors[(i + Math.floor(sy)) % palletColors.length], roughness: 0.45 });
-          const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.7, 1.3), boxMat);
+          const cargo = new THREE.Mesh(cargoGeo, palletMats[(i + Math.floor(sy)) % palletMats.length]);
           cargo.position.set((i % 2 === 0 ? -1 : 1) * 0.9, sy + 1.0, 0);
           g.add(shelf, cargo);
         }
-        const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 16.5, 0.12), stripMat);
+        const led = new THREE.Mesh(ledGeo, stripMat);
         led.position.set(-2.5, 8.8, 0.8);
         g.add(led);
         const isFar = i % 2 === 1;
@@ -279,62 +454,98 @@ export class Biome3DManager {
         this.addProp(g, isFar ? 0.18 : 0.34, 138);
       }
 
-      // Moving Overhead Yellow Gantry Cranes!
+      // Illuminated GT Logistics Hub Bay Signs
+      for (let s = 0; s < 3; s++) {
+        const sign = new THREE.Mesh(signGeo, signMat);
+        sign.position.set(-45 + s * 46, 15.8, -16);
+        this.addProp(sign, 0.24, 138);
+      }
+
+      // Moving Overhead Yellow Gantry Cranes
+      const girderGeo = new THREE.BoxGeometry(10, 0.9, 1.6);
+      const cabGeo = new THREE.BoxGeometry(2.4, 1.6, 1.8);
+      const cabMat = new THREE.MeshStandardMaterial({ color: 0xe30613, metalness: 0.6 });
       for (let c = 0; c < 3; c++) {
         const crane = new THREE.Group();
-        const girder = new THREE.Mesh(new THREE.BoxGeometry(10, 0.9, 1.6), craneMat);
-        const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 1.8), new THREE.MeshStandardMaterial({ color: 0xe30613, metalness: 0.6 }));
+        crane.add(new THREE.Mesh(girderGeo, craneMat));
+        const cab = new THREE.Mesh(cabGeo, cabMat);
         cab.position.set(0, -1.1, 0);
-        crane.add(girder, cab);
-        crane.position.set(-40 + c * 42, 17.5, -14);
+        crane.add(cab);
+        crane.position.set(-40 + c * 42, 17.8, -14);
         this.addProp(crane, 0.52, 130);
       }
     } else if (biome === 'transport') {
-      // Glowing Sunset Sun + Distant Mountain Peaks + Viaduct + Speeding 3D TGV!
-      const sun = new THREE.Mesh(new THREE.SphereGeometry(9, 28, 28), new THREE.MeshBasicMaterial({ color: 0xfb923c }));
+      // Glowing Sunset Sun + Distant Mountain Peaks + Modern Glass Skyline + Viaduct + Speeding 3D TGV!
+      const sun = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfb923c }));
       sun.position.set(16, 15, -42);
       this.propsGroup.add(sun);
 
       const mtMat = new THREE.MeshStandardMaterial({ color: 0x241342, roughness: 0.85 });
-      for (let i = 0; i < 9; i++) {
-        const mt = new THREE.Mesh(new THREE.ConeGeometry(13 + (i % 3) * 4, 18 + (i % 2) * 7, 4), mtMat);
-        mt.position.set(-64 + i * 18, 7, -34);
+      const mtGeo = new THREE.ConeGeometry(14, 20, 4);
+      for (let i = 0; i < 8; i++) {
+        const mt = new THREE.Mesh(mtGeo, mtMat);
+        mt.position.set(-64 + i * 20, 7, -36);
         mt.rotation.y = Math.PI * 0.25;
-        this.addProp(mt, 0.08, 162);
+        this.addProp(mt, 0.08, 160);
+      }
+
+      // Distant Illuminated Glass Skyline
+      const bMat = new THREE.MeshStandardMaterial({ map: this.createSkyscraperTexture(), emissive: 0x1e3a8a, emissiveIntensity: 0.3, roughness: 0.35 });
+      const bGeo = new THREE.BoxGeometry(5.5, 13, 4.5);
+      for (let i = 0; i < 8; i++) {
+        const b = new THREE.Mesh(bGeo, bMat);
+        b.scale.y = 0.7 + (i % 3) * 0.35;
+        b.position.set(-56 + i * 18, 6.5 * b.scale.y, -26);
+        this.addProp(b, 0.14, 144);
       }
 
       const pierMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 });
+      const pierGeo = new THREE.BoxGeometry(1.9, 12, 2.2);
       for (let i = 0; i < 12; i++) {
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(1.9, 12, 2.2), pierMat);
+        const pier = new THREE.Mesh(pierGeo, pierMat);
         pier.position.set(-64 + i * 12, 5, -14);
         this.addProp(pier, 0.36, 144);
       }
-      // Speeding 3D TGV Bullet Train with Glowing Headlight Cone!
+      // Speeding 3D TGV Duplex Bullet Train with Tapered Nose + Windows + Headlight Cone!
       const tgv = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(24, 1.9, 1.7), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.78, roughness: 0.18 }));
+      const body = new THREE.Mesh(new THREE.BoxGeometry(24, 2.1, 1.7), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.78, roughness: 0.18 }));
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(1.2, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.8, roughness: 0.16 }));
+      nose.rotation.z = Math.PI * 0.5;
+      nose.position.set(-14, -0.1, 0);
       const stripe = new THREE.Mesh(new THREE.BoxGeometry(24.1, 0.42, 1.78), new THREE.MeshStandardMaterial({ color: 0xe30613, emissive: 0xe30613, emissiveIntensity: 0.8 }));
+      const win = new THREE.Mesh(new THREE.BoxGeometry(22, 0.48, 1.76), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      win.position.y = 0.45;
       const cone = new THREE.Mesh(new THREE.ConeGeometry(2.2, 12, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.28 }));
       cone.rotation.z = -Math.PI * 0.5;
-      cone.position.set(-17, 0, 0);
-      tgv.add(body, stripe, cone);
+      cone.position.set(-20, -0.1, 0);
+      tgv.add(body, nose, stripe, win, cone);
       tgv.position.set(30, 11.8, -12);
       this.addProp(tgv, 1.75, 145);
     } else if (biome === 'cea_wafer') {
-      const waferMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9, metalness: 0.95, roughness: 0.08 });
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f2d4a, metalness: 0.7, roughness: 0.25 });
+      const waferMat = new THREE.MeshStandardMaterial({
+        map: this.createWaferTexture(),
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.55,
+        metalness: 0.92,
+        roughness: 0.12,
+      });
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f2d4a, metalness: 0.75, roughness: 0.22 });
+      const waferGeo = new THREE.CylinderGeometry(4.8, 4.8, 0.32, 32);
+      const ringGeo = new THREE.TorusGeometry(5.5, 0.22, 8, 32);
       for (let i = 0; i < 8; i++) {
         const g = new THREE.Group();
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 4.8, 0.32, 32), waferMat);
+        const w = new THREE.Mesh(waferGeo, waferMat);
         w.rotation.x = Math.PI * 0.5;
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(5.5, 0.2, 8, 32), frameMat);
+        const ring = new THREE.Mesh(ringGeo, frameMat);
         g.add(w, ring);
         g.position.set(-60 + i * 18, 9.8, -12 - (i % 2) * 10);
         this.addProp(g, i % 2 === 0 ? 0.3 : 0.18, 144, 0.85);
       }
       // Overhead OHT Cleanroom Pods
       const podMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfacc15, emissiveIntensity: 0.4, metalness: 0.7 });
+      const podGeo = new THREE.BoxGeometry(3.2, 1.4, 1.6);
       for (let p = 0; p < 4; p++) {
-        const pod = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 1.6), podMat);
+        const pod = new THREE.Mesh(podGeo, podMat);
         pod.position.set(-45 + p * 34, 17.2, -10);
         this.addProp(pod, 0.7, 136);
       }
@@ -362,23 +573,39 @@ export class Biome3DManager {
       const archMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, metalness: 0.78, roughness: 0.28 });
       const fuseMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.82, roughness: 0.18 });
       const tailMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0284c7, emissiveIntensity: 0.35 });
+      const archGeo = new THREE.TorusGeometry(16, 0.55, 8, 28, Math.PI);
       for (let i = 0; i < 7; i++) {
-        const arch = new THREE.Mesh(new THREE.TorusGeometry(16, 0.55, 8, 28, Math.PI), archMat);
+        const arch = new THREE.Mesh(archGeo, archMat);
         arch.position.set(-55 + i * 21, 0, -14);
         this.addProp(arch, 0.3, 147);
       }
       const a350 = new THREE.Group();
       const body = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 26, 20), fuseMat);
       body.rotation.z = Math.PI * 0.5;
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(2.3, 16, 16), fuseMat);
+      nose.position.set(-13, 0, 0);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.45, 22), fuseMat);
+      wing.position.set(-1, -0.6, 0);
+      const engGeo = new THREE.CylinderGeometry(0.95, 0.85, 3.8, 14);
+      const engL = new THREE.Mesh(engGeo, archMat);
+      engL.rotation.z = Math.PI * 0.5;
+      engL.position.set(-2.5, -1.6, 5.2);
+      const engR = engL.clone();
+      engR.position.z = -5.2;
       const tail = new THREE.Mesh(new THREE.BoxGeometry(4.2, 6.2, 0.4), tailMat);
       tail.position.set(11, 3.8, 0);
-      a350.add(body, tail);
+      a350.add(body, nose, wing, engL, engR, tail);
       a350.position.set(10, 10, -20);
       this.addProp(a350, 0.2, 135);
     } else if (biome === 'space') {
       const earth = new THREE.Mesh(
-        new THREE.SphereGeometry(32, 36, 36),
-        new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.55, roughness: 0.42 }),
+        new THREE.SphereGeometry(32, 32, 32),
+        new THREE.MeshStandardMaterial({
+          map: this.createEarthTexture(),
+          emissive: 0x0369a1,
+          emissiveIntensity: 0.35,
+          roughness: 0.42,
+        }),
       );
       earth.position.set(0, -26, -28);
       const halo = new THREE.Mesh(
@@ -391,8 +618,9 @@ export class Biome3DManager {
       const iss = new THREE.Group();
       const truss = new THREE.Mesh(new THREE.BoxGeometry(18, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88 }));
       const panelMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.92 });
+      const panelGeo = new THREE.BoxGeometry(1.6, 8.2, 0.14);
       for (const ox of [-6.5, -3.5, 3.5, 6.5]) {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(1.6, 8.2, 0.14), panelMat);
+        const p = new THREE.Mesh(panelGeo, panelMat);
         p.position.x = ox;
         iss.add(p);
       }
@@ -430,15 +658,31 @@ export class Biome3DManager {
     } else if (biome === 'prestige') {
       const colMat = new THREE.MeshStandardMaterial({ color: 0xf5ca4c, emissive: 0xd97706, emissiveIntensity: 0.7, metalness: 0.92, roughness: 0.14 });
       const spotMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.15 });
+      const colGeo = new THREE.CylinderGeometry(0.65, 0.9, 19.5, 12);
+      const beamGeo = new THREE.ConeGeometry(4.0, 26, 16, 1, true);
       for (let i = 0; i < 10; i++) {
         const g = new THREE.Group();
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.9, 19.5, 12), colMat);
+        const col = new THREE.Mesh(colGeo, colMat);
         col.position.y = 9.75;
-        const beam = new THREE.Mesh(new THREE.ConeGeometry(4.0, 26, 16, 1, true), spotMat);
+        const beam = new THREE.Mesh(beamGeo, spotMat);
         beam.position.set(1.5, 12, -3);
         g.add(col, beam);
         g.position.set(-55 + i * 12, 0, -10 - (i % 2) * 6);
         this.addProp(g, 0.34, 120, undefined, 0.25, 1.1, i);
+      }
+
+      // Luxury GT Logistics 25 Ans Gala Banners
+      const bannerMat = new THREE.MeshStandardMaterial({
+        map: this.createPrestigeBannerTexture(),
+        emissive: 0x7f1d1d,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+      });
+      const bannerGeo = new THREE.BoxGeometry(12, 3.8, 0.25);
+      for (let b = 0; b < 3; b++) {
+        const banner = new THREE.Mesh(bannerGeo, bannerMat);
+        banner.position.set(-42 + b * 44, 14.5, -18);
+        this.addProp(banner, 0.22, 132);
       }
 
       // Celebratory 3D Bursting Fireworks in the Night Dome!
@@ -459,15 +703,24 @@ export class Biome3DManager {
         this.fireworks.push({ group: fg, phase: f * 0.25, x: fx, y: fy });
       }
     } else {
-      const bMat = new THREE.MeshStandardMaterial({ color: 0x0f1d38, emissive: 0x3b82f6, emissiveIntensity: 0.3, roughness: 0.38 });
+      const bMat = new THREE.MeshStandardMaterial({
+        map: this.createSkyscraperTexture(),
+        emissive: 0x1d4ed8,
+        emissiveIntensity: 0.32,
+        roughness: 0.32,
+        metalness: 0.45,
+      });
       const beaconMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+      const bGeo = new THREE.BoxGeometry(6.0, 12, 5.0);
+      const lightGeo = new THREE.SphereGeometry(0.35, 8, 8);
       for (let i = 0; i < 14; i++) {
         const g = new THREE.Group();
-        const h = 8 + (i % 4) * 3.8;
-        const b = new THREE.Mesh(new THREE.BoxGeometry(5.8, h, 4.8), bMat);
-        b.position.y = h * 0.5;
-        const light = new THREE.Mesh(new THREE.SphereGeometry(0.35), beaconMat);
-        light.position.y = h + 0.5;
+        const scaleY = 0.7 + (i % 4) * 0.34;
+        const b = new THREE.Mesh(bGeo, bMat);
+        b.scale.y = scaleY;
+        b.position.y = 6 * scaleY;
+        const light = new THREE.Mesh(lightGeo, beaconMat);
+        light.position.y = 12 * scaleY + 0.5;
         g.add(b, light);
         g.position.set(-64 + i * 11, 0, -14 - (i % 2) * 10);
         this.addProp(g, i % 2 === 0 ? 0.3 : 0.16, 154);
