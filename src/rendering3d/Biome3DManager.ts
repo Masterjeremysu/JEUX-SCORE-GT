@@ -9,39 +9,58 @@ interface PropInstance {
   wrapWidth: number;
   baseY: number;
   rotSpeed?: number;
+  swayAmp?: number;
+  swayFreq?: number;
+  phase?: number;
 }
 
 /**
- * True 3D Multi-Layer Perspective Parallax Biome Manager:
- * - Reflective PBR metallic runway + glowing biome-accent edge rails + scrolling 3D chevrons
- * - Dynamic hemisphere, directional & rim lighting + exponential volumetric fog per biome
- * - Real 3D background props at z = -7 to -42 (Warehouse racks & cranes, TGV Viaduct,
- *   CEA rotating silicon wafers, Defense searchlights & Rafale jets, Aero A350, Space ISS & starfield,
- *   Follow By GT cobalt WMS screens & laser scanner, Cyber synthwave sun & grid, Prestige 25 royal pillars & fireworks)
+ * MASTER 3D Multi-Layer Parallax Biome Manager:
+ * - Procedural Sky Gradient Backdrop Plane (rich horizon glow, zero flat solid backgrounds!)
+ * - 3 Distinct 3D Depth Layers (Near z=-9, Mid z=-18, Far z=-34) + Animated Props
+ * - Textured Metallic Runway Floor + Scrolling UV + Neon Edge Rails + 1,200 Twinkling Stars
+ * - Animated 3D Fireworks in Prestige Graal 25, Sweeping Searchlights in Defense,
+ *   Live WMS Holographic Screens + Red CEA Badge in Follow GT, Moving Gantry Cranes in Warehouse
  */
 export class Biome3DManager {
   private readonly scene: THREE.Scene;
   private readonly propsGroup = new THREE.Group();
   private props: PropInstance[] = [];
 
+  private readonly skyBackdrop: THREE.Mesh;
   private readonly hemiLight: THREE.HemisphereLight;
   private readonly dirLight: THREE.DirectionalLight;
+  private readonly rimLight: THREE.DirectionalLight;
   private readonly floorRailMat: THREE.MeshStandardMaterial;
   private readonly floorMat: THREE.MeshStandardMaterial;
   private readonly chevrons: THREE.Mesh[] = [];
   private readonly starField: THREE.Points;
+  private readonly fireworks: Array<{ group: THREE.Group; phase: number; x: number; y: number }> = [];
 
   private currentBiome: BiomeId | null = null;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
 
-    this.hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0c1e3a, 1.15);
+    // 3-Point Dramatic Lighting (Hemisphere + Key Directional + Rim Backlight)
+    this.hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0c1e3a, 1.25);
     scene.add(this.hemiLight);
 
-    this.dirLight = new THREE.DirectionalLight(0xffffff, 1.85);
-    this.dirLight.position.set(16, 28, 22);
+    this.dirLight = new THREE.DirectionalLight(0xffffff, 1.9);
+    this.dirLight.position.set(18, 28, 24);
     scene.add(this.dirLight);
+
+    this.rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+    this.rimLight.position.set(-22, 16, -18);
+    scene.add(this.rimLight);
+
+    // Rich Sky Gradient Backdrop Plane at z = -54
+    this.skyBackdrop = new THREE.Mesh(
+      new THREE.PlaneGeometry(240, 110),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, depthWrite: false }),
+    );
+    this.skyBackdrop.position.set(0, 14, -54);
+    scene.add(this.skyBackdrop);
 
     // Reflective Textured Metallic Runway Floor (Y = 0)
     const floorTex = VoxelTextures.getFloorTexture();
@@ -49,325 +68,410 @@ export class Biome3DManager {
       color: 0xffffff,
       map: floorTex,
       metalness: 0.72,
-      roughness: 0.26,
+      roughness: 0.24,
     });
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(110, 2.6, 12), this.floorMat);
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(130, 2.6, 13), this.floorMat);
     floor.position.set(0, -1.3, -1);
     scene.add(floor);
 
     // Ceiling Industrial Deck (Y = CEIL_WORLD_Y)
-    const ceil = new THREE.Mesh(new THREE.BoxGeometry(110, 2.2, 8), this.floorMat);
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0x091326, metalness: 0.8, roughness: 0.3 });
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(130, 2.2, 9), ceilMat);
     ceil.position.set(0, CEIL_WORLD_Y + 1.1, -1);
     scene.add(ceil);
 
-    // Glowing Neon Edge Rails (Floor + Ceiling)
+    // Glowing Neon Edge Rails
     this.floorRailMat = new THREE.MeshStandardMaterial({
       color: 0xf5ca4c,
       emissive: 0xf5ca4c,
-      emissiveIntensity: 1.9,
+      emissiveIntensity: 2.0,
       roughness: 0.1,
     });
-    const railFront = new THREE.Mesh(new THREE.BoxGeometry(110, 0.22, 0.24), this.floorRailMat);
-    railFront.position.set(0, 0.04, 1.8);
+    const railFront = new THREE.Mesh(new THREE.BoxGeometry(130, 0.22, 0.26), this.floorRailMat);
+    railFront.position.set(0, 0.04, 1.9);
     const railBack = railFront.clone();
-    railBack.position.set(0, 0.04, -2.2);
+    railBack.position.set(0, 0.04, -2.3);
     const railCeil = railFront.clone();
     railCeil.position.set(0, CEIL_WORLD_Y - 0.04, 1.4);
     scene.add(railFront, railBack, railCeil);
 
     // Scrolling High-Speed Runway Light Chevrons
-    const chevGeo = new THREE.BoxGeometry(1.1, 0.06, 2.6);
-    const chevMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 });
-    for (let i = 0; i < 24; i++) {
+    const chevGeo = new THREE.BoxGeometry(1.1, 0.06, 2.8);
+    const chevMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.24 });
+    for (let i = 0; i < 28; i++) {
       const ch = new THREE.Mesh(chevGeo, chevMat);
-      ch.position.set(-48 + i * 4.2, 0.05, 0);
+      ch.position.set(-56 + i * 4.2, 0.05, 0);
       this.chevrons.push(ch);
       scene.add(ch);
     }
 
-    // 3D Starfield (visible in Space / Cyber / Prestige / Night)
-    const starCount = 700;
+    // 1,200 3D Stars
+    const starCount = 1200;
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
-      starPos[i * 3] = (Math.random() - 0.5) * 140;
-      starPos[i * 3 + 1] = 2 + Math.random() * 44;
-      starPos[i * 3 + 2] = -14 - Math.random() * 45;
+      starPos[i * 3] = (Math.random() - 0.5) * 160;
+      starPos[i * 3 + 1] = 2 + Math.random() * 48;
+      starPos[i * 3 + 2] = -14 - Math.random() * 38;
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
     this.starField = new THREE.Points(
       starGeo,
-      new THREE.PointsMaterial({ color: 0xffffff, size: 0.26, transparent: true, opacity: 0.85 }),
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.28, transparent: true, opacity: 0.88 }),
     );
     scene.add(this.starField);
 
     scene.add(this.propsGroup);
   }
 
+  private createSkyGradient(top: string, mid: string, bot: string): THREE.CanvasTexture {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 256;
+    const ctx = c.getContext('2d')!;
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, top);
+    g.addColorStop(0.55, mid);
+    g.addColorStop(1, bot);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  private createFollowWmsTexture(): THREE.CanvasTexture {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 160;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#071436';
+    ctx.fillRect(0, 0, 256, 160);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(0, 0, 256, 30);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.fillText('FOLLOW BY GT • WMS', 12, 20);
+    // Official red "cea" badge
+    ctx.fillStyle = '#e30613';
+    ctx.fillRect(198, 4, 48, 22);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 14px system-ui, sans-serif';
+    ctx.fillText('cea', 210, 20);
+    // Data bars
+    for (let i = 0; i < 6; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#f5ca4c';
+      const h = 28 + ((i * 29) % 62);
+      ctx.fillRect(16 + i * 22, 128 - h, 14, h);
+    }
+    // Barcode + red laser
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(160, 48, 80, 58);
+    ctx.fillStyle = '#0f172a';
+    for (let k = 0; k < 12; k++) {
+      ctx.fillRect(166 + k * 6, 54, k % 3 === 0 ? 4 : 2, 46);
+    }
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(154, 76, 92, 4);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
   public setBiome(biome: BiomeId): void {
     if (this.currentBiome === biome) return;
     this.currentBiome = biome;
 
-    // Clear previous 3D background props
     while (this.propsGroup.children.length > 0) {
       this.propsGroup.remove(this.propsGroup.children[0]);
     }
     this.props = [];
+    this.fireworks.length = 0;
 
     const meta = BIOME_META[biome];
     const accent = new THREE.Color(meta.accent);
     this.floorRailMat.color.copy(accent);
     this.floorRailMat.emissive.copy(accent);
+    this.rimLight.color.copy(accent);
 
-    // Biome-specific Sky, Volumetric Fog & Lighting
-    const fogMap: Record<BiomeId, number> = {
-      warehouse: 0x09162b,
-      transport: 0x2c1438,
-      cea_wafer: 0x062038,
-      defense: 0x0a1a12,
-      aero: 0x0b213d,
-      space: 0x030512,
-      night_indus: 0x040b18,
-      follow_gt: 0x1a3580,
-      geometry: 0x16032e,
-      prestige: 0x1b0b28,
+    // Rich Sky Gradients + Volumetric Fog per Biome
+    const skies: Record<BiomeId, [string, string, string, number]> = {
+      warehouse: ['#050d1c', '#0e2242', '#1c3b63', 0x0a1830],
+      transport: ['#140a2e', '#6b1d5c', '#ea580c', 0x3b183d],
+      cea_wafer: ['#031224', '#0a3254', '#164e63', 0x06243d],
+      defense: ['#050d08', '#11291a', '#1e3f27', 0x0a1a12],
+      aero: ['#061326', '#10315c', '#1e4e85', 0x0b213d],
+      space: ['#02030a', '#0c0829', '#1e114a', 0x040614],
+      night_indus: ['#020612', '#0b1936', '#1b3159', 0x061024],
+      follow_gt: ['#0e1f54', '#2c4da6', '#1d3c8c', 0x1a3580],
+      geometry: ['#080118', '#2e065c', '#701a75', 0x1a0436],
+      prestige: ['#070414', '#260d3d', '#5c1033', 0x1c0b29],
     };
-    const bgHex = fogMap[biome];
-    this.scene.background = new THREE.Color(bgHex);
-    this.scene.fog = new THREE.FogExp2(bgHex, biome === 'space' ? 0.008 : 0.015);
+    const [top, mid, bot, fogHex] = skies[biome];
+    const skyMat = this.skyBackdrop.material as THREE.MeshBasicMaterial;
+    if (skyMat.map) skyMat.map.dispose();
+    skyMat.map = this.createSkyGradient(top, mid, bot);
+    skyMat.needsUpdate = true;
+
+    this.scene.background = new THREE.Color(fogHex);
+    this.scene.fog = new THREE.FogExp2(fogHex, biome === 'space' ? 0.006 : 0.011);
     this.hemiLight.color.set(meta.accent);
-    this.floorMat.color.setHex(biome === 'prestige' ? 0x5c0c1b : biome === 'follow_gt' ? 0x132863 : 0x0b1629);
+    this.floorMat.color.setHex(biome === 'prestige' ? 0x991b1b : biome === 'follow_gt' ? 0x60a5fa : 0xffffff);
     this.starField.visible =
       biome === 'space' || biome === 'geometry' || biome === 'prestige' || biome === 'night_indus' || biome === 'defense';
 
-    // Build Rich 3D Multi-Depth Parallax Scenery!
+    // Build Multi-Depth 3D Parallax Scenery!
     if (biome === 'warehouse') {
-      const rackMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, metalness: 0.78, roughness: 0.28 });
-      const boxMat = new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.25, roughness: 0.45 });
-      const stripMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 });
-      for (let i = 0; i < 10; i++) {
+      const rackMat = new THREE.MeshStandardMaterial({ color: 0x1b365d, metalness: 0.78, roughness: 0.28 });
+      const palletColors = [0xea580c, 0xd97706, 0x0284c7, 0xe11d48];
+      const stripMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.38 });
+      const craneMat = new THREE.MeshStandardMaterial({ color: 0xf5b800, emissive: 0xd97706, emissiveIntensity: 0.35, metalness: 0.7 });
+
+      // Layer 1 (Near) & Layer 2 (Far) Industrial Racks
+      for (let i = 0; i < 12; i++) {
         const g = new THREE.Group();
-        const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 17, 1.4), rackMat);
-        pillarL.position.set(-2.4, 8.5, 0);
-        const pillarR = pillarL.clone();
-        pillarR.position.x = 2.4;
-        g.add(pillarL, pillarR);
-        for (let sy = 3.5; sy <= 14; sy += 3.5) {
-          const shelf = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.28, 1.5), rackMat);
+        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 18, 1.4), rackMat);
+        pL.position.set(-2.5, 9, 0);
+        const pR = pL.clone();
+        pR.position.x = 2.5;
+        g.add(pL, pR);
+        for (let sy = 3.2; sy <= 14.5; sy += 3.6) {
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.28, 1.5), rackMat);
           shelf.position.set(0, sy, 0);
-          const cargo = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.65, 1.3), boxMat);
-          cargo.position.set((i % 2 === 0 ? -1 : 1) * 0.85, sy + 0.95, 0);
+          const boxMat = new THREE.MeshStandardMaterial({ color: palletColors[(i + Math.floor(sy)) % palletColors.length], roughness: 0.45 });
+          const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.7, 1.3), boxMat);
+          cargo.position.set((i % 2 === 0 ? -1 : 1) * 0.9, sy + 1.0, 0);
           g.add(shelf, cargo);
         }
-        // Subtle vertical cyan LED aisle strip
-        const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 16, 0.12), stripMat);
-        led.position.set(-2.4, 8.5, 0.8);
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 16.5, 0.12), stripMat);
+        led.position.set(-2.5, 8.8, 0.8);
         g.add(led);
-        g.position.set(-55 + i * 12, 0, -10 - (i % 2) * 8);
-        this.addProp(g, 0.32, 120);
+        const isFar = i % 2 === 1;
+        g.position.set(-64 + i * 11.5, 0, isFar ? -22 : -10);
+        this.addProp(g, isFar ? 0.18 : 0.34, 138);
+      }
+
+      // Moving Overhead Yellow Gantry Cranes!
+      for (let c = 0; c < 3; c++) {
+        const crane = new THREE.Group();
+        const girder = new THREE.Mesh(new THREE.BoxGeometry(10, 0.9, 1.6), craneMat);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 1.8), new THREE.MeshStandardMaterial({ color: 0xe30613, metalness: 0.6 }));
+        cab.position.set(0, -1.1, 0);
+        crane.add(girder, cab);
+        crane.position.set(-40 + c * 42, 17.5, -14);
+        this.addProp(crane, 0.52, 130);
       }
     } else if (biome === 'transport') {
-      // Glowing 3D Sunset Sun
-      const sun = new THREE.Mesh(
-        new THREE.SphereGeometry(7, 24, 24),
-        new THREE.MeshBasicMaterial({ color: 0xfb923c }),
-      );
-      sun.position.set(16, 14, -36);
+      // Glowing Sunset Sun + Distant Mountain Peaks + Viaduct + Speeding 3D TGV!
+      const sun = new THREE.Mesh(new THREE.SphereGeometry(9, 28, 28), new THREE.MeshBasicMaterial({ color: 0xfb923c }));
+      sun.position.set(16, 15, -42);
       this.propsGroup.add(sun);
 
-      // 3D Arched Viaduct + Speeding 3D TGV Bullet Train!
-      const pierMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 });
-      for (let i = 0; i < 10; i++) {
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(1.8, 12, 2.2), pierMat);
-        pier.position.set(-55 + i * 12, 5, -14);
-        this.addProp(pier, 0.38, 120);
+      const mtMat = new THREE.MeshStandardMaterial({ color: 0x241342, roughness: 0.85 });
+      for (let i = 0; i < 9; i++) {
+        const mt = new THREE.Mesh(new THREE.ConeGeometry(13 + (i % 3) * 4, 18 + (i % 2) * 7, 4), mtMat);
+        mt.position.set(-64 + i * 18, 7, -34);
+        mt.rotation.y = Math.PI * 0.25;
+        this.addProp(mt, 0.08, 162);
       }
+
+      const pierMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 });
+      for (let i = 0; i < 12; i++) {
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(1.9, 12, 2.2), pierMat);
+        pier.position.set(-64 + i * 12, 5, -14);
+        this.addProp(pier, 0.36, 144);
+      }
+      // Speeding 3D TGV Bullet Train with Glowing Headlight Cone!
       const tgv = new THREE.Group();
-      const body = new THREE.Mesh(
-        new THREE.BoxGeometry(22, 1.8, 1.6),
-        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.75, roughness: 0.2 }),
-      );
-      const stripe = new THREE.Mesh(
-        new THREE.BoxGeometry(22.1, 0.4, 1.68),
-        new THREE.MeshStandardMaterial({ color: 0xe30613, emissive: 0xe30613, emissiveIntensity: 0.6 }),
-      );
-      tgv.add(body, stripe);
-      tgv.position.set(30, 11.5, -12);
-      this.addProp(tgv, 1.65, 130);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(24, 1.9, 1.7), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.78, roughness: 0.18 }));
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(24.1, 0.42, 1.78), new THREE.MeshStandardMaterial({ color: 0xe30613, emissive: 0xe30613, emissiveIntensity: 0.8 }));
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(2.2, 12, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.28 }));
+      cone.rotation.z = -Math.PI * 0.5;
+      cone.position.set(-17, 0, 0);
+      tgv.add(body, stripe, cone);
+      tgv.position.set(30, 11.8, -12);
+      this.addProp(tgv, 1.75, 145);
     } else if (biome === 'cea_wafer') {
-      // Giant Rotating 3D Iridescent Silicon Wafers in ISO-4 Cleanroom
-      const waferMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: 0x0284c7,
-        emissiveIntensity: 0.85,
-        metalness: 0.95,
-        roughness: 0.08,
-      });
-      for (let i = 0; i < 7; i++) {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.28, 32), waferMat);
+      const waferMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9, metalness: 0.95, roughness: 0.08 });
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f2d4a, metalness: 0.7, roughness: 0.25 });
+      for (let i = 0; i < 8; i++) {
+        const g = new THREE.Group();
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 4.8, 0.32, 32), waferMat);
         w.rotation.x = Math.PI * 0.5;
-        w.position.set(-52 + i * 18, 9.5, -13 - (i % 2) * 7);
-        this.addProp(w, 0.28, 126, 0.75);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(5.5, 0.2, 8, 32), frameMat);
+        g.add(w, ring);
+        g.position.set(-60 + i * 18, 9.8, -12 - (i % 2) * 10);
+        this.addProp(g, i % 2 === 0 ? 0.3 : 0.18, 144, 0.85);
+      }
+      // Overhead OHT Cleanroom Pods
+      const podMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfacc15, emissiveIntensity: 0.4, metalness: 0.7 });
+      for (let p = 0; p < 4; p++) {
+        const pod = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 1.6), podMat);
+        pod.position.set(-45 + p * 34, 17.2, -10);
+        this.addProp(pod, 0.7, 136);
       }
     } else if (biome === 'defense') {
-      // Volumetric 3D Searchlights & Sweeping Delta-Wing Rafale Jets
-      const coneMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.14 });
-      for (let i = 0; i < 6; i++) {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(4.2, 26, 16, 1, true), coneMat);
-        cone.position.set(-48 + i * 20, 12, -16);
-        cone.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.35;
-        this.addProp(cone, 0.25, 120);
+      const coneMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.16 });
+      for (let i = 0; i < 7; i++) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(4.5, 28, 16, 1, true), coneMat);
+        cone.position.set(-54 + i * 19, 13, -16);
+        this.addProp(cone, 0.24, 133, undefined, 0.45, 1.2, i * 1.3);
       }
-      const jetMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.25 });
-      for (let i = 0; i < 3; i++) {
-        const jet = new THREE.Mesh(new THREE.ConeGeometry(1.4, 4.8, 3), jetMat);
-        jet.rotation.z = Math.PI * 0.5;
-        jet.position.set(-30 + i * 40, 14 + i * 1.4, -14);
-        this.addProp(jet, 1.4, 130);
+      const jetMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.82, roughness: 0.22 });
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0xfb923c });
+      for (let i = 0; i < 4; i++) {
+        const jet = new THREE.Group();
+        const wing = new THREE.Mesh(new THREE.ConeGeometry(1.8, 5.2, 3), jetMat);
+        wing.rotation.z = Math.PI * 0.5;
+        const ab = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.8, 8), flameMat);
+        ab.rotation.z = -Math.PI * 0.5;
+        ab.position.x = 3.2;
+        jet.add(wing, ab);
+        jet.position.set(-40 + i * 36, 13 + (i % 3) * 1.8, -14 - (i % 2) * 8);
+        this.addProp(jet, 1.55, 144);
       }
     } else if (biome === 'aero') {
-      // Monumental 3D Airbus A350 Fuselage & Hangar Arches
-      const archMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, metalness: 0.75, roughness: 0.3 });
-      const fuseMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 });
-      for (let i = 0; i < 6; i++) {
-        const arch = new THREE.Mesh(new THREE.TorusGeometry(14, 0.45, 8, 24, Math.PI), archMat);
-        arch.position.set(-50 + i * 22, 0, -14);
-        this.addProp(arch, 0.3, 132);
+      const archMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, metalness: 0.78, roughness: 0.28 });
+      const fuseMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.82, roughness: 0.18 });
+      const tailMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0284c7, emissiveIntensity: 0.35 });
+      for (let i = 0; i < 7; i++) {
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(16, 0.55, 8, 28, Math.PI), archMat);
+        arch.position.set(-55 + i * 21, 0, -14);
+        this.addProp(arch, 0.3, 147);
       }
-      const a350 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 24, 18), fuseMat);
-      a350.rotation.z = Math.PI * 0.5;
-      a350.position.set(10, 9.5, -18);
-      this.addProp(a350, 0.22, 120);
+      const a350 = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 26, 20), fuseMat);
+      body.rotation.z = Math.PI * 0.5;
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(4.2, 6.2, 0.4), tailMat);
+      tail.position.set(11, 3.8, 0);
+      a350.add(body, tail);
+      a350.position.set(10, 10, -20);
+      this.addProp(a350, 0.2, 135);
     } else if (biome === 'space') {
-      // Glowing 3D Earth Horizon + 3D ISS with Golden Solar Arrays
       const earth = new THREE.Mesh(
-        new THREE.SphereGeometry(28, 32, 32),
-        new THREE.MeshStandardMaterial({
-          color: 0x0284c7,
-          emissive: 0x0369a1,
-          emissiveIntensity: 0.5,
-          roughness: 0.45,
-        }),
+        new THREE.SphereGeometry(32, 36, 36),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.55, roughness: 0.42 }),
       );
-      earth.position.set(0, -24, -26);
-      this.propsGroup.add(earth);
+      earth.position.set(0, -26, -28);
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(32.8, 0.65, 10, 48),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 }),
+      );
+      halo.position.copy(earth.position);
+      this.propsGroup.add(earth, halo);
 
       const iss = new THREE.Group();
-      const truss = new THREE.Mesh(
-        new THREE.BoxGeometry(16, 0.45, 0.45),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85 }),
-      );
-      const panelMat = new THREE.MeshStandardMaterial({
-        color: 0xf59e0b,
-        emissive: 0xd97706,
-        emissiveIntensity: 0.4,
-        metalness: 0.9,
-      });
-      for (const ox of [-5.5, -3, 3, 5.5]) {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(1.4, 7.5, 0.12), panelMat);
+      const truss = new THREE.Mesh(new THREE.BoxGeometry(18, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88 }));
+      const panelMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.92 });
+      for (const ox of [-6.5, -3.5, 3.5, 6.5]) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.6, 8.2, 0.14), panelMat);
         p.position.x = ox;
         iss.add(p);
       }
       iss.add(truss);
-      iss.position.set(15, 13.5, -18);
-      this.addProp(iss, 0.18, 120, 0.25);
+      iss.position.set(14, 14, -18);
+      this.addProp(iss, 0.18, 130, 0.25);
     } else if (biome === 'follow_gt') {
-      // Signature Follow By GT • CEA Leti Cobalt Floating 3D WMS Screens + Red CEA Beacon + Laser!
-      const scrMat = new THREE.MeshStandardMaterial({
-        color: 0x0f2563,
-        emissive: 0x3b82f6,
-        emissiveIntensity: 0.75,
-        metalness: 0.5,
-        roughness: 0.15,
-      });
-      const ceaMat = new THREE.MeshStandardMaterial({
-        color: 0xe30613,
-        emissive: 0xe30613,
-        emissiveIntensity: 1.6,
-      });
+      const wmsTex = this.createFollowWmsTexture();
+      const scrMat = new THREE.MeshStandardMaterial({ map: wmsTex, emissive: 0x2c4da6, emissiveIntensity: 0.4, roughness: 0.2 });
+      const rfidMat = new THREE.MeshBasicMaterial({ color: 0x60a5fa, wireframe: true, transparent: true, opacity: 0.35 });
       for (let i = 0; i < 8; i++) {
         const g = new THREE.Group();
-        const screen = new THREE.Mesh(new THREE.BoxGeometry(6.8, 4.2, 0.25), scrMat);
-        const ceaBadge = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 0.35), ceaMat);
-        ceaBadge.position.set(2.2, 1.3, 0.1);
-        const laser = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.12, 0.4), ceaMat);
-        laser.position.set(0, -0.4, 0.2);
-        g.add(screen, ceaBadge, laser);
-        g.position.set(-55 + i * 16, 10 + (i % 2) * 2.5, -11 - (i % 2) * 5);
-        this.addProp(g, 0.34, 128);
+        const screen = new THREE.Mesh(new THREE.BoxGeometry(7.8, 4.8, 0.28), scrMat);
+        const rfid = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.08, 8, 24), rfidMat);
+        rfid.position.set(0, 0, -1.5);
+        g.add(screen, rfid);
+        g.position.set(-58 + i * 17, 10.5 + (i % 2) * 2.4, -11 - (i % 2) * 7);
+        this.addProp(g, i % 2 === 0 ? 0.34 : 0.2, 136);
       }
     } else if (biome === 'geometry') {
-      // Synthwave 3D Neon Sun + Floating Rotating Holographic Octahedrons
-      const sun = new THREE.Mesh(
-        new THREE.SphereGeometry(8.5, 24, 24),
-        new THREE.MeshBasicMaterial({ color: 0xf43f5e }),
-      );
-      sun.position.set(0, 12, -38);
+      const sun = new THREE.Mesh(new THREE.SphereGeometry(9.5, 28, 28), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+      sun.position.set(0, 12.5, -40);
       this.propsGroup.add(sun);
 
+      const gridHelper = new THREE.GridHelper(140, 42, 0x22d3ee, 0xa855f7);
+      gridHelper.position.set(0, 0.06, -24);
+      this.propsGroup.add(gridHelper);
+
       const prismMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, wireframe: true });
-      for (let i = 0; i < 10; i++) {
-        const p = new THREE.Mesh(new THREE.OctahedronGeometry(2.2), prismMat);
-        p.position.set(-55 + i * 12, 6 + (i % 3) * 4.5, -10 - (i % 2) * 8);
-        this.addProp(p, 0.42, 120, 1.1);
+      for (let i = 0; i < 12; i++) {
+        const p = new THREE.Mesh(new THREE.OctahedronGeometry(2.4), prismMat);
+        p.position.set(-60 + i * 12, 6 + (i % 3) * 4.5, -10 - (i % 2) * 10);
+        this.addProp(p, 0.42, 144, 1.2);
       }
     } else if (biome === 'prestige') {
-      // Niveau 25 LE GRAAL — Golden Triumphal Colonnades + Sweeping Spotlights + 3D Fireworks
-      const colMat = new THREE.MeshStandardMaterial({
-        color: 0xf5ca4c,
-        emissive: 0xd97706,
-        emissiveIntensity: 0.65,
-        metalness: 0.92,
-        roughness: 0.15,
-      });
+      const colMat = new THREE.MeshStandardMaterial({ color: 0xf5ca4c, emissive: 0xd97706, emissiveIntensity: 0.7, metalness: 0.92, roughness: 0.14 });
       const spotMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.15 });
       for (let i = 0; i < 10; i++) {
         const g = new THREE.Group();
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 19, 12), colMat);
-        col.position.y = 9.5;
-        const beam = new THREE.Mesh(new THREE.ConeGeometry(3.6, 24, 16, 1, true), spotMat);
-        beam.position.set(1.5, 11, -3);
-        beam.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.28;
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.9, 19.5, 12), colMat);
+        col.position.y = 9.75;
+        const beam = new THREE.Mesh(new THREE.ConeGeometry(4.0, 26, 16, 1, true), spotMat);
+        beam.position.set(1.5, 12, -3);
         g.add(col, beam);
-        g.position.set(-55 + i * 12, 0, -10);
-        this.addProp(g, 0.35, 120);
+        g.position.set(-55 + i * 12, 0, -10 - (i % 2) * 6);
+        this.addProp(g, 0.34, 120, undefined, 0.25, 1.1, i);
+      }
+
+      // Celebratory 3D Bursting Fireworks in the Night Dome!
+      const sparkGeo = new THREE.OctahedronGeometry(0.26);
+      for (let f = 0; f < 4; f++) {
+        const fg = new THREE.Group();
+        const mat = new THREE.MeshBasicMaterial({ color: f % 2 === 0 ? 0xf5ca4c : 0x38bdf8 });
+        for (let s = 0; s < 12; s++) {
+          const sp = new THREE.Mesh(sparkGeo, mat);
+          const a = (s / 12) * Math.PI * 2;
+          sp.userData = { dx: Math.cos(a), dy: Math.sin(a) };
+          fg.add(sp);
+        }
+        const fx = -24 + f * 16;
+        const fy = 13 + (f % 2) * 3.5;
+        fg.position.set(fx, fy, -24);
+        this.propsGroup.add(fg);
+        this.fireworks.push({ group: fg, phase: f * 0.25, x: fx, y: fy });
       }
     } else {
-      // Night Industrial Skyline
-      const bMat = new THREE.MeshStandardMaterial({
-        color: 0x0f1d38,
-        emissive: 0x3b82f6,
-        emissiveIntensity: 0.25,
-        roughness: 0.4,
-      });
-      for (let i = 0; i < 12; i++) {
-        const h = 8 + (i % 4) * 3.5;
-        const b = new THREE.Mesh(new THREE.BoxGeometry(5.5, h, 4.5), bMat);
-        b.position.set(-58 + i * 11, h * 0.5, -14 - (i % 2) * 8);
-        this.addProp(b, 0.28, 132);
+      const bMat = new THREE.MeshStandardMaterial({ color: 0x0f1d38, emissive: 0x3b82f6, emissiveIntensity: 0.3, roughness: 0.38 });
+      const beaconMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+      for (let i = 0; i < 14; i++) {
+        const g = new THREE.Group();
+        const h = 8 + (i % 4) * 3.8;
+        const b = new THREE.Mesh(new THREE.BoxGeometry(5.8, h, 4.8), bMat);
+        b.position.y = h * 0.5;
+        const light = new THREE.Mesh(new THREE.SphereGeometry(0.35), beaconMat);
+        light.position.y = h + 0.5;
+        g.add(b, light);
+        g.position.set(-64 + i * 11, 0, -14 - (i % 2) * 10);
+        this.addProp(g, i % 2 === 0 ? 0.3 : 0.16, 154);
       }
     }
   }
 
-  private addProp(mesh: THREE.Object3D, speedMul: number, wrapWidth: number, rotSpeed?: number): void {
+  private addProp(
+    mesh: THREE.Object3D,
+    speedMul: number,
+    wrapWidth: number,
+    rotSpeed?: number,
+    swayAmp?: number,
+    swayFreq?: number,
+    phase?: number,
+  ): void {
     this.propsGroup.add(mesh);
-    this.props.push({ mesh, speedMul, wrapWidth, baseY: mesh.position.y, rotSpeed });
+    this.props.push({ mesh, speedMul, wrapWidth, baseY: mesh.position.y, rotSpeed, swayAmp, swayFreq, phase });
   }
 
   public update(scrollDeltaWorld: number, time: number): void {
-    // Scroll textured metallic floor UV
     if (this.floorMat.map) {
       this.floorMat.map.offset.x += scrollDeltaWorld * 0.25;
     }
 
-    // Scroll runway speed chevrons
     for (let i = 0; i < this.chevrons.length; i++) {
       const ch = this.chevrons[i];
       ch.position.x -= scrollDeltaWorld;
-      if (ch.position.x < -50) ch.position.x += 24 * 4.2;
+      if (ch.position.x < -58) ch.position.x += 28 * 4.2;
     }
 
-    // Parallax scroll all 3D background props
     for (let i = 0; i < this.props.length; i++) {
       const p = this.props[i];
       p.mesh.position.x -= scrollDeltaWorld * p.speedMul;
@@ -377,6 +481,22 @@ export class Biome3DManager {
       if (p.rotSpeed) {
         p.mesh.rotation.y = time * p.rotSpeed;
       }
+      if (p.swayAmp && p.swayFreq) {
+        p.mesh.rotation.z = Math.sin(time * p.swayFreq + (p.phase || 0)) * p.swayAmp;
+      }
+    }
+
+    // Animate 3D Fireworks in Prestige Graal 25!
+    for (let i = 0; i < this.fireworks.length; i++) {
+      const fw = this.fireworks[i];
+      const t = (time * 0.65 + fw.phase) % 1;
+      const rad = t * 5.2;
+      const scale = Math.max(0.05, 1 - t);
+      fw.group.children.forEach((sp) => {
+        const { dx, dy } = sp.userData as { dx: number; dy: number };
+        sp.position.set(dx * rad, dy * rad - t * t * 1.8, 0);
+        sp.scale.setScalar(scale);
+      });
     }
 
     if (this.starField.visible) {

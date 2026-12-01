@@ -40,6 +40,7 @@ import { createPlayerState, PhysicsController, type PlayerPhysicsState } from '.
 import { exportCollectorRecordCard } from '../rendering/RecordCardGenerator';
 import { Biome3DManager } from '../rendering3d/Biome3DManager';
 import { Boss3D, type ActiveBossState } from '../rendering3d/Boss3D';
+import { CameraRig3D } from '../rendering3d/CameraRig3D';
 import { PX_PER_UNIT } from '../rendering3d/Coord3D';
 import { Ghost3D, Vehicle3D } from '../rendering3d/Vehicle3D';
 import { World3D, type Projectile3DState } from '../rendering3d/World3D';
@@ -48,7 +49,6 @@ import { profileService, type ToastNotice } from '../services/profileService';
 
 type AppView = 'menu' | 'garage' | 'playing';
 type DrawerTab = 'none' | 'levels' | 'missions' | 'options' | 'help';
-type CameraPreset = '2.5D' | 'ISO' | 'CHASE' | 'TOP';
 
 export interface RunOptions {
   levelIdx?: number;
@@ -61,7 +61,6 @@ export interface RunOptions {
 
 const MODE_LIST: PlayMode[] = ['cube', 'rocket', 'inverted', 'ball', 'wave', 'spider'];
 const MENU_BIOMES: BiomeId[] = ['prestige', 'follow_gt', 'geometry', 'space', 'transport', 'warehouse'];
-const CAM_PRESETS: CameraPreset[] = ['2.5D', 'ISO', 'CHASE', 'TOP'];
 
 export class GameApp3D {
   private readonly container: HTMLElement;
@@ -79,6 +78,7 @@ export class GameApp3D {
   // 3D Subsystems
   private readonly biome3D: Biome3DManager;
   private readonly world3D: World3D;
+  private readonly camRig: CameraRig3D;
   private readonly p1Mesh: Vehicle3D;
   private readonly p2Mesh: Vehicle3D;
   private readonly ghostMesh: Ghost3D;
@@ -98,8 +98,6 @@ export class GameApp3D {
   private garageYaw = 0;
   private garageDragging = false;
   private garageLastX = 0;
-  private camPreset: CameraPreset = '2.5D';
-  private camLook = new THREE.Vector3(-0.5, 9.0, 0);
   private runOpts: RunOptions = {};
 
   private levelIdx = 0;
@@ -187,11 +185,10 @@ export class GameApp3D {
     this.renderer.toneMappingExposure = 1.18;
     this.container.appendChild(this.renderer.domElement);
 
-    // 2. Scene & Camera
+    // 2. Scene & Camera Rig
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 220);
-    this.camera.position.set(-1.5, 10.2, 34.5);
-    this.camera.lookAt(this.camLook);
+    this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 240);
+    this.camRig = new CameraRig3D(this.camera);
 
     // 3. Post-Processing Bloom
     this.composer = new EffectComposer(this.renderer);
@@ -245,6 +242,14 @@ export class GameApp3D {
     window.addEventListener('pointerup', () => {
       this.garageDragging = false;
     });
+    this.renderer.domElement.addEventListener(
+      'wheel',
+      (e) => {
+        if (this.view !== 'garage') return;
+        this.camRig.adjustGarageZoom(e.deltaY > 0 ? 0.08 : -0.08);
+      },
+      { passive: true },
+    );
 
     window.addEventListener('resize', () => this.onResize());
     leaderboardService.startRealtimeSync();
@@ -311,12 +316,7 @@ export class GameApp3D {
     this.bossMesh.sync(null, this.timeSec);
     this.ghostMesh.sync(false, 0, 0, this.timeSec);
 
-    // Sweeping hero camera framing the 3D Fenwick center-right in full screen!
-    const targetPos = new THREE.Vector3(-2 + Math.sin(this.timeSec * 0.45) * 2.2, 5.2 + Math.cos(this.timeSec * 0.35) * 0.6, 15.5);
-    const targetLook = new THREE.Vector3(-1.2, 2.6, 0);
-    this.camera.position.lerp(targetPos, Math.min(1, dt * 3.5));
-    this.camLook.lerp(targetLook, Math.min(1, dt * 3.5));
-    this.camera.lookAt(this.camLook);
+    this.camRig.updateTitleCamera(dt, this.timeSec);
   }
 
   private updateGarageTurntable(dt: number): void {
@@ -355,11 +355,7 @@ export class GameApp3D {
     this.bossMesh.sync(null, this.timeSec);
     this.ghostMesh.sync(false, 0, 0, this.timeSec);
 
-    const targetPos = new THREE.Vector3(-4.2, 4.2, 9.6);
-    const targetLook = new THREE.Vector3(2.0, 2.2, 0);
-    this.camera.position.lerp(targetPos, Math.min(1, dt * 5));
-    this.camLook.lerp(targetLook, Math.min(1, dt * 5));
-    this.camera.lookAt(this.camLook);
+    this.camRig.updateGarageCamera(dt);
   }
 
   // ===========================================================================
@@ -509,10 +505,9 @@ export class GameApp3D {
     }
 
     if (inp.cameraJustPressed) {
-      const idx = (CAM_PRESETS.indexOf(this.camPreset) + 1) % CAM_PRESETS.length;
-      this.camPreset = CAM_PRESETS[idx];
+      const nextPreset = this.camRig.cyclePreset();
       sfx.playClick();
-      this.spawnFloatingPopup(`🎥 CAMÉRA : ${this.camPreset}`, '#38bdf8');
+      this.spawnFloatingPopup(`🎥 CAMÉRA : ${nextPreset}`, '#38bdf8');
     }
 
     if (inp.pauseJustPressed && !this.ended && !this.modalOpen) {
@@ -830,37 +825,14 @@ export class GameApp3D {
       this.ghostMesh.sync(false, 0, 0, this.timeSec);
     }
 
-    // 4 Smoothly Interpolated 3D Camera Views (2.5D / ISO / CHASE / TOP)
-    let sx = 0;
-    let sy = 0;
-    if (this.shakeTimer > 0 && profileService.getSettings().shake) {
-      this.shakeTimer -= dt;
-      sx = (Math.random() - 0.5) * this.shakeIntensity;
-      sy = (Math.random() - 0.5) * this.shakeIntensity;
-    }
-
-    const desiredPos = new THREE.Vector3();
-    const desiredLook = new THREE.Vector3();
-    const feverPull = this.feverTimer > 0 ? -2.0 : this.boss ? 2.2 : 0;
-
-    if (this.camPreset === 'ISO') {
-      desiredPos.set(-22 + sx, 18.5 + sy, 31 + feverPull);
-      desiredLook.set(-5.5, 6.5, -1.5);
-    } else if (this.camPreset === 'CHASE') {
-      desiredPos.set(-29 + sx, 8.8 + sy, 13 + feverPull * 0.5);
-      desiredLook.set(10, 7.2, 0);
-    } else if (this.camPreset === 'TOP') {
-      desiredPos.set(-6 + sx, 36 + sy, 12);
-      desiredLook.set(-5, 6, 0);
-    } else {
-      // 2.5D Arcade Default
-      desiredPos.set(-4.5 + sx, 10.2 + sy, 35.5 + feverPull);
-      desiredLook.set(-4.0, 9.0, 0);
-    }
-
-    this.camera.position.lerp(desiredPos, Math.min(1, dt * 6));
-    this.camLook.lerp(desiredLook, Math.min(1, dt * 6));
-    this.camera.lookAt(this.camLook);
+    this.camRig.updateGameplayCamera(dt, {
+      playerY: this.p1.y + this.p1.h * 0.5,
+      playerVy: this.p1.vy,
+      fever: this.feverTimer > 0,
+      turbo: this.turboBoostTimer > 0 || this.dashEmpTimer > 0,
+      bossActive: Boolean(this.boss),
+      shakeEnabled: profileService.getSettings().shake,
+    });
     this.bloomPass.strength = this.feverTimer > 0 || this.dashEmpTimer > 0 ? 0.85 : 0.48;
   }
 
@@ -1168,8 +1140,7 @@ export class GameApp3D {
   }
 
   private triggerShake(intensity: number, durSec: number): void {
-    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
-    this.shakeTimer = Math.max(this.shakeTimer, durSec);
+    this.camRig.triggerShake(intensity, durSec);
   }
 
   private returnToMenu(): void {
@@ -1243,7 +1214,7 @@ export class GameApp3D {
         </div>
       </div>
       <div class="gt-hud-actions">
-        <button id="btnHudCam" class="gt-hud-pill" type="button">🎥 ${this.camPreset} (V)</button>
+        <button id="btnHudCam" class="gt-hud-pill" type="button">🎥 ${this.camRig.getPreset()} (V)</button>
         ${!this.runOpts.isDemo ? `<button id="btnHudEmp" class="gt-hud-pill ${empReady ? 'ready' : ''}" type="button">⚡ DASH EMP ${Math.floor(this.abilityCharge)}% (Shift)</button>` : ''}
       </div>
       ${this.runOpts.isDuel ? `<div class="gt-hud-duel">🎮 DUEL 2P — J1 : ${this.duelWinsP1} VS J2 : ${this.duelWinsP2}</div>` : ''}
@@ -1531,7 +1502,7 @@ export class GameApp3D {
 
     if (this.drawer === 'options') {
       return `${closeBtn}<div class="gt-options-grid">
-        <label class="gt-opt-row"><span>🎥 Caméra 3D (${this.camPreset})</span><button class="gt-btn primary" id="btnOptCam">${this.camPreset}</button></label>
+        <label class="gt-opt-row"><span>🎥 Caméra 3D (${this.camRig.getPreset()})</span><button class="gt-btn primary" id="btnOptCam">${this.camRig.getPreset()}</button></label>
         <label class="gt-opt-row"><span>🔊 Audio global</span><button class="gt-btn ${settings.soundOn ? 'primary' : ''}" data-opt="soundOn">${settings.soundOn ? 'ON' : 'OFF'}</button></label>
         <label class="gt-opt-row"><span>🎲 Seed déterministe</span><button class="gt-btn ${settings.deterministic ? 'primary' : ''}" data-opt="deterministic">${settings.deterministic ? 'FIXE' : 'ALÉATOIRE'}</button></label>
         <label class="gt-opt-row"><span>🏆 Tournoi Équitable</span><button class="gt-btn ${settings.tournament ? 'primary' : ''}" data-opt="tournament">${settings.tournament ? 'ACTIF' : 'OFF'}</button></label>
@@ -1574,7 +1545,7 @@ export class GameApp3D {
       b.addEventListener('click', () => { sfx.unlock(); this.startRun({ levelIdx: Number(b.dataset.lvIdx || 0) }); });
     });
     this.uiOverlay.querySelector('#btnOptCam')?.addEventListener('click', () => {
-      this.camPreset = CAM_PRESETS[(CAM_PRESETS.indexOf(this.camPreset) + 1) % CAM_PRESETS.length];
+      this.camRig.cyclePreset();
       sfx.playClick();
       this.renderTitleScreen();
     });
