@@ -46,6 +46,10 @@ export class World3D {
   }> = [];
   private readonly turboRingPool: THREE.Mesh[] = [];
   private readonly collectPool: THREE.Mesh[] = [];
+  private readonly coinGeo = new THREE.CylinderGeometry(0.68, 0.68, 0.18, 20);
+  private readonly boxCollectGeo = new THREE.BoxGeometry(0.95, 0.95, 0.95);
+  private readonly shieldCollectGeo = new THREE.IcosahedronGeometry(0.74, 1);
+  private readonly scannerCollectGeo = new THREE.BoxGeometry(0.28, 2.2, 0.28);
   private readonly projPool: THREE.Mesh[] = [];
   private readonly particles: PoolParticle[] = [];
 
@@ -199,16 +203,16 @@ export class World3D {
       this.turboRingPool.push(m);
     }
 
-    const collectGeo = new THREE.OctahedronGeometry(0.72, 0);
+    this.coinGeo.rotateX(Math.PI * 0.5);
     for (let i = 0; i < 36; i++) {
       const m = new THREE.Mesh(
-        collectGeo,
+        this.coinGeo,
         new THREE.MeshStandardMaterial({
           color: 0xf5ca4c,
           emissive: 0xf5ca4c,
-          emissiveIntensity: 1.35,
-          metalness: 0.85,
-          roughness: 0.15,
+          emissiveIntensity: 1.15,
+          metalness: 0.92,
+          roughness: 0.12,
         }),
       );
       m.visible = false;
@@ -411,33 +415,40 @@ export class World3D {
       m.rotation.y = time * 3.8 + c.bobPhase;
       const mat = m.material as THREE.MeshStandardMaterial;
       if (c.kind === 'coin') {
-        m.scale.set(1.35, 1.35, 0.35);
+        if (m.geometry !== this.coinGeo) m.geometry = this.coinGeo;
+        m.scale.set(1.38, 1.38, 1.4);
         mat.color.setHex(0xfef08a);
         mat.emissive.setHex(0xf59e0b);
       } else if (c.kind === 'crate') {
-        m.scale.setScalar(1.25);
+        if (m.geometry !== this.boxCollectGeo) m.geometry = this.boxCollectGeo;
+        m.scale.setScalar(1.15);
         mat.color.setHex(0xa855f7);
         mat.emissive.setHex(0xc084fc);
       } else if (c.kind === 'merchant') {
-        m.scale.setScalar(1.3);
+        if (m.geometry !== this.boxCollectGeo) m.geometry = this.boxCollectGeo;
+        m.scale.setScalar(1.2);
         mat.color.setHex(0x0ea5e9);
         mat.emissive.setHex(0x38bdf8);
       } else if (c.kind === 'shield') {
+        if (m.geometry !== this.shieldCollectGeo) m.geometry = this.shieldCollectGeo;
         m.scale.setScalar(1.1);
         mat.color.setHex(0x38bdf8);
         mat.emissive.setHex(0x22d3ee);
       } else if (c.kind === 'scanner') {
-        m.scale.set(0.6, 2.4, 0.6);
+        if (m.geometry !== this.scannerCollectGeo) m.geometry = this.scannerCollectGeo;
+        m.scale.setScalar(1.0);
         mat.color.setHex(0xef4444);
         mat.emissive.setHex(0xef4444);
       } else if (c.kind === 'parcel') {
-        m.scale.setScalar(1.15);
+        if (m.geometry !== this.boxCollectGeo) m.geometry = this.boxCollectGeo;
+        m.scale.setScalar(1.05);
         mat.color.setHex(0xd97706);
-        mat.emissive.setHex(0xf5ca4c);
+        mat.emissive.setHex(0x92400e);
       } else {
-        m.scale.set(0.95, 0.95, 0.4);
+        if (m.geometry !== this.coinGeo) m.geometry = this.coinGeo;
+        m.scale.set(1.0, 1.0, 1.0);
         mat.color.setHex(0xf5ca4c);
-        mat.emissive.setHex(0xf5ca4c);
+        mat.emissive.setHex(0xd97706);
       }
     }
     for (let i = cIdx; i < this.collectPool.length; i++) this.collectPool[i].visible = false;
