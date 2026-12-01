@@ -10,7 +10,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          phaser: ['phaser'],
+          three: ['three'],
           firebase: ['firebase/app', 'firebase/firestore'],
         },
       },

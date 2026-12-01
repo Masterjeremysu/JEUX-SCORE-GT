@@ -1,5 +1,5 @@
 import { DIFFICULTIES, type DifficultyId, type SkinId } from '../config/constants';
-import { getSkinDef } from './VehicleRenderer';
+import { getSkinDef } from '../rendering3d/Vehicle3D';
 
 export interface RecordCardPayload {
   playerName: string;
