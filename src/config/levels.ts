@@ -73,7 +73,7 @@ export const LEVELS: LevelDef[] = [
   { num: 17, name: 'Onde Laser • Cyber-Néon', biome: 'geometry', mode: 'wave', dur: 23, speed: 570, boss: null },
   { num: 18, name: 'Pôle Industrie • À l’Envers', biome: 'night_indus', mode: 'inverted', dur: 23, speed: 585, boss: null },
   { num: 19, name: 'Orbite Spatiale (Fusée)', biome: 'space', mode: 'rocket', dur: 23, speed: 585, boss: null },
-  { num: 20, name: 'Boss • LE BUG (ERP-404)', biome: 'follow_gt', mode: 'cube', dur: 99, speed: 585, boss: 'erp_bug' },
+  { num: 20, name: 'Boss • LE BUG (SSO-404)', biome: 'follow_gt', mode: 'cube', dur: 99, speed: 585, boss: 'erp_bug' },
   // CH.5 — Maîtrise & Graal 25 Ans (615 -> 665 px/s)
   { num: 21, name: 'Base Défense • Alerte', biome: 'defense', mode: 'cube', dur: 24, speed: 615, boss: null },
   { num: 22, name: 'CEA Wafer • Onde Hyper', biome: 'cea_wafer', mode: 'wave', dur: 24, speed: 620, boss: null },
@@ -134,8 +134,8 @@ export const BOSS_CONFIGS: Record<BossId, BossConfig> = {
   },
   erp_bug: {
     id: 'erp_bug',
-    name: '👾 LE BUG • ERREUR STOCK 404',
-    tag: 'BUG-404',
+    name: '👾 LE BUG • CONNEXION SSO EXPIRÉE (404)',
+    tag: 'SSO-404',
     baseHp: 9,
     bonusPts: 750,
     color: '#2c4da6',

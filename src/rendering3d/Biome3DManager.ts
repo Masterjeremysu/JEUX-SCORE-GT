@@ -376,13 +376,20 @@ export class Biome3DManager {
 
     // Barcode + Red Scanner Laser
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(306, 152, 182, 114);
+    ctx.fillRect(306, 152, 182, 86);
     ctx.fillStyle = '#0f172a';
     for (let k = 0; k < 22; k++) {
-      ctx.fillRect(318 + k * 7.5, 164, k % 3 === 0 ? 5 : 2.5, 88);
+      ctx.fillRect(318 + k * 7.5, 160, k % 3 === 0 ? 5 : 2.5, 70);
     }
     ctx.fillStyle = '#ef4444';
-    ctx.fillRect(298, 206, 198, 6);
+    ctx.fillRect(298, 192, 198, 5);
+
+    // Humorous SSO Login Banner!
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(18, 250, 476, 32);
+    ctx.fillStyle = '#050d1c';
+    ctx.font = '900 15px system-ui, sans-serif';
+    ctx.fillText('🔐 CONNEXION SSO : SESSION EXPIRÉE — RECONNECTEZ-VOUS !', 28, 271);
 
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
