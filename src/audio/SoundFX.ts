@@ -403,6 +403,7 @@ class SoundFXEngine {
   public startMusic(biome: BiomeId | 'menu_chill', bossId?: BossId | boolean): void {
     if (bossId === 'oht_arm') this.currentTrackId = 'boss_oht';
     else if (bossId === 'mega_drone') this.currentTrackId = 'boss_drone';
+    else if (bossId === 'erp_bug') this.currentTrackId = 'boss_drone';
     else if (bossId === 'titan_25') this.currentTrackId = 'boss_titan';
     else if (bossId === true) this.currentTrackId = 'boss_oht';
     else this.currentTrackId = biome;

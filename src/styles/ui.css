@@ -1002,6 +1002,45 @@ body.kbd-open .gt-modal-backdrop {
   letter-spacing: 0.6px;
 }
 
+.gt-tv-qr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(5, 13, 28, 0.84);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 14px;
+  padding: 8px 10px;
+}
+
+.gt-tv-qr img {
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.gt-tv-qr strong {
+  display: block;
+  font-size: 11px;
+  color: #38bdf8;
+  letter-spacing: 0.4px;
+  margin-bottom: 2px;
+}
+
+.gt-tv-qr span {
+  display: block;
+  font-size: 10px;
+  color: #cbd5e1;
+  line-height: 1.25;
+}
+
+@media (max-height: 540px), (max-width: 920px) {
+  .gt-tv-qr {
+    display: none;
+  }
+}
+
 /* Slide-in Right Drawer (Levels / 100% / Options / Help) */
 .gt-drawer {
   position: fixed;

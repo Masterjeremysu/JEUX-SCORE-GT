@@ -165,6 +165,7 @@ export class GameApp3D {
   private ended = false;
   private modalOpen = false;
   private autoRetryTimer = 0;
+  private idleMenuSec = 0;
   private hudDirtyAcc = 0;
 
   private lastFrameMs = performance.now();
@@ -264,6 +265,13 @@ export class GameApp3D {
     });
     profileService.onToast((t) => this.showToast(t));
 
+    // Reset 45s TV Attract Mode timer on any user interaction
+    const resetIdle = () => {
+      this.idleMenuSec = 0;
+    };
+    window.addEventListener('pointerdown', resetIdle, { passive: true });
+    window.addEventListener('keydown', resetIdle, { passive: true });
+
     this.renderTitleScreen();
     requestAnimationFrame((now) => this.loop(now));
   }
@@ -298,6 +306,16 @@ export class GameApp3D {
 
   private updateTitleShowcase(dt: number): void {
     this.timeSec += dt;
+    if (this.drawer === 'none') {
+      this.idleMenuSec += dt;
+      if (this.idleMenuSec >= 45) {
+        this.idleMenuSec = 0;
+        this.startRun({ levelIdx: 0, isDemo: true });
+        return;
+      }
+    } else {
+      this.idleMenuSec = 0;
+    }
     this.turntableMesh.visible = false;
     const biome = MENU_BIOMES[Math.floor(this.timeSec / 7.5) % MENU_BIOMES.length];
     this.biome3D.setBiome(biome);
@@ -1218,7 +1236,7 @@ export class GameApp3D {
     }
 
     if (this.runOpts.isBossRush) {
-      const stages = [7, 15, 22];
+      const stages = [7, 15, 19, 22];
       this.bossRushStage++;
       if (this.bossRushStage < stages.length) {
         this.startLevel(stages[this.bossRushStage], true);
@@ -1396,7 +1414,7 @@ export class GameApp3D {
             <img src="./logo-25ans.png" alt="GT Logistics 25 Ans" class="gt-logo-hero" />
             <div>
               <h1>JEUX SCORE GT <span class="gt-tag-25">25 ANS</span></h1>
-              <p>ÉDITION 3D VOXEL • 25 NIVEAUX • 6 MODES • 3 BOSS</p>
+              <p>ÉDITION 3D VOXEL • 25 NIVEAUX • 6 MODES • 4 BOSS</p>
             </div>
           </div>
           <div class="gt-header-pills">
@@ -1460,6 +1478,13 @@ export class GameApp3D {
                 ? '<p class="gt-muted">Aucun score — soyez le #1 !</p>'
                 : top5.map((e, i) => `<div class="gt-lb-row"><span>#${i + 1} ${e.name}</span><strong>${e.score.toLocaleString('fr-FR')}</strong></div>`).join('')
             }
+          </div>
+          <div class="gt-tv-qr">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=84x84&margin=4&data=https%3A%2F%2Fjeux-score-gt-v2.vercel.app" alt="QR Code Mobile" width="68" height="68" loading="lazy" />
+            <div>
+              <strong>📱 JOUER SUR MOBILE</strong>
+              <span>Scannez pour votre propre profil &amp; garage !</span>
+            </div>
           </div>
         </aside>
 

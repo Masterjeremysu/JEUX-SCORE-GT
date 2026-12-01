@@ -19,6 +19,8 @@ export class Boss3D {
   private readonly ohtGroup = new THREE.Group();
   private readonly droneGroup = new THREE.Group();
   private readonly titanGroup = new THREE.Group();
+  private readonly bugGroup = new THREE.Group();
+  private readonly bugGlitchCubes: THREE.Mesh[] = [];
 
   private readonly droneRotors: THREE.Mesh[] = [];
   private readonly titanShield: THREE.Mesh;
@@ -135,6 +137,29 @@ export class Boss3D {
     );
     this.titanGroup.add(this.titanShield);
 
+    // 4. BOSS 4 — 👾 LE BUG • ERREUR STOCK 404 (Follow GT Cyber-Glitch Insect!)
+    const bugShell = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.5, 2.8), matNavy);
+    const bugStripe = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.45, 2.9), matCrimsonGlow);
+    const bugEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.75, 0.75), matCrimsonGlow);
+    bugEyeL.position.set(-1.65, 0.45, 0.65);
+    const bugEyeR = bugEyeL.clone();
+    bugEyeR.position.z = -0.65;
+    // Cyber antennae + glitch mandibles
+    const antL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.8, 0.18), matCyan);
+    antL.position.set(-1.1, 1.9, 0.65);
+    antL.rotation.z = 0.4;
+    const antR = antL.clone();
+    antR.position.z = -0.65;
+    this.bugGroup.add(bugShell, bugStripe, bugEyeL, bugEyeR, antL, antR);
+
+    // Orbiting glitch 404 voxels around LE BUG!
+    const glitchGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55);
+    for (let i = 0; i < 6; i++) {
+      const gc = new THREE.Mesh(glitchGeo, i % 2 === 0 ? matCrimsonGlow : matCyan);
+      this.bugGlitchCubes.push(gc);
+      this.bugGroup.add(gc);
+    }
+
     // Laser targeting telegraph beam
     this.laserTelegraph = new THREE.Mesh(
       new THREE.CylinderGeometry(0.1, 0.1, 56, 8),
@@ -147,7 +172,7 @@ export class Boss3D {
     this.bossLight = new THREE.PointLight(0x38bdf8, 6, 26);
     this.bossLight.position.set(-2.5, 0, 2);
 
-    this.root.add(this.ohtGroup, this.droneGroup, this.titanGroup, this.laserTelegraph, this.bossLight);
+    this.root.add(this.ohtGroup, this.droneGroup, this.titanGroup, this.bugGroup, this.laserTelegraph, this.bossLight);
     this.root.visible = false;
     scene.add(this.root);
   }
@@ -163,9 +188,11 @@ export class Boss3D {
     this.ohtGroup.visible = id === 'oht_arm';
     this.droneGroup.visible = id === 'mega_drone';
     this.titanGroup.visible = id === 'titan_25';
+    this.bugGroup.visible = id === 'erp_bug';
 
     const recoil = boss.hitFlash > 0 ? boss.hitFlash * 6.5 : 0;
-    this.root.position.set(toWorldX(boss.x) + recoil, toWorldY(boss.y), 0);
+    const glitchJitter = id === 'erp_bug' && Math.sin(time * 28) > 0.85 ? (Math.random() - 0.5) * 0.7 : 0;
+    this.root.position.set(toWorldX(boss.x) + recoil + glitchJitter, toWorldY(boss.y), 0);
     this.root.rotation.z = Math.sin(time * 3.2) * 0.08;
     this.root.rotation.y = Math.sin(time * 1.8) * 0.14;
 
@@ -175,6 +202,13 @@ export class Boss3D {
       this.titanShield.visible = boss.shieldActive;
       this.titanShield.rotation.y = time * 1.8;
       this.titanShield.rotation.x = time * 1.1;
+    } else if (id === 'erp_bug') {
+      this.bugGlitchCubes.forEach((gc, i) => {
+        const a = time * 4.5 + (i * Math.PI * 2) / 6;
+        gc.position.set(Math.cos(a) * 2.9, Math.sin(a * 1.3) * 2.1, Math.sin(a) * 1.6);
+        gc.rotation.x = time * 5;
+        gc.rotation.y = time * 6;
+      });
     }
 
     // Laser telegraph pulse

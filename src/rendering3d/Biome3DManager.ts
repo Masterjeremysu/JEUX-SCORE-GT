@@ -142,37 +142,64 @@ export class Biome3DManager {
 
   private createFollowWmsTexture(): THREE.CanvasTexture {
     const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 160;
+    c.width = 512;
+    c.height = 300;
     const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#071436';
-    ctx.fillRect(0, 0, 256, 160);
-    ctx.fillStyle = '#1e3a8a';
-    ctx.fillRect(0, 0, 256, 30);
+    // Modern ERP Glass Dashboard
+    ctx.fillStyle = '#06122e';
+    ctx.fillRect(0, 0, 512, 300);
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, 506, 294);
+
+    // Header bar
+    ctx.fillStyle = '#2c4da6';
+    ctx.fillRect(6, 6, 500, 48);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 13px system-ui, sans-serif';
-    ctx.fillText('FOLLOW BY GT • WMS', 12, 20);
+    ctx.font = '900 22px system-ui, sans-serif';
+    ctx.fillText('FOLLOW BY GT • ERP STOCK', 20, 38);
+
     // Official red "cea" badge
     ctx.fillStyle = '#e30613';
-    ctx.fillRect(198, 4, 48, 22);
+    ctx.fillRect(422, 12, 72, 36);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 14px system-ui, sans-serif';
-    ctx.fillText('cea', 210, 20);
-    // Data bars
-    for (let i = 0; i < 6; i++) {
+    ctx.font = '900 24px system-ui, sans-serif';
+    ctx.fillText('cea', 437, 38);
+
+    // Live Stock KPI Cards
+    const kpis = [
+      { label: 'STOCK TEMPS RÉEL', val: '99.98 %', col: '#4ade80' },
+      { label: 'PALETTES / JOUR', val: '12 450', col: '#f5ca4c' },
+      { label: 'TRAÇABILITÉ RFID', val: 'SYNC OK', col: '#38bdf8' },
+    ];
+    kpis.forEach((k, i) => {
+      const kx = 18 + i * 160;
+      ctx.fillStyle = 'rgba(30, 58, 138, 0.55)';
+      ctx.fillRect(kx, 68, 148, 66);
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.fillText(k.label, kx + 10, 88);
+      ctx.fillStyle = k.col;
+      ctx.font = '900 22px system-ui, sans-serif';
+      ctx.fillText(k.val, kx + 10, 120);
+    });
+
+    // Inventory Bar Chart
+    for (let i = 0; i < 8; i++) {
       ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#f5ca4c';
-      const h = 28 + ((i * 29) % 62);
-      ctx.fillRect(16 + i * 22, 128 - h, 14, h);
+      const h = 34 + ((i * 37) % 92);
+      ctx.fillRect(22 + i * 32, 266 - h, 20, h);
     }
-    // Barcode + red laser
+
+    // Barcode + Red Scanner Laser
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(160, 48, 80, 58);
+    ctx.fillRect(306, 152, 182, 114);
     ctx.fillStyle = '#0f172a';
-    for (let k = 0; k < 12; k++) {
-      ctx.fillRect(166 + k * 6, 54, k % 3 === 0 ? 4 : 2, 46);
+    for (let k = 0; k < 22; k++) {
+      ctx.fillRect(318 + k * 7.5, 164, k % 3 === 0 ? 5 : 2.5, 88);
     }
     ctx.fillStyle = '#ef4444';
-    ctx.fillRect(154, 76, 92, 4);
+    ctx.fillRect(298, 206, 198, 6);
 
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
