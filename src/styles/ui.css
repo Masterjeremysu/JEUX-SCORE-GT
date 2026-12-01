@@ -2539,3 +2539,299 @@ body.kbd-open .gt-modal-backdrop {
     font-size: 26px;
   }
 }
+
+/* ============================================================================
+   AAA MISSIONS & TROPHIES REDESIGN (2-Tab Clean Layout + Custom Scrollbar)
+   ============================================================================ */
+.gt-drawer::-webkit-scrollbar { width: 6px; }
+.gt-drawer::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 999px; }
+.gt-drawer::-webkit-scrollbar-thumb { background: rgba(245, 202, 76, 0.45); border-radius: 999px; }
+
+.gt-missions-pro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gt-plat-hero {
+  background: linear-gradient(135deg, rgba(15, 29, 56, 0.92), rgba(30, 58, 138, 0.45));
+  border: 1px solid rgba(245, 202, 76, 0.4);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.gt-plat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.gt-plat-kicker {
+  display: block;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #38bdf8;
+}
+
+.gt-plat-top h3 {
+  font-size: 15px;
+  color: var(--gt-gold);
+  margin: 0;
+}
+
+.gt-plat-pct {
+  font-size: 24px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(245, 202, 76, 0.55);
+}
+
+.gt-plat-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.gt-plat-stats strong {
+  color: #ffffff;
+}
+
+.gt-m-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gt-m-tab {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gt-m-tab.active {
+  background: linear-gradient(135deg, rgba(245, 202, 76, 0.22), rgba(227, 6, 19, 0.18));
+  border-color: var(--gt-gold);
+  color: #ffffff;
+}
+
+.gt-m-section {
+  background: rgba(10, 20, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.gt-m-sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.gt-m-sec-head h4 {
+  font-size: 12px;
+  color: var(--gt-gold);
+  letter-spacing: 0.5px;
+}
+
+.gt-m-sec-head span {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.gt-km-val {
+  font-size: 13px;
+  color: #38bdf8;
+}
+
+.gt-daily-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gt-daily-card {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+
+.gt-daily-card.done {
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(20, 83, 45, 0.28);
+}
+
+.gt-daily-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.gt-daily-head strong {
+  font-size: 12px;
+  color: #f8fafc;
+}
+
+.gt-daily-reward {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gt-gold);
+  background: rgba(245, 202, 76, 0.14);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.gt-daily-reward.done {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.16);
+}
+
+.gt-daily-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gt-daily-bar {
+  flex: 1;
+  height: 7px;
+  background: rgba(15, 23, 42, 0.9);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.gt-daily-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #4ade80);
+  border-radius: 999px;
+}
+
+.gt-daily-bar-row small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  min-width: 34px;
+  text-align: right;
+}
+
+.gt-km-grid-pro {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.gt-km-node {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gt-km-node.done {
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(20, 83, 45, 0.28);
+}
+
+.gt-km-dist {
+  font-size: 10px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.gt-km-node strong {
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.gt-km-node small {
+  font-size: 10px;
+  color: var(--gt-gold);
+}
+
+.gt-km-node.done small {
+  color: #4ade80;
+}
+
+.gt-trophy-grid-pro {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.gt-trophy-pro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 11px;
+  padding: 9px 10px;
+  opacity: 0.62;
+}
+
+.gt-trophy-pro.unlocked {
+  opacity: 1;
+  border-color: rgba(245, 202, 76, 0.65);
+  background: linear-gradient(135deg, rgba(245, 202, 76, 0.14), rgba(15, 23, 42, 0.85));
+}
+
+.gt-tp-ico {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.gt-tp-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.gt-tp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.gt-tp-head strong {
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.gt-tp-badge {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--gt-gold);
+  background: rgba(245, 202, 76, 0.15);
+  padding: 1px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.gt-tp-badge.ok {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.18);
+}
+
+.gt-tp-body small {
+  display: block;
+  font-size: 10px;
+  color: #94a3b8;
+  margin-top: 2px;
+  line-height: 1.25;
+}

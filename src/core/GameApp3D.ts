@@ -93,6 +93,7 @@ export class GameApp3D {
 
   private view: AppView = 'menu';
   private drawer: DrawerTab = 'none';
+  private missionsTab: 'daily' | 'trophies' = 'daily';
   private garageTab: 'skins' | 'skills' = 'skins';
   private garagePreviewMode: PlayMode = 'cube';
   private garagePreviewSkin: SkinId | null = null;
@@ -323,11 +324,29 @@ export class GameApp3D {
 
     this.p1.alive = true;
     this.p1.mode = 'cube';
+    this.p1.gravityDir = 1;
+    this.p1.waveTrail = [];
     this.p1.x = 640;
     this.p1.y = GROUND_Y - this.p1.h;
     this.p1.rotation = 0;
     this.p1.scaleX = 1;
     this.p1.scaleY = 1;
+    if (
+      this.obstacles.length ||
+      this.collectibles.length ||
+      this.pads.length ||
+      this.orbs.length ||
+      this.portals.length ||
+      this.projectiles.length
+    ) {
+      this.obstacles = [];
+      this.collectibles = [];
+      this.pads = [];
+      this.orbs = [];
+      this.portals = [];
+      this.projectiles = [];
+      this.world3D.sync([], [], [], [], [], [], 0, this.timeSec);
+    }
     this.p1Mesh.sync(
       this.p1,
       profileService.getProfile().skinId,
@@ -1787,16 +1806,86 @@ export class GameApp3D {
     if (this.drawer === 'missions') {
       const missions = profileService.getDailyMissions();
       const km = (profile.pilotStats.distanceM || 0) / 1000;
-      return `${closeBtn}<div class="gt-missions-wrap">
-        <div class="gt-panel"><h3>${cs.isPlatinum ? '👑 PLATINE 100 % !' : `🏆 100 % PLATINE : ${cs.pct} %`}</h3>
+      const unlockedCount = Object.keys(profile.unlockedBadges).length;
+      const kmPct = Math.min(100, (km / 100) * 100);
+      return `${closeBtn}
+      <div class="gt-missions-pro">
+        <div class="gt-plat-hero">
+          <div class="gt-plat-top">
+            <div>
+              <span class="gt-plat-kicker">PROGRESSION GLOBALE</span>
+              <h3>${cs.isPlatinum ? '👑 PLATINE 100 % !' : '🏆 OBJECTIF 100 % PLATINE'}</h3>
+            </div>
+            <div class="gt-plat-pct">${cs.pct}%</div>
+          </div>
           <div class="gt-progress-bar"><div style="width:${cs.pct}%"></div></div>
-          <p class="gt-sub">Niveaux ${cs.lvDone}/${cs.totalLevels} • Pièces ${cs.totalCoins}/${cs.maxCoins} • Or 🥇 ${cs.goldMedals} • Trophées ${cs.badgeDone}/${cs.badgeTotal}</p></div>
-        <div class="gt-panel"><h3>🛣️ ODOMÈTRE — ${km.toFixed(2)} KM</h3>
-          <div class="gt-km-row">${KM_MILESTONES.map((m) => `<div class="gt-km-chip ${km >= m.km ? 'done' : ''}"><strong>${m.km} km</strong><span>${m.label}</span><small>+${m.reward} ★</small></div>`).join('')}</div></div>
-        <div class="gt-panel"><h3>📅 MISSIONS DU JOUR</h3>
-          <div class="gt-km-row">${MISSION_DEFS.map((m) => { const cur = missions[m.id] || { progress: 0, claimed: false }; return `<div class="gt-km-chip ${cur.claimed ? 'done' : ''}"><strong>${m.title}</strong><span>${cur.progress}/${m.target}</span><small>+${m.reward} ★</small></div>`; }).join('')}</div></div>
-        <div class="gt-panel"><h3>🏅 LES 12 TROPHÉES</h3>
-          <div class="gt-trophy-grid">${TROPHY_LIST.map((t) => `<div class="gt-trophy-card ${profile.unlockedBadges[t.id] ? 'unlocked' : ''}"><span>${t.icon}</span><div><strong>${t.title}</strong><small>${t.desc} (+${t.reward} ★)</small></div></div>`).join('')}</div></div>
+          <div class="gt-plat-stats">
+            <span>🗺 Niveaux <strong>${cs.lvDone}/${cs.totalLevels}</strong></span>
+            <span>⭐ Pièces <strong>${cs.totalCoins}/${cs.maxCoins}</strong></span>
+            <span>🥇 Or <strong>${cs.goldMedals}</strong></span>
+            <span>🏅 Trophées <strong>${cs.badgeDone}/${cs.badgeTotal}</strong></span>
+          </div>
+        </div>
+
+        <div class="gt-m-tabs">
+          <button class="gt-m-tab ${this.missionsTab === 'daily' ? 'active' : ''}" data-mtab="daily">📅 MISSIONS DU JOUR &amp; KM</button>
+          <button class="gt-m-tab ${this.missionsTab === 'trophies' ? 'active' : ''}" data-mtab="trophies">🏅 LES 12 TROPHÉES (${unlockedCount}/12)</button>
+        </div>
+
+        ${
+          this.missionsTab === 'daily'
+            ? `
+          <div class="gt-m-section">
+            <div class="gt-m-sec-head"><h4>📅 DÉFIS QUOTIDIENS</h4><span>Réinitialisés chaque jour</span></div>
+            <div class="gt-daily-list">
+              ${MISSION_DEFS.map((m) => {
+                const cur = missions[m.id] || { progress: 0, claimed: false };
+                const pct = Math.min(100, Math.round((cur.progress / m.target) * 100));
+                return `
+                  <div class="gt-daily-card ${cur.claimed ? 'done' : ''}">
+                    <div class="gt-daily-head">
+                      <strong>${m.title}</strong>
+                      <span class="gt-daily-reward ${cur.claimed ? 'done' : ''}">${cur.claimed ? '✓ GAGNÉ' : `+${m.reward} ★`}</span>
+                    </div>
+                    <div class="gt-daily-bar-row">
+                      <div class="gt-daily-bar"><div style="width:${pct}%"></div></div>
+                      <small>${Math.min(cur.progress, m.target)} / ${m.target}</small>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="gt-m-section">
+            <div class="gt-m-sec-head"><h4>🛣️ ODOMÈTRE GT LOGISTICS</h4><strong class="gt-km-val">${km.toFixed(2)} KM</strong></div>
+            <div class="gt-daily-bar" style="margin-bottom:10px"><div style="width:${kmPct}%"></div></div>
+            <div class="gt-km-grid-pro">
+              ${KM_MILESTONES.map((m) => `
+                <div class="gt-km-node ${km >= m.km ? 'done' : ''}">
+                  <span class="gt-km-dist">${m.km} km</span>
+                  <strong>${m.label}</strong>
+                  <small>${km >= m.km ? '✓ Débloqué' : `+${m.reward} ★`}</small>
+                </div>`).join('')}
+            </div>
+          </div>`
+            : `
+          <div class="gt-trophy-grid-pro">
+            ${TROPHY_LIST.map((t) => {
+              const ok = Boolean(profile.unlockedBadges[t.id]);
+              return `
+                <div class="gt-trophy-pro ${ok ? 'unlocked' : ''}">
+                  <span class="gt-tp-ico">${t.icon}</span>
+                  <div class="gt-tp-body">
+                    <div class="gt-tp-head">
+                      <strong>${t.title}</strong>
+                      <span class="gt-tp-badge ${ok ? 'ok' : ''}">${ok ? '✓' : `+${t.reward}★`}</span>
+                    </div>
+                    <small>${t.desc}</small>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>`
+        }
       </div>`;
     }
 
@@ -1866,6 +1955,13 @@ export class GameApp3D {
     this.uiOverlay.querySelector('#btnOpenOptions')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'options'; this.renderTitleScreen(); });
     this.uiOverlay.querySelector('#btnOpenHelp')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'help'; this.renderTitleScreen(); });
     this.uiOverlay.querySelector('#btnCloseDrawer')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'none'; this.renderTitleScreen(); });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-mtab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.playClick();
+        this.missionsTab = (b.dataset.mtab as 'daily' | 'trophies') || 'daily';
+        this.renderTitleScreen();
+      });
+    });
     this.uiOverlay.querySelector('#btnPlayDaily')?.addEventListener('click', () => {
       sfx.unlock();
       // Daily Challenge: shared date seed, starts at Chapter 2/3 mix for instant fun!
