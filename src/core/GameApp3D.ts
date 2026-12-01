@@ -1054,6 +1054,15 @@ export class GameApp3D {
   private handlePlayerHit(p: PlayerPhysicsState, isP2: boolean): void {
     if (p.invulnTimer > 0) return;
 
+    // In Demo TV mode, the AI never dies stupidly — it triggers a cool Auto-Phase Shield & keeps showcasing all 25 levels!
+    if (this.runOpts.isDemo) {
+      p.invulnTimer = 1.25;
+      p.vy = -p.gravityDir * 520;
+      this.obstacles = this.obstacles.filter((o) => o.x > p.x + 180 || o.x + o.w < p.x - 40);
+      this.world3D.spawnBurst(p.x + p.w * 0.5, p.y + p.h * 0.5, 18, 0x22d3ee);
+      return;
+    }
+
     if (p.hasShield) {
       p.hasShield = false;
       if (p.extraShields > 0) {
