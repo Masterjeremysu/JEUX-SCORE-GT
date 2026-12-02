@@ -3406,3 +3406,30 @@ body.gt-perf-mode * {
     font-size: 9px !important;
   }
 }
+
+/* ============================================================================
+   QA VISUAL POLISH — Zero empty voids, single-line pills & clean Options grid
+   ============================================================================ */
+.gt-diff-pill {
+  white-space: nowrap;
+}
+
+.gt-drawer {
+  bottom: auto !important;
+  max-height: calc(100dvh - 104px);
+}
+
+@media (max-height: 560px), (max-width: 960px) and (orientation: landscape) {
+  .gt-drawer {
+    max-height: calc(100dvh - 54px) !important;
+  }
+
+  .gt-play-hub {
+    justify-content: flex-start !important;
+    gap: 10px !important;
+  }
+
+  .gt-opt-card:last-child {
+    grid-column: span 2;
+  }
+}

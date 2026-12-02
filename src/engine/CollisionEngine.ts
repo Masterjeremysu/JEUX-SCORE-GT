@@ -68,15 +68,15 @@ export class CollisionEngine {
       const horizOverlap = p.x + p.w - 6 > o.x && p.x + 6 < o.x + o.w;
       if (!horizOverlap) return null;
 
-      if (p.gravityDir === 1 && p.vy >= 0 && prevBottom <= o.y + 20 && p.y + p.h >= o.y) {
+      if (p.gravityDir === 1 && p.vy >= 0 && prevBottom <= o.y + 22 && p.y + p.h >= o.y) {
         if (o.kind === 'fragile_block' && o.steppedTimer === undefined) {
-          o.steppedTimer = 0.38;
+          o.steppedTimer = 0.52;
         }
         return { obstacle: o, lethal: false, landingY: o.y - p.h };
       }
-      if (p.gravityDir === -1 && p.vy <= 0 && prevTop >= o.y + o.h - 20 && p.y <= o.y + o.h) {
+      if (p.gravityDir === -1 && p.vy <= 0 && prevTop >= o.y + o.h - 22 && p.y <= o.y + o.h) {
         if (o.kind === 'fragile_block' && o.steppedTimer === undefined) {
-          o.steppedTimer = 0.38;
+          o.steppedTimer = 0.52;
         }
         return { obstacle: o, lethal: false, landingY: o.y + o.h };
       }
