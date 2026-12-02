@@ -3109,3 +3109,95 @@ body.gt-perf-mode * {
   color: #94a3b8;
   margin-top: 2px;
 }
+
+/* ============================================================================
+   ZERO-SCROLL AUTO-ADAPTIVE SUBMENUS (Mobile Landscape, Tablet, PC, TV 55")
+   ============================================================================ */
+@media (max-height: 560px), (max-width: 960px) and (orientation: landscape) {
+  .gt-drawer {
+    top: 46px !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: 8px !important;
+    width: auto !important;
+    padding: 10px 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: auto;
+  }
+
+  .gt-drawer-head {
+    margin-bottom: 6px !important;
+    padding-bottom: 6px !important;
+  }
+
+  .gt-drawer-head h3 {
+    font-size: 13px !important;
+  }
+
+  .gt-play-hub {
+    flex: 1;
+    gap: 7px !important;
+    justify-content: space-between;
+  }
+
+  .gt-play-hero-row {
+    grid-template-columns: 1.5fr 1fr !important;
+    gap: 7px !important;
+  }
+
+  .gt-play-hero-btn {
+    padding: 8px 12px !important;
+    gap: 10px !important;
+    border-radius: 10px !important;
+  }
+
+  .gt-ph-ico {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 8px !important;
+  }
+
+  .gt-play-hero-btn strong {
+    font-size: 13px !important;
+  }
+
+  .gt-play-hero-btn small {
+    font-size: 9px !important;
+  }
+
+  .gt-play-map-btn {
+    padding: 7px 10px !important;
+    border-radius: 10px !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+  }
+
+  .gt-play-map-btn strong {
+    font-size: 11px !important;
+  }
+
+  .gt-play-map-btn small {
+    display: none !important;
+  }
+
+  .gt-mode-grid-pro {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 6px !important;
+  }
+
+  .gt-mode-card-pro {
+    padding: 7px 8px !important;
+    gap: 7px !important;
+    border-radius: 9px !important;
+  }
+
+  .gt-mode-card-pro strong {
+    font-size: 10px !important;
+    line-height: 1.15;
+  }
+
+  .gt-mode-card-pro small {
+    display: none !important;
+  }
+}
