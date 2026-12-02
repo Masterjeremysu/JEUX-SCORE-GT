@@ -405,6 +405,27 @@ class ProfileService {
     });
     return init;
   }
+
+  public exportSaveCode(): string {
+    const payload = { n: this.store.active, p: this.getProfile() };
+    return 'GT25-' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  }
+
+  public importSaveCode(raw: string): boolean {
+    try {
+      const cleaned = raw.trim().replace(/^GT25-/, '');
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(cleaned)))) as { n?: string; p?: ProfileData };
+      if (!parsed || !parsed.p || typeof parsed.p.bankedTickets !== 'number') return false;
+      const name = (parsed.n || this.store.active || 'Pilote GT').slice(0, 18);
+      this.store.map[name] = { ...createDefaultProfile(), ...parsed.p };
+      this.store.active = name;
+      this.save();
+      this.emitToast('💾', 'Profil importé !', `Bienvenue ${name} (★ ${parsed.p.bankedTickets})`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 export const profileService = new ProfileService();

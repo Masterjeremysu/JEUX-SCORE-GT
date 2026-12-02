@@ -1996,6 +1996,13 @@ export class GameApp3D {
         ${toggle('shake', '📳 Tremblements Caméra 3D', 'Impacts Boss, Dash EMP et téléportations', settings.shake, 'ON', 'OFF')}
         ${toggle('tvPerfMode', '⚡ Mode Performance TV (60 FPS)', 'Coupe le Bloom & le flou CSS pour Smart TV / petits PC', Boolean(settings.tvPerfMode), '60 FPS', 'AUTO')}
         ${toggle('showFps', '📊 Compteur FPS', 'Affiche les images par seconde en HUD', settings.showFps, 'ON', 'OFF')}
+        <div class="gt-opt-card is-on">
+          <div><strong>💾 Transfert de Profil (Mobile ↔ PC)</strong><small>Copiez ou importez votre code de sauvegarde GT25</small></div>
+          <div style="display:flex;gap:6px">
+            <button class="gt-btn" id="btnExportSave" type="button">📋 COPIER</button>
+            <button class="gt-btn primary" id="btnImportSave" type="button">📥 IMPORTER</button>
+          </div>
+        </div>
       </div>`;
     }
 
@@ -2075,6 +2082,20 @@ export class GameApp3D {
       this.camRig.cyclePreset();
       sfx.playClick();
       this.renderTitleScreen();
+    });
+    this.uiOverlay.querySelector('#btnExportSave')?.addEventListener('click', () => {
+      const code = profileService.exportSaveCode();
+      navigator.clipboard?.writeText(code).catch(() => {});
+      this.showToast({ icon: '📋', title: 'Code GT25 copié !', desc: 'Collez-le sur un autre appareil dans Options → Importer.' });
+    });
+    this.uiOverlay.querySelector('#btnImportSave')?.addEventListener('click', () => {
+      const code = window.prompt('Collez votre code de sauvegarde GT25-... :');
+      if (code && profileService.importSaveCode(code)) {
+        sfx.playNewRecord();
+        this.renderTitleScreen();
+      } else if (code) {
+        this.showToast({ icon: '⚠️', title: 'Code invalide', desc: 'Vérifiez que tout le code GT25-... est bien collé.' });
+      }
     });
     this.uiOverlay.querySelector<HTMLSelectElement>('#selJukebox')?.addEventListener('change', (e) => {
       const val = (e.target as HTMLSelectElement).value as TrackId | 'auto';

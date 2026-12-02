@@ -1,0 +1,14 @@
+{
+  "appId": "com.gtlogistics.scoregt25",
+  "appName": "JEUX SCORE GT 25 Ans",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#050d1c",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "backgroundColor": "#050d1c",
+    "contentInset": "always"
+  }
+}

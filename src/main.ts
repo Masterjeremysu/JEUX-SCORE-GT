@@ -20,3 +20,10 @@ const container = document.getElementById('game-container')!;
 const uiOverlay = document.getElementById('ui-overlay')!;
 
 new GameApp3D(container, uiOverlay);
+
+// Register Offline PWA Service Worker
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
