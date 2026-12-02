@@ -1137,12 +1137,15 @@ export class GameApp3D {
         if (!o.destroyed && !o.nearMissed && o.x + o.w < p.x && Math.abs(o.y - p.y) < 95) {
           o.nearMissed = true;
           this.combo++;
-          this.score += 25;
-          this.styleScore += 8;
+          const flowMult = this.combo >= 10 ? 3 : this.combo >= 5 ? 2 : 1;
+          this.score += 25 * flowMult;
+          this.styleScore += 8 * flowMult;
           this.addFever(9);
           this.abilityCharge = Math.min(100, this.abilityCharge + 8);
           sfx.playNearMiss();
-          if (this.combo % 3 === 0) this.spawnFloatingPopup(`⚡ FRÔLEMENT ×${this.combo} !`, '#f5ca4c');
+          if (this.combo === 5) this.spawnFloatingPopup('FLOW ×2 !', '#38bdf8');
+          else if (this.combo === 10) this.spawnFloatingPopup('OVERDRIVE ×3 !', '#f5ca4c');
+          else if (this.combo % 3 === 0) this.spawnFloatingPopup(`FRÔLEMENT ×${this.combo} !`, '#f5ca4c');
           if (!this.runOpts.isDemo && !this.runOpts.isPractice) {
             profileService.progressMission('nearmiss', 1);
             const st = profileService.getProfile().pilotStats;

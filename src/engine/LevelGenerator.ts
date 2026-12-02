@@ -226,6 +226,35 @@ export class LevelGenerator {
       }
     }
 
+    // 2b. Indie-Studio "Flow & Breathing" Reward Wave every 6 chunks!
+    // Releases tension after intense sequences with a joyful arc of 5 gold coins + Turbo Ring!
+    if (!isBoss && this.chunkCount > 2 && this.chunkCount % 6 === 0) {
+      const baseMidY =
+        this.currentMode === 'inverted'
+          ? CEIL_Y + 75
+          : this.currentMode === 'rocket' || this.currentMode === 'wave'
+            ? (CEIL_Y + GROUND_Y) * 0.5
+            : GROUND_Y - 78;
+      for (let i = 0; i < 5; i++) {
+        const arcY = baseMidY - Math.sin((i / 4) * Math.PI) * 58;
+        collectibles.push({
+          x: x + 70 + i * 52,
+          y: Math.max(CEIL_Y + 42, Math.min(GROUND_Y - 38, arcY)),
+          r: 14,
+          kind: 'ticket',
+          bobPhase: i * 0.6,
+        });
+      }
+      collectibles.push({
+        x: x + 365,
+        y: Math.max(CEIL_Y + 55, Math.min(GROUND_Y - 55, baseMidY - 22)),
+        r: 24,
+        kind: 'turbo_ring',
+        bobPhase: 0,
+      });
+      return { obstacles, pads, orbs, portals, collectibles, nextX: x + 440 * effGap };
+    }
+
     // 3. Follow GT Barcode Scanner bonus gate
     if (level.biome === 'follow_gt' && this.chunkCount % 3 === 0) {
       collectibles.push({ x: x + 120, y: GROUND_Y - 75, r: 22, kind: 'scanner', bobPhase: 0 });
