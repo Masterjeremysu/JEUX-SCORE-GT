@@ -3201,3 +3201,208 @@ body.gt-perf-mode * {
     display: none !important;
   }
 }
+
+/* ============================================================================
+   UNIVERSAL ZERO-SCROLL STUDIO RESPONSIVE SYSTEM
+   Covers: Options, Missions/Trophies, Guide, Merchant, Mystery Crate, Pause, End
+   ============================================================================ */
+@media (max-height: 560px), (max-width: 960px) and (orientation: landscape) {
+  /* 1. OPTIONS — 3-col compact grid, zero scroll */
+  .gt-opt-grid-pro {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+  }
+
+  .gt-opt-card {
+    padding: 6px 8px !important;
+    gap: 6px !important;
+    border-radius: 9px !important;
+  }
+
+  .gt-opt-card strong {
+    font-size: 10px !important;
+    line-height: 1.15;
+  }
+
+  .gt-opt-card small {
+    display: none !important;
+  }
+
+  .gt-switch,
+  .gt-jukebox-sel {
+    padding: 4px 7px !important;
+    font-size: 10px !important;
+    max-width: 115px;
+  }
+
+  /* 2. PROGRESSION / MISSIONS / 12 TROPHIES — zero scroll */
+  .gt-missions-pro {
+    gap: 6px !important;
+  }
+
+  .gt-plat-hero {
+    padding: 7px 10px !important;
+    border-radius: 10px !important;
+  }
+
+  .gt-plat-kicker {
+    display: none !important;
+  }
+
+  .gt-plat-top {
+    margin-bottom: 4px !important;
+  }
+
+  .gt-plat-top h3 {
+    font-size: 12px !important;
+  }
+
+  .gt-plat-pct {
+    font-size: 16px !important;
+  }
+
+  .gt-plat-stats {
+    margin-top: 4px !important;
+    font-size: 10px !important;
+    gap: 6px 10px !important;
+  }
+
+  .gt-m-tab {
+    padding: 5px 8px !important;
+    font-size: 10px !important;
+  }
+
+  .gt-m-section {
+    padding: 7px 9px !important;
+    border-radius: 10px !important;
+  }
+
+  .gt-m-sec-head {
+    margin-bottom: 5px !important;
+  }
+
+  .gt-m-sec-head h4 {
+    font-size: 10px !important;
+  }
+
+  .gt-daily-list {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+  }
+
+  .gt-daily-card {
+    padding: 6px 8px !important;
+  }
+
+  .gt-daily-head strong {
+    font-size: 10px !important;
+  }
+
+  .gt-daily-reward {
+    font-size: 9px !important;
+    padding: 1px 5px !important;
+  }
+
+  .gt-km-grid-pro {
+    grid-template-columns: repeat(6, 1fr) !important;
+    gap: 5px !important;
+  }
+
+  .gt-km-node {
+    padding: 5px 6px !important;
+  }
+
+  .gt-km-node strong {
+    font-size: 9px !important;
+  }
+
+  .gt-trophy-grid-pro {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 5px !important;
+  }
+
+  .gt-trophy-pro {
+    padding: 5px 6px !important;
+    gap: 6px !important;
+  }
+
+  .gt-tp-ico {
+    font-size: 16px !important;
+  }
+
+  .gt-tp-head strong {
+    font-size: 10px !important;
+  }
+
+  .gt-tp-body small {
+    display: none !important;
+  }
+
+  /* 3. GUIDE DES COMMANDES — compact 4-col + 3-col, zero scroll */
+  .gt-guide-keys {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 6px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .gt-key-card {
+    padding: 6px 8px !important;
+    font-size: 10px !important;
+  }
+
+  .gt-guide-modes {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+  }
+
+  .gt-mode-tile {
+    padding: 6px 8px !important;
+  }
+
+  .gt-mode-tile strong {
+    font-size: 11px !important;
+  }
+
+  .gt-mode-tile small {
+    font-size: 9px !important;
+  }
+
+  /* 4. IN-GAME MODALS (Marchand, Caisse Mystère, Pause, Fin de Partie, Profil) */
+  .gt-modal-card {
+    max-height: calc(100dvh - 16px) !important;
+    max-width: min(740px, calc(100vw - 20px)) !important;
+    padding: 12px 14px !important;
+    overflow: hidden !important;
+  }
+
+  .gt-modal-card h2 {
+    font-size: 16px !important;
+    margin-bottom: 6px !important;
+  }
+
+  .gt-loot-grid,
+  .gt-merch-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .gt-loot-card,
+  .gt-merch-item {
+    padding: 8px !important;
+  }
+
+  .gt-loot-card strong,
+  .gt-merch-item strong {
+    font-size: 11px !important;
+  }
+
+  .gt-loot-card small,
+  .gt-merch-item small {
+    font-size: 9px !important;
+  }
+}
