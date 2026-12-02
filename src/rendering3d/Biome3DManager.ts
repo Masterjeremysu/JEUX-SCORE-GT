@@ -54,6 +54,29 @@ export class Biome3DManager {
     return tex;
   }
 
+  private createSectorSignTexture(key: string, title: string, sub: string, accent: string): THREE.CanvasTexture {
+    return this.getCachedTexture(key, () => {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#091428';
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, 0, 16, 128);
+      ctx.fillRect(0, 118, 512, 10);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '900 30px system-ui, sans-serif';
+      ctx.fillText(title, 30, 56);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 18px system-ui, sans-serif';
+      ctx.fillText(sub, 30, 92);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    });
+  }
+
   private createSkyscraperTexture(): THREE.CanvasTexture {
     return this.getCachedTexture('skyscraper', () => {
       const c = document.createElement('canvas');
@@ -83,6 +106,7 @@ export class Biome3DManager {
       return tex;
     });
   }
+
 
   private createWaferTexture(): THREE.CanvasTexture {
     return this.getCachedTexture('wafer', () => {
@@ -121,6 +145,7 @@ export class Biome3DManager {
     });
   }
 
+
   private createWarehouseSignTexture(): THREE.CanvasTexture {
     return this.getCachedTexture('warehouse_sign', () => {
       const c = document.createElement('canvas');
@@ -144,6 +169,7 @@ export class Biome3DManager {
       return tex;
     });
   }
+
 
   private createEarthTexture(): THREE.CanvasTexture {
     return this.getCachedTexture('earth', () => {
@@ -180,6 +206,7 @@ export class Biome3DManager {
     });
   }
 
+
   private createPrestigeBannerTexture(): THREE.CanvasTexture {
     return this.getCachedTexture('prestige_banner', () => {
       const c = document.createElement('canvas');
@@ -207,6 +234,7 @@ export class Biome3DManager {
       return tex;
     });
   }
+
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -610,13 +638,23 @@ export class Biome3DManager {
         g.position.set(-60 + i * 18, 9.8, -12 - (i % 2) * 10);
         this.addProp(g, i % 2 === 0 ? 0.3 : 0.18, 144, 0.85);
       }
-      // Overhead OHT Cleanroom Pods
-      const podMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfacc15, emissiveIntensity: 0.4, metalness: 0.7 });
+      // Overhead OHT Cleanroom Pods + CEA Bio / Semi-Conducteurs Signage
+      const podMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfacc15, emissiveIntensity: 0.35, metalness: 0.65 });
       const podGeo = new THREE.BoxGeometry(3.2, 1.4, 1.6);
       for (let p = 0; p < 4; p++) {
         const pod = new THREE.Mesh(podGeo, podMat);
         pod.position.set(-45 + p * 34, 17.2, -10);
         this.addProp(pod, 0.7, 136);
+      }
+      const ceaSignMat = new THREE.MeshStandardMaterial({
+        map: this.createSectorSignTexture('sign_cea', 'CEA • BIOLOGIE & MICRO-ÉLEC', 'SALLE BLANCHE ISO-4 • FLUX STÉRILE', '#38bdf8'),
+        roughness: 0.3,
+      });
+      const ceaSignGeo = new THREE.BoxGeometry(11, 2.7, 0.25);
+      for (let s = 0; s < 3; s++) {
+        const sign = new THREE.Mesh(ceaSignGeo, ceaSignMat);
+        sign.position.set(-40 + s * 46, 15.2, -18);
+        this.addProp(sign, 0.22, 138);
       }
     } else if (biome === 'defense') {
       const coneMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.16 });
@@ -674,6 +712,29 @@ export class Biome3DManager {
       a350.rotation.z = -0.14; // Diagonal takeoff climb!
       a350.position.set(10, 11.5, -20);
       this.addProp(a350, 0.28, 135);
+
+      // SAFRAN / Aéronautique Hangar Signage + 3D Rotating LEAP Jet Turbine
+      const safranSignMat = new THREE.MeshStandardMaterial({
+        map: this.createSectorSignTexture('sign_safran', 'AÉROSPATIAL • SAFRAN & AIRBUS', 'LOGISTIQUE MOTEURS LEAP • KITTING', '#fbbf24'),
+        roughness: 0.3,
+      });
+      const safranGeo = new THREE.BoxGeometry(11.5, 2.8, 0.25);
+      for (let s = 0; s < 3; s++) {
+        const sign = new THREE.Mesh(safranGeo, safranSignMat);
+        sign.position.set(-42 + s * 46, 15.6, -18);
+        this.addProp(sign, 0.24, 138);
+      }
+      const turbGeo = new THREE.TorusGeometry(2.4, 0.35, 10, 24);
+      const turbHubGeo = new THREE.CylinderGeometry(0.7, 0.7, 1.2, 12);
+      for (let t = 0; t < 3; t++) {
+        const turb = new THREE.Group();
+        turb.add(new THREE.Mesh(turbGeo, archMat));
+        const hub = new THREE.Mesh(turbHubGeo, fuseMat);
+        hub.rotation.x = Math.PI * 0.5;
+        turb.add(hub);
+        turb.position.set(-34 + t * 44, 4.2, -11);
+        this.addProp(turb, 0.34, 132, 1.4);
+      }
     } else if (biome === 'space') {
       const earth = new THREE.Mesh(
         new THREE.SphereGeometry(32, 32, 32),
@@ -838,6 +899,25 @@ export class Biome3DManager {
         g.add(b, light);
         g.position.set(-64 + i * 11, 0, -14 - (i % 2) * 10);
         this.addProp(g, i % 2 === 0 ? 0.3 : 0.16, 154);
+      }
+      // ISOVER / Industrie In-Situ Signage + Signature Yellow Insulation Rolls!
+      const isoSignMat = new THREE.MeshStandardMaterial({
+        map: this.createSectorSignTexture('sign_isover', 'INDUSTRIE • ISOVER & LOGISTIQUE', 'GESTION DE FLUX IN-SITU • 24/7', '#facc15'),
+        roughness: 0.3,
+      });
+      const isoGeo = new THREE.BoxGeometry(11.5, 2.8, 0.25);
+      for (let s = 0; s < 3; s++) {
+        const sign = new THREE.Mesh(isoGeo, isoSignMat);
+        sign.position.set(-44 + s * 46, 15.2, -16);
+        this.addProp(sign, 0.24, 138);
+      }
+      const rollGeo = new THREE.CylinderGeometry(0.95, 0.95, 2.4, 14);
+      const rollMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.65, metalness: 0.1 });
+      for (let r = 0; r < 6; r++) {
+        const roll = new THREE.Mesh(rollGeo, rollMat);
+        roll.rotation.z = Math.PI * 0.5;
+        roll.position.set(-52 + r * 22, 1.1, -8.5);
+        this.addProp(roll, 0.42, 132);
       }
     }
   }
