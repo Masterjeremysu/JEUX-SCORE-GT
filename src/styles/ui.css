@@ -2862,3 +2862,101 @@ body.gt-perf-mode * {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+
+/* ============================================================================
+   ULTRA-CLEAN MOBILE LANDSCAPE LAYOUT (Zero overlap, open 3D stage!)
+   ============================================================================ */
+@media (max-height: 540px), (max-width: 920px) and (orientation: landscape) {
+  .gt-game-title-hud {
+    position: fixed;
+    inset: 0;
+    display: block;
+    padding: 0;
+  }
+
+  .gt-title-top {
+    position: fixed;
+    top: 8px;
+    left: 12px;
+    right: 12px;
+    z-index: 25;
+  }
+
+  .gt-arcade-dock {
+    position: fixed !important;
+    top: 56px !important;
+    left: 12px !important;
+    bottom: auto !important;
+    width: min(335px, 46vw) !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 7px !important;
+    z-index: 20;
+  }
+
+  .gt-blade {
+    padding: 8px 10px !important;
+    transform: none !important;
+    border-radius: 10px !important;
+  }
+
+  .gt-blade-inner {
+    transform: none !important;
+    gap: 6px !important;
+  }
+
+  .gt-blade strong {
+    font-size: 13px !important;
+  }
+
+  .gt-blade small {
+    font-size: 9px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 115px;
+    display: block;
+  }
+
+  .gt-floating-right {
+    position: fixed !important;
+    right: 12px !important;
+    bottom: 52px !important;
+    top: auto !important;
+    left: auto !important;
+    width: auto !important;
+    max-width: 260px !important;
+    z-index: 20;
+  }
+
+  .gt-podium-card {
+    display: none !important;
+  }
+
+  .gt-mode-ribbon {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: 8px !important;
+    top: auto !important;
+    transform: none !important;
+    max-width: none !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    scrollbar-width: none;
+    z-index: 25;
+  }
+
+  .gt-mode-ribbon::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gt-ribbon-btn {
+    flex-shrink: 0;
+    padding: 6px 10px !important;
+    font-size: 10px !important;
+  }
+}
