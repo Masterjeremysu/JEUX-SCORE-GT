@@ -278,6 +278,15 @@ export class GameApp3D {
     };
     window.addEventListener('pointerdown', resetIdle, { passive: true });
     window.addEventListener('keydown', resetIdle, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        sfx.stopMusic();
+        if (this.view === 'playing' && !this.ended && !this.paused && !this.runOpts.isDemo) {
+          this.paused = true;
+          this.showPauseOverlay();
+        }
+      }
+    });
 
     this.renderTitleScreen();
     requestAnimationFrame((now) => this.loop(now));
@@ -1225,11 +1234,12 @@ export class GameApp3D {
       profileService.addXp(Math.floor(this.score * 0.08));
     }
 
+    sfx.stopMusic();
     if (profileService.getSettings().autoRetry && !leaderboardService.qualifiesForDailyTop5(this.score)) {
       this.autoRetryTimer = 0.6;
       return;
     }
-    this.showEndOverlay('💥 COLLISION !', false);
+    this.showEndOverlay('COLLISION !', false);
   }
 
   private updateBoss(dt: number, cadence: number): void {
