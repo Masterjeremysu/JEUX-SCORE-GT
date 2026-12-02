@@ -35,6 +35,7 @@ export interface GameSettings {
   showFps: boolean;
   tournament: boolean;
   autoRetry: boolean;
+  tvPerfMode?: boolean;
 }
 
 export interface MissionProgress {

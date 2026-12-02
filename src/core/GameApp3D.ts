@@ -173,6 +173,8 @@ export class GameApp3D {
 
   private lastFrameMs = performance.now();
   private fpsSmooth = 60;
+  private lowFpsSec = 0;
+  private autoPerfMode = false;
 
   constructor(container: HTMLElement, uiOverlay: HTMLElement) {
     this.container = container;
@@ -187,9 +189,10 @@ export class GameApp3D {
     this.fxLayer.id = 'gt-fx-layer';
     appEl.appendChild(this.fxLayer);
 
-    // 1. High-DPI WebGL2 Renderer
+    // 1. Adaptive WebGL2 Renderer (Smart TV & Low-End GPU friendly!)
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const initDpr = window.innerWidth >= 1600 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    this.renderer.setPixelRatio(initDpr);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.18;
@@ -200,14 +203,14 @@ export class GameApp3D {
     this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 240);
     this.camRig = new CameraRig3D(this.camera);
 
-    // 3. Post-Processing Bloom
+    // 3. Post-Processing Bloom (Half-Resolution = 4x lighter GPU load!)
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.48,
-      0.42,
-      0.74,
+      new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))),
+      0.45,
+      0.4,
+      0.75,
     );
     this.composer.addPass(this.bloomPass);
 
@@ -282,17 +285,42 @@ export class GameApp3D {
   private onResize(): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const isPerf = this.autoPerfMode || Boolean(profileService.getSettings().tvPerfMode);
+    const dpr = isPerf ? (w >= 1600 ? 0.8 : 1) : w >= 1600 ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    this.renderer.setPixelRatio(dpr);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     this.composer.setSize(w, h);
+    this.bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
   }
 
   private loop(nowMs: number): void {
     requestAnimationFrame((t) => this.loop(t));
+    if (document.hidden) {
+      this.lastFrameMs = nowMs;
+      return;
+    }
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000));
     this.lastFrameMs = nowMs;
     this.fpsSmooth += (1 / dt - this.fpsSmooth) * 0.1;
+
+    // Auto-Adaptive 60 FPS: if < 42 FPS for 1.5s, switch to direct WebGL rendering (no Bloom + no CSS blur!)
+    if (!this.autoPerfMode) {
+      if (this.fpsSmooth < 42) {
+        this.lowFpsSec += dt;
+        if (this.lowFpsSec >= 1.5) {
+          this.autoPerfMode = true;
+          document.body.classList.add('gt-perf-mode');
+          this.onResize();
+        }
+      } else {
+        this.lowFpsSec = Math.max(0, this.lowFpsSec - dt);
+      }
+    }
+
+    const usePerf = this.autoPerfMode || Boolean(profileService.getSettings().tvPerfMode);
+    document.body.classList.toggle('gt-perf-mode', usePerf);
 
     if (this.view === 'menu') {
       this.updateTitleShowcase(dt);
@@ -304,7 +332,11 @@ export class GameApp3D {
       this.updateGame(dt);
     }
 
-    this.composer.render();
+    if (usePerf) {
+      this.renderer.render(this.scene, this.camera);
+    } else {
+      this.composer.render();
+    }
   }
 
   private updateTitleShowcase(dt: number): void {
@@ -1962,6 +1994,7 @@ export class GameApp3D {
         ${toggle('tournament', '🏆 Mode Tournoi Équitable', 'Neutralise l’arbre de compétences (TV)', settings.tournament, 'ACTIF', 'OFF')}
         ${toggle('autoRetry', '⚡ Auto-Retry Instantané', 'Relance automatique en 0,6s après crash', settings.autoRetry, '0,6s', 'OFF')}
         ${toggle('shake', '📳 Tremblements Caméra 3D', 'Impacts Boss, Dash EMP et téléportations', settings.shake, 'ON', 'OFF')}
+        ${toggle('tvPerfMode', '⚡ Mode Performance TV (60 FPS)', 'Coupe le Bloom & le flou CSS pour Smart TV / petits PC', Boolean(settings.tvPerfMode), '60 FPS', 'AUTO')}
         ${toggle('showFps', '📊 Compteur FPS', 'Affiche les images par seconde en HUD', settings.showFps, 'ON', 'OFF')}
       </div>`;
     }
