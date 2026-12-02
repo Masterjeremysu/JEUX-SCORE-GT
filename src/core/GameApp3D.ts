@@ -46,9 +46,10 @@ import { Ghost3D, Vehicle3D } from '../rendering3d/Vehicle3D';
 import { World3D, type Projectile3DState } from '../rendering3d/World3D';
 import { leaderboardService, type GhostSample } from '../services/leaderboardService';
 import { profileService, type ToastNotice } from '../services/profileService';
+import { ICONS } from '../ui/icons';
 
 type AppView = 'menu' | 'garage' | 'levels' | 'playing';
-type DrawerTab = 'none' | 'missions' | 'options' | 'help';
+type DrawerTab = 'none' | 'play' | 'missions' | 'options' | 'help';
 
 export interface RunOptions {
   levelIdx?: number;
@@ -203,14 +204,14 @@ export class GameApp3D {
     this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 240);
     this.camRig = new CameraRig3D(this.camera);
 
-    // 3. Post-Processing Bloom (Half-Resolution = 4x lighter GPU load!)
+    // 3. Studio-Calibrated Half-Res Bloom (only real lights/lasers/gold glow!)
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))),
-      0.45,
-      0.4,
-      0.75,
+      0.26,
+      0.35,
+      0.86,
     );
     this.composer.addPass(this.bloomPass);
 
@@ -1516,53 +1517,41 @@ export class GameApp3D {
             </div>
           </div>
           <div class="gt-header-pills">
-            <button id="btnSwitchProfile" class="gt-pill" type="button">${cs.isPlatinum ? '👑 ' : '👤 '}${activeName} • Niv.${grade.lv}</button>
-            <span class="gt-pill gold">★ ${profile.bankedTickets}</span>
-            <span class="gt-pill ${leaderboardService.isOnline() ? 'online' : ''}">${leaderboardService.isOnline() ? '🟢 LIVE' : '💾 LOCAL'}</span>
-            <button id="btnFullscreen" class="gt-pill" type="button" title="Plein écran">⛶</button>
+            <button id="btnSwitchProfile" class="gt-pill" type="button">${ICONS.user(14)} ${activeName} • Niv.${grade.lv}</button>
+            <span class="gt-pill gold">${ICONS.star(13)} ${profile.bankedTickets}</span>
+            <span class="gt-pill ${leaderboardService.isOnline() ? 'online' : ''}">${leaderboardService.isOnline() ? 'LIVE' : 'LOCAL'}</span>
+            <button id="btnOpenHelp" class="gt-pill" type="button" title="Guide des commandes">${ICONS.help(14)}</button>
+            <button id="btnFullscreen" class="gt-pill" type="button" title="Plein écran">${ICONS.fullscreen(14)}</button>
           </div>
         </header>
 
-        <!-- Left AAA Slanted Racing Blades (3D World stays wide open!) -->
+        <!-- Left Studio Navigation (4 Clean Entries — 3D Stage Wide Open!) -->
         <aside class="gt-arcade-dock">
-          <button id="btnPlayCampaign" class="gt-blade hero">
+          <button id="btnOpenPlayMenu" class="gt-blade hero">
             <span class="gt-blade-inner">
-              <span class="gt-blade-icon">▶</span>
-              <span><strong>JOUER</strong><small>NIV.${curLv.num} • ${curLv.name}</small></span>
-            </span>
-          </button>
-          <button id="btnPlayDuel" class="gt-blade duel">
-            <span class="gt-blade-inner">
-              <span class="gt-blade-icon">⚔</span>
-              <span><strong>DUEL 2P</strong><small>J1 vs J2 Local</small></span>
+              <span class="gt-blade-icon">${ICONS.play(20)}</span>
+              <span><strong>JOUER</strong><small>Campagne • Express 60s • Duel 2P</small></span>
             </span>
           </button>
           <button id="btnOpenGarage" class="gt-blade gold">
             <span class="gt-blade-inner">
-              <span class="gt-blade-icon">🏎</span>
-              <span><strong>GARAGE 3D</strong><small>Showroom 5 Véhicules & Arbre</small></span>
+              <span class="gt-blade-icon">${ICONS.garage(19)}</span>
+              <span><strong>GARAGE 3D</strong><small>Showroom 5 Véhicules &amp; Arbre</small></span>
             </span>
           </button>
-          <button id="btnOpenLevels" class="gt-blade cyan">
+          <button id="btnOpenMissions" class="gt-blade cyan">
             <span class="gt-blade-inner">
-              <span class="gt-blade-icon">🗺</span>
-              <span><strong>CAMPAGNE</strong><small>Carte 5 Chapitres • ${cs.lvDone}/25</small></span>
+              <span class="gt-blade-icon">${ICONS.trophy(19)}</span>
+              <span><strong>PROGRESSION</strong><small>${cs.pct}% Platine • Missions &amp; Trophées</small></span>
+            </span>
+          </button>
+          <button id="btnOpenOptions" class="gt-blade duel">
+            <span class="gt-blade-inner">
+              <span class="gt-blade-icon">${ICONS.settings(19)}</span>
+              <span><strong>PARAMÈTRES</strong><small>Audio • Caméra • TV 60 FPS</small></span>
             </span>
           </button>
         </aside>
-
-        <!-- Bottom-Center Sleek Game Mode Ribbon -->
-        <nav class="gt-mode-ribbon">
-          <button id="btnPlayDaily" class="gt-ribbon-btn gold-accent">📅 DÉFI DU JOUR</button>
-          <button id="btnPlayExpress" class="gt-ribbon-btn gold-accent">🚚 EXPRESS 60s</button>
-          <button id="btnOpenMissions" class="gt-ribbon-btn gold-accent">🏆 ${cs.pct}% & KM</button>
-          <button id="btnPlayEndless" class="gt-ribbon-btn">∞ INFINI</button>
-          <button id="btnPlayBossRush" class="gt-ribbon-btn">💀 BOSS RUSH</button>
-          <button id="btnPlayPractice" class="gt-ribbon-btn">🚩 PRACTICE</button>
-          <button id="btnPlayDemo" class="gt-ribbon-btn">📺 DÉMO TV</button>
-          <button id="btnOpenOptions" class="gt-ribbon-btn">⚙ OPTIONS</button>
-          <button id="btnOpenHelp" class="gt-ribbon-btn">❓ GUIDE</button>
-        </nav>
 
         <!-- Bottom-Right Floating Difficulty + Top 5 Live Card -->
         <aside class="gt-floating-right">
@@ -1882,7 +1871,60 @@ export class GameApp3D {
     const profile = profileService.getProfile();
     const cs = profileService.getCompletionStats();
     const settings = profileService.getSettings();
-    const closeBtn = `<div class="gt-drawer-head"><h3>${this.drawer.toUpperCase()}</h3><button id="btnCloseDrawer" class="gt-btn">✕ FERMER</button></div>`;
+    const closeBtn = `<div class="gt-drawer-head"><h3>${this.drawer === 'play' ? 'CHOISIR UN MODE DE JEU' : this.drawer.toUpperCase()}</h3><button id="btnCloseDrawer" class="gt-btn">${ICONS.close(14)} FERMER</button></div>`;
+
+    if (this.drawer === 'play') {
+      const curLv = LEVELS[profile.lastLevelIdx] || LEVELS[0];
+      return `${closeBtn}
+      <div class="gt-play-hub">
+        <div class="gt-play-hero-row">
+          <button id="btnPlayCampaign" class="gt-play-hero-btn">
+            <span class="gt-ph-ico">${ICONS.play(24)}</span>
+            <div>
+              <span class="gt-ph-kicker">CAMPAGNE • CONTINUER</span>
+              <strong>NIV.${curLv.num} — ${curLv.name}</strong>
+              <small>${cs.lvDone}/25 niveaux terminés</small>
+            </div>
+          </button>
+          <button id="btnOpenLevels" class="gt-play-map-btn">
+            ${ICONS.map(22)}
+            <strong>CARTE 5 CHAPITRES</strong>
+            <small>Choisir un niveau</small>
+          </button>
+        </div>
+
+        <div class="gt-mode-grid-pro">
+          <button id="btnPlayExpress" class="gt-mode-card-pro accent-gold">
+            ${ICONS.clock(20)}
+            <div><strong>LIVRAISON EXPRESS 60s</strong><small>Chrono arcade (+2.5s / ticket)</small></div>
+          </button>
+          <button id="btnPlayDaily" class="gt-mode-card-pro accent-gold">
+            ${ICONS.calendar(20)}
+            <div><strong>DÉFI DU JOUR</strong><small>Même tracé mondial chaque jour</small></div>
+          </button>
+          <button id="btnPlayDuel" class="gt-mode-card-pro accent-cyan">
+            ${ICONS.duel(20)}
+            <div><strong>DUEL 2P LOCAL</strong><small>J1 vs J2 sur le même écran</small></div>
+          </button>
+          <button id="btnPlayBossRush" class="gt-mode-card-pro accent-red">
+            ${ICONS.boss(20)}
+            <div><strong>BOSS RUSH (4 BOSS)</strong><small>OHT • Méga-Drone • LE BUG • Titan</small></div>
+          </button>
+          <button id="btnPlayEndless" class="gt-mode-card-pro">
+            ${ICONS.infinity(20)}
+            <div><strong>MODE INFINI</strong><small>Vitesse croissante sans limite</small></div>
+          </button>
+          <button id="btnPlayPractice" class="gt-mode-card-pro">
+            ${ICONS.flag(20)}
+            <div><strong>ENTRAÎNEMENT (PRACTICE)</strong><small>Checkpoints libres (touche C)</small></div>
+          </button>
+          <button id="btnPlayDemo" class="gt-mode-card-pro">
+            ${ICONS.tv(20)}
+            <div><strong>DÉMO TV IA</strong><small>Pilote automatique pour borne TV</small></div>
+          </button>
+        </div>
+      </div>`;
+    }
 
     if (this.drawer === 'missions') {
       const missions = profileService.getDailyMissions();
@@ -2029,6 +2071,12 @@ export class GameApp3D {
   private bindTitleActions(): void {
     this.uiOverlay.querySelector('#btnSwitchProfile')?.addEventListener('click', () => this.openProfileModal());
     this.uiOverlay.querySelector('#btnFullscreen')?.addEventListener('click', () => this.toggleFullscreen());
+    this.uiOverlay.querySelector('#btnOpenPlayMenu')?.addEventListener('click', () => {
+      sfx.unlock();
+      sfx.playClick();
+      this.drawer = 'play';
+      this.renderTitleScreen();
+    });
     this.uiOverlay.querySelector('#btnPlayCampaign')?.addEventListener('click', () => {
       sfx.unlock();
       this.tryAutoMobileFullscreen();

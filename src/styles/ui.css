@@ -2960,3 +2960,152 @@ body.gt-perf-mode * {
     font-size: 10px !important;
   }
 }
+
+/* ============================================================================
+   STUDIO v3 — VECTOR SVG ICONS & DEDICATED MODE SELECT SUBMENU
+   ============================================================================ */
+.gt-ico {
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+}
+
+.gt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gt-play-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gt-play-hero-row {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 10px;
+}
+
+.gt-play-hero-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  background: linear-gradient(135deg, #b91c1c, #e30613);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  border-radius: 14px;
+  padding: 14px 16px;
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.gt-play-hero-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(227, 6, 19, 0.4);
+}
+
+.gt-ph-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gt-ph-kicker {
+  display: block;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #fef08a;
+}
+
+.gt-play-hero-btn strong {
+  display: block;
+  font-size: 16px;
+  margin: 2px 0;
+}
+
+.gt-play-hero-btn small {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.gt-play-map-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.45), rgba(15, 23, 42, 0.9));
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  border-radius: 14px;
+  padding: 12px;
+  color: #e0f2fe;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.gt-play-map-btn:hover {
+  transform: translateY(-2px);
+  border-color: #38bdf8;
+}
+
+.gt-play-map-btn strong {
+  font-size: 12px;
+  letter-spacing: 0.4px;
+}
+
+.gt-play-map-btn small {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.gt-mode-grid-pro {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.gt-mode-card-pro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  padding: 11px 13px;
+  color: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.gt-mode-card-pro:hover {
+  transform: translateY(-1px);
+  border-color: rgba(245, 202, 76, 0.65);
+  background: rgba(30, 41, 59, 0.9);
+}
+
+.gt-mode-card-pro.accent-gold { border-left: 3px solid #f5ca4c; }
+.gt-mode-card-pro.accent-cyan { border-left: 3px solid #38bdf8; }
+.gt-mode-card-pro.accent-red { border-left: 3px solid #ef4444; }
+
+.gt-mode-card-pro strong {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+}
+
+.gt-mode-card-pro small {
+  display: block;
+  font-size: 10px;
+  color: #94a3b8;
+  margin-top: 2px;
+}

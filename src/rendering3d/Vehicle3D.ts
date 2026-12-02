@@ -65,30 +65,30 @@ export class Vehicle3D {
 
     this.matBody1 = new THREE.MeshStandardMaterial({
       color: isP2 ? 0x0f172a : 0x0c1e3a,
-      metalness: 0.68,
-      roughness: 0.24,
+      metalness: 0.42,
+      roughness: 0.38,
     });
     this.matBody2 = new THREE.MeshStandardMaterial({
-      color: isP2 ? 0x06b6d4 : 0xe11d48,
-      metalness: 0.58,
-      roughness: 0.22,
+      color: isP2 ? 0x06b6d4 : 0xdc143c,
+      metalness: 0.36,
+      roughness: 0.34,
     });
     this.matStripe = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: isP2 ? 0x22d3ee : 0xf5ca4c,
-      emissiveIntensity: 0.5,
-      metalness: 0.45,
-      roughness: 0.2,
+      emissiveIntensity: 0.3,
+      metalness: 0.35,
+      roughness: 0.32,
     });
     this.matGlow = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x38bdf8,
-      emissiveIntensity: 2.0,
-      roughness: 0.1,
+      emissiveIntensity: 1.8,
+      roughness: 0.15,
     });
 
-    const matDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.55, roughness: 0.4 });
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.16 });
+    const matDark = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.18, roughness: 0.86 });
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.78, roughness: 0.28 });
     const matGold = new THREE.MeshStandardMaterial({
       color: 0xf5ca4c,
       emissive: 0xd4a017,
