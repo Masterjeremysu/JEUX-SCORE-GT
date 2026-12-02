@@ -255,6 +255,64 @@ export class LevelGenerator {
       return { obstacles, pads, orbs, portals, collectibles, nextX: x + 440 * effGap };
     }
 
+    // 2c. Per-Level Mechanical Signature Set-Piece (every 3rd chunk) -> ZERO redundancy between levels!
+    if (!isBoss && this.chunkCount % 3 === 1 && level.signature && level.signature !== 'classic') {
+      const sig = level.signature;
+      if (sig === 'pads_orbs' && this.currentMode === 'cube') {
+        pads.push({ x: x + 65, y: GROUND_Y - 14, w: 48, h: 14, inverted: false });
+        obstacles.push({ x: x + 155, y: GROUND_Y - 46, w: 42, h: 46, kind: 'spike' });
+        orbs.push({ x: x + 245, y: GROUND_Y - 135, r: 22, kind: 'yellow' });
+        obstacles.push({ x: x + 285, y: GROUND_Y - 46, w: 42, h: 46, kind: 'spike' });
+        collectibles.push({ x: x + 245, y: GROUND_Y - 175, r: 14, kind: 'ticket', bobPhase: 0 });
+        return { obstacles, pads, orbs, portals, collectibles, nextX: x + 390 * effGap };
+      }
+      if (sig === 'elevators') {
+        obstacles.push({
+          x: x + 90,
+          y: GROUND_Y - 95,
+          w: 115,
+          h: 26,
+          kind: 'moving_block',
+          baseY: GROUND_Y - 105,
+          ampY: 52,
+          freq: 2.1,
+          phase: 0,
+        });
+        obstacles.push({
+          x: x + 255,
+          y: GROUND_Y - 145,
+          w: 115,
+          h: 26,
+          kind: 'moving_block',
+          baseY: GROUND_Y - 145,
+          ampY: 52,
+          freq: 2.1,
+          phase: 3.14,
+        });
+        collectibles.push({ x: x + 312, y: GROUND_Y - 195, r: 14, kind: 'ticket', bobPhase: 1 });
+        return { obstacles, pads, orbs, portals, collectibles, nextX: x + 430 * effGap };
+      }
+      if (sig === 'fragile_rush') {
+        obstacles.push({ x: x + 80, y: GROUND_Y - 82, w: 110, h: 26, kind: 'fragile_block' });
+        obstacles.push({ x: x + 235, y: GROUND_Y - 118, w: 110, h: 26, kind: 'fragile_block' });
+        obstacles.push({ x: x + 150, y: GROUND_Y - 44, w: 42, h: 44, kind: 'spike' });
+        collectibles.push({ x: x + 290, y: GROUND_Y - 158, r: 14, kind: 'ticket', bobPhase: 2 });
+        return { obstacles, pads, orbs, portals, collectibles, nextX: x + 410 * effGap };
+      }
+      if (sig === 'laser_rhythm') {
+        obstacles.push({ x: x + 100, y: CEIL_Y + 18, w: 22, h: 165, kind: 'laser_gate', phase: 0, laserActive: true });
+        obstacles.push({ x: x + 265, y: GROUND_Y - 175, w: 22, h: 165, kind: 'laser_gate', phase: 3.14, laserActive: false });
+        collectibles.push({ x: x + 185, y: (CEIL_Y + GROUND_Y) * 0.5, r: 14, kind: 'ticket', bobPhase: 0 });
+        return { obstacles, pads, orbs, portals, collectibles, nextX: x + 390 * effGap };
+      }
+      if (sig === 'saws_chaos') {
+        obstacles.push({ x: x + 105, y: GROUND_Y - 52, w: 48, h: 48, kind: 'saw', phase: 0 });
+        obstacles.push({ x: x + 230, y: CEIL_Y + 34, w: 48, h: 48, kind: 'saw', phase: 1.6 });
+        collectibles.push({ x: x + 168, y: (CEIL_Y + GROUND_Y) * 0.5, r: 22, kind: 'turbo_ring', bobPhase: 0 });
+        return { obstacles, pads, orbs, portals, collectibles, nextX: x + 375 * effGap };
+      }
+    }
+
     // 3. Follow GT Barcode Scanner bonus gate
     if (level.biome === 'follow_gt' && this.chunkCount % 3 === 0) {
       collectibles.push({ x: x + 120, y: GROUND_Y - 75, r: 22, kind: 'scanner', bobPhase: 0 });

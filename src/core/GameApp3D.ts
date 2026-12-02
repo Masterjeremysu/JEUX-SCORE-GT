@@ -1526,7 +1526,7 @@ export class GameApp3D {
             <img src="./logo-25ans.png" alt="GT Logistics 25 Ans" class="gt-logo-hero" />
             <div>
               <h1>JEUX SCORE GT <span class="gt-tag-25">25 ANS</span></h1>
-              <p>ÉDITION 3D VOXEL • 25 NIVEAUX • 6 MODES • 4 BOSS</p>
+              <p>STUDIO 3D • 50 NIVEAUX • 10 CHAPITRES • 4 BOSS</p>
             </div>
           </div>
           <div class="gt-header-pills">
@@ -1749,11 +1749,16 @@ export class GameApp3D {
 
   private renderCampaignMapUI(): void {
     const chapters = [
-      { id: 0, title: 'CH.1 • LOGISTIQUE & FRET', sub: 'Niv. 1 – 5', accent: '#f5ca4c' },
-      { id: 1, title: 'CH.2 • HIGH-TECH & ORBITE', sub: 'Niv. 6 – 10', accent: '#38bdf8' },
+      { id: 0, title: 'CH.1 • HUB LOGISTIQUE', sub: 'Niv. 1 – 5', accent: '#f5ca4c' },
+      { id: 1, title: 'CH.2 • CEA & ORBITE', sub: 'Niv. 6 – 10', accent: '#38bdf8' },
       { id: 2, title: 'CH.3 • DÉFENSE & FOLLOW GT', sub: 'Niv. 11 – 15', accent: '#60a5fa' },
-      { id: 3, title: 'CH.4 • CYBER & DATA', sub: 'Niv. 16 – 20', accent: '#e879f9' },
+      { id: 3, title: 'CH.4 • CYBER & SSO-404', sub: 'Niv. 16 – 20', accent: '#e879f9' },
       { id: 4, title: 'CH.5 • LE GRAAL 25 ANS', sub: 'Niv. 21 – 25', accent: '#fbbf24' },
+      { id: 5, title: 'CH.6 • SAFRAN LEAP', sub: 'Niv. 26 – 30', accent: '#fb923c' },
+      { id: 6, title: 'CH.7 • ISOVER 4.0', sub: 'Niv. 31 – 35', accent: '#facc15' },
+      { id: 7, title: 'CH.8 • FOLLOW CLOUD', sub: 'Niv. 36 – 40', accent: '#3b82f6' },
+      { id: 8, title: 'CH.9 • ORBITE PROFONDE', sub: 'Niv. 41 – 45', accent: '#a855f7' },
+      { id: 9, title: 'CH.10 • PANTHÉON 25A', sub: 'Niv. 46 – 50', accent: '#f43f5e' },
     ];
 
     const startIdx = this.selectedChapter * 5;
@@ -1901,8 +1906,8 @@ export class GameApp3D {
           </button>
           <button id="btnOpenLevels" class="gt-play-map-btn">
             ${ICONS.map(22)}
-            <strong>CARTE 5 CHAPITRES</strong>
-            <small>Choisir un niveau</small>
+            <strong>CARTE 10 CHAPITRES</strong>
+            <small>50 niveaux uniques</small>
           </button>
         </div>
 

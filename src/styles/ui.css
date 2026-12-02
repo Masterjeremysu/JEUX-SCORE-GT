@@ -3433,3 +3433,14 @@ body.gt-perf-mode * {
     grid-column: span 2;
   }
 }
+
+/* 10-Chapter Campaign Map Tabs — clean horizontal scrollable strip (zero overflow) */
+.gt-chapter-tabs {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+  gap: 8px !important;
+}
+.gt-chapter-tabs::-webkit-scrollbar { display: none; }
+.gt-ch-tab { flex: 0 0 auto; min-width: 158px; }
