@@ -568,12 +568,10 @@ export class Vehicle3D {
     const mode: PlayMode = p.mode;
     this.fenwickGroup.visible = mode === 'cube' || mode === 'inverted';
     // Realistic Blender vehicle animations:
-    // 1. Fenwick: true axle wheel spin (local Y), suspension micro-bounce, hydraulic fork lift & driver lean
+    // 1. Fenwick: true axle wheel spin (local Y) & hydraulic fork lift on jump
     for (const gw of this.glbWheels) gw.rotation.y += dt * 12;
     const forkLift = p.onGround ? Math.sin(time * 5) * 0.03 : Math.min(0.42, Math.abs(p.vy) * 0.00055);
     for (const gf of this.glbForks) gf.obj.position.y = gf.baseY + forkLift;
-    if (this.glbDriverHead) this.glbDriverHead.rotation.z = Math.sin(time * 7) * 0.05 + (p.onGround ? 0 : -0.12);
-    if (this.glbBeacon) this.glbBeacon.scale.setScalar(1 + Math.sin(time * 14) * 0.1);
     // 2. Subtle chassis suspension & aerodynamic banking for Rocket / Wave
     if (mode === 'rocket' || mode === 'wave') {
       this.rocketGroup.rotation.x = Math.max(-0.35, Math.min(0.35, -p.vy * 0.0006));
