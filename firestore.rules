@@ -35,6 +35,13 @@ rules_version = '2';
 //      - samples: string (required, length 2..60000) - compressed trajectory
 //      - updatedAt: timestamp (required, must equal request.time)
 //
+// 4. Collection: users
+//    Document ID: userId (must match request.auth.uid)
+//    Access: authenticated owner-only read/create/update/delete
+//    Fields (max 5 top-level keys):
+//      - profile: map (required) - player cloud-save profile payload
+//      - updatedAt: timestamp/number/string (required) - last save timestamp
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -118,6 +125,12 @@ service cloud.firestore {
         data.updatedAt is timestamp && data.updatedAt == request.time;
     }
 
+    function isValidUserProfile(data) {
+      return hasRequiredFields(['profile', 'updatedAt']) &&
+        data.profile is map &&
+        data.size() <= 5;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -146,6 +159,16 @@ service cloud.firestore {
         isValidGhost(request.resource.data) &&
         request.resource.data.score > resource.data.score;
       allow delete: if false;
+    }
+
+    // Authenticated user cloud-save profile (owner-only access)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) &&
+        isValidUserProfile(request.resource.data);
+      allow delete: if isOwner(userId);
     }
 
     // Default deny all other collections and paths

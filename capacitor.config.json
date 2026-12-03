@@ -1,6 +1,6 @@
 {
-  "appId": "com.gtlogistics.scoregt25",
-  "appName": "JEUX SCORE GT 25 Ans",
+  "appId": "com.gtlogistics.flowrunner25",
+  "appName": "GT 25 FLOW RUNNER",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "android": {

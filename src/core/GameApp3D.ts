@@ -1541,7 +1541,7 @@ export class GameApp3D {
           <div class="gt-brand-hero">
             <img src="./logo-25ans.png" alt="GT Logistics 25 Ans" class="gt-logo-hero" />
             <div>
-              <h1>JEUX SCORE GT <span class="gt-tag-25">25 ANS</span></h1>
+              <h1>GT 25 <span class="gt-tag-25">FLOW RUNNER</span></h1>
               <p>STUDIO 3D • 50 NIVEAUX • 10 CHAPITRES • 4 BOSS</p>
             </div>
           </div>
@@ -2073,6 +2073,16 @@ export class GameApp3D {
         ${toggle('tvPerfMode', '⚡ Mode Performance TV (60 FPS)', 'Coupe le Bloom & le flou CSS pour Smart TV / petits PC', Boolean(settings.tvPerfMode), '60 FPS', 'AUTO')}
         ${toggle('showFps', '📊 Compteur FPS', 'Affiche les images par seconde en HUD', settings.showFps, 'ON', 'OFF')}
         <div class="gt-opt-card is-on">
+          <div><strong>☁️ Compte Google Cloud</strong><small>${profileService.getGoogleEmail() ? `Connecté : ${profileService.getGoogleEmail()}` : 'Synchronisez votre progression sur tous vos appareils'}</small></div>
+          <div style="display:flex;gap:6px">
+            ${
+              profileService.getGoogleEmail()
+                ? '<button class="gt-btn" id="btnGoogleLogout" type="button">DÉCONNEXION</button>'
+                : '<button class="gt-btn primary" id="btnGoogleLogin" type="button">CONNEXION GOOGLE</button>'
+            }
+          </div>
+        </div>
+        <div class="gt-opt-card is-on">
           <div><strong>💾 Transfert de Profil (Mobile ↔ PC)</strong><small>Copiez ou importez votre code de sauvegarde GT25</small></div>
           <div style="display:flex;gap:6px">
             <button class="gt-btn" id="btnExportSave" type="button">📋 COPIER</button>
@@ -2163,6 +2173,16 @@ export class GameApp3D {
     this.uiOverlay.querySelector('#btnOptCam')?.addEventListener('click', () => {
       this.camRig.cyclePreset();
       sfx.playClick();
+      this.renderTitleScreen();
+    });
+    this.uiOverlay.querySelector('#btnGoogleLogin')?.addEventListener('click', async () => {
+      sfx.playClick();
+      const ok = await profileService.connectGoogle();
+      if (ok) this.renderTitleScreen();
+    });
+    this.uiOverlay.querySelector('#btnGoogleLogout')?.addEventListener('click', async () => {
+      sfx.playClick();
+      await profileService.disconnectGoogle();
       this.renderTitleScreen();
     });
     this.uiOverlay.querySelector('#btnExportSave')?.addEventListener('click', () => {

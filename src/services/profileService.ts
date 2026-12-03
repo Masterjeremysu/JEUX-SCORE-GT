@@ -15,6 +15,7 @@ import {
   type TrophyId,
 } from '../config/trophies';
 import { getDateStamp } from './leaderboardService';
+import { loadCloudProfile, onGoogleAuthChange, saveCloudProfile, signInWithGoogle, signOutGoogle } from './firebase';
 
 export interface PilotStats {
   attempts: number;
@@ -109,11 +110,57 @@ class ProfileService {
   private settings: GameSettings;
   private missions: Record<string, MissionProgress>;
   private toastListeners = new Set<(toast: ToastNotice) => void>();
+  private googleUid: string | null = null;
+  private googleEmail: string | null = null;
+  private cloudSyncTimer: number | null = null;
 
   constructor() {
     this.store = this.loadStore();
     this.settings = this.loadSettings();
     this.missions = this.loadDailyMissions();
+    onGoogleAuthChange((user) => {
+      this.googleUid = user?.uid ?? null;
+      this.googleEmail = user?.email ?? null;
+      if (user) {
+        const displayName = (user.displayName || user.email?.split('@')[0] || 'Pilote GT').slice(0, 18);
+        loadCloudProfile(user.uid)
+          .then((cloud) => {
+            if (cloud?.profile) {
+              const merged = { ...createDefaultProfile(), ...(cloud.profile as ProfileData) };
+              this.store.map[displayName] = merged;
+              this.store.active = displayName;
+              localStorage.setItem(PROFILES_KEY, JSON.stringify(this.store));
+              this.emitToast('☁️', 'Cloud synchronisé !', `Profil ${displayName} restauré depuis Google.`);
+            } else {
+              this.store.active = displayName;
+              if (!this.store.map[displayName]) this.store.map[displayName] = this.getProfile();
+              this.save();
+            }
+          })
+          .catch(() => {});
+      }
+    });
+  }
+
+  public getGoogleEmail(): string | null {
+    return this.googleEmail;
+  }
+
+  public async connectGoogle(): Promise<boolean> {
+    try {
+      const user = await signInWithGoogle();
+      return Boolean(user);
+    } catch {
+      this.emitToast('⚠️', 'Connexion Google', 'Activez Google dans Firebase Console → Authentication.');
+      return false;
+    }
+  }
+
+  public async disconnectGoogle(): Promise<void> {
+    await signOutGoogle();
+    this.googleUid = null;
+    this.googleEmail = null;
+    this.emitToast('👋', 'Déconnecté', 'Vous jouez maintenant en mode local.');
   }
 
   public onToast(cb: (toast: ToastNotice) => void): () => void {

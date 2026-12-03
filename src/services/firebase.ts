@@ -1,5 +1,14 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type Auth,
+  type User,
+} from 'firebase/auth';
+import { doc, getDoc, getFirestore, setDoc, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
@@ -16,6 +25,63 @@ export const isFirebaseConfigured = Boolean(
 
 let appInstance: FirebaseApp | null = null;
 let dbInstance: Firestore | null = null;
+let authInstance: Auth | null = null;
+
+export function getFirebaseAuth(): Auth | null {
+  if (!isFirebaseConfigured) return null;
+  if (!authInstance) {
+    const app = getFirebaseApp();
+    if (!app) return null;
+    try {
+      authInstance = getAuth(app);
+    } catch {
+      return null;
+    }
+  }
+  return authInstance;
+}
+
+export async function signInWithGoogle(): Promise<User | null> {
+  const auth = getFirebaseAuth();
+  if (!auth) return null;
+  const provider = new GoogleAuthProvider();
+  const res = await signInWithPopup(auth, provider);
+  return res.user;
+}
+
+export async function signOutGoogle(): Promise<void> {
+  const auth = getFirebaseAuth();
+  if (!auth) return;
+  await signOut(auth);
+}
+
+export function onGoogleAuthChange(cb: (user: User | null) => void): () => void {
+  const auth = getFirebaseAuth();
+  if (!auth) return () => {};
+  return onAuthStateChanged(auth, cb);
+}
+
+export async function saveCloudProfile(uid: string, profile: unknown, displayName: string): Promise<void> {
+  const db = getFirestoreDb();
+  if (!db) return;
+  await setDoc(
+    doc(db, 'users', uid),
+    {
+      displayName,
+      profile,
+      updatedAt: Date.now(),
+    },
+    { merge: true },
+  );
+}
+
+export async function loadCloudProfile(uid: string): Promise<{ displayName?: string; profile?: unknown } | null> {
+  const db = getFirestoreDb();
+  if (!db) return null;
+  const snap = await getDoc(doc(db, 'users', uid));
+  if (!snap.exists()) return null;
+  return snap.data() as { displayName?: string; profile?: unknown };
+}
 
 export function getFirebaseApp(): FirebaseApp | null {
   if (!isFirebaseConfigured) return null;

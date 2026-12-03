@@ -1,7 +1,7 @@
 {
-  "name": "JEUX SCORE GT — GT Logistics 25 Ans",
-  "short_name": "JEUX SCORE GT",
-  "description": "Jeu officiel GT Logistics 25 Ans — 25 niveaux, 9 biomes, 6 modes, 3 Boss, Duel 2P",
+  "name": "GT 25 • FLOW RUNNER",
+  "short_name": "GT 25 FLOW",
+  "description": "GT 25 • FLOW RUNNER — 50 niveaux 3D, 10 chapitres, 4 Boss, Duel 2P & Classement Live",
   "start_url": "/",
   "display": "fullscreen",
   "orientation": "landscape",
