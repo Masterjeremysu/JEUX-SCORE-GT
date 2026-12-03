@@ -1994,48 +1994,69 @@ export class GameApp3D {
           this.missionsTab === 'season'
             ? (() => {
                 const sXp = profile.seasonXp || 0;
-                const sTier = Math.min(10, Math.floor(sXp / 350));
                 const canGift = profileService.canClaimDailySeasonGift();
-                const tiers = [
-                  { t: 1, label: 'Pack Bienvenue', reward: 5 },
-                  { t: 2, label: 'Bonus Quai GT', reward: 8 },
-                  { t: 3, label: 'Caisse Logistique', reward: 10 },
-                  { t: 4, label: 'Prime CEA ISO-4', reward: 12 },
-                  { t: 5, label: 'Prime SAFRAN', reward: 15 },
-                  { t: 6, label: 'Caisse Épique', reward: 18 },
-                  { t: 7, label: 'Prime ISOVER', reward: 22 },
-                  { t: 8, label: 'Prime Follow GT', reward: 25 },
-                  { t: 9, label: 'Trésor 25 Ans', reward: 30 },
-                  { t: 10, label: 'Couronne Légende', reward: 50 },
+                const tiers: Array<{ t: number; xp: number; label: string; reward: number; skin?: SkinId; rarity: 'common' | 'rare' | 'epic' | 'legend' }> = [
+                  { t: 1, xp: 150, label: 'Pack Bienvenue', reward: 8, rarity: 'common' },
+                  { t: 2, xp: 350, label: 'Prime Quai GT', reward: 10, rarity: 'common' },
+                  { t: 3, xp: 600, label: 'Caisse Logistique', reward: 12, rarity: 'rare' },
+                  { t: 4, xp: 900, label: 'Prime CEA ISO-4', reward: 15, rarity: 'rare' },
+                  { t: 5, xp: 1250, label: 'SKIN CYBER-NÉON', reward: 10, skin: 'cyber', rarity: 'epic' },
+                  { t: 6, xp: 1650, label: 'Prime SAFRAN', reward: 18, rarity: 'rare' },
+                  { t: 7, xp: 2100, label: 'Caisse Épique', reward: 22, rarity: 'epic' },
+                  { t: 8, xp: 2600, label: 'Prime ISOVER', reward: 25, rarity: 'rare' },
+                  { t: 9, xp: 3200, label: 'Prime Follow GT', reward: 30, rarity: 'epic' },
+                  { t: 10, xp: 3900, label: 'SKIN OR 25 ANS', reward: 20, skin: 'gold', rarity: 'legend' },
+                  { t: 11, xp: 4700, label: 'Coffre Spatial', reward: 35, rarity: 'epic' },
+                  { t: 12, xp: 5600, label: 'Trésor Défense', reward: 40, rarity: 'epic' },
+                  { t: 13, xp: 6600, label: 'Caisse Suprême', reward: 45, rarity: 'epic' },
+                  { t: 14, xp: 7800, label: 'Prime Panthéon', reward: 55, rarity: 'legend' },
+                  { t: 15, xp: 9200, label: 'SKIN OBSIDIENNE', reward: 60, skin: 'obsidian', rarity: 'legend' },
                 ];
+                const curTier = tiers.filter((tr) => sXp >= tr.xp).length;
+                const nextTr = tiers[curTier] || tiers[tiers.length - 1];
+                const prevXp = curTier > 0 ? tiers[curTier - 1].xp : 0;
+                const barPct = curTier >= tiers.length ? 100 : Math.min(100, Math.round(((sXp - prevXp) / Math.max(1, nextTr.xp - prevXp)) * 100));
                 return `
-                  <div class="gt-m-section" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-                    <div>
-                      <h4 style="color:#f5ca4c;font-size:12px;margin:0">SAISON 1 — 25 ANS GT (PALIER ${sTier}/10 • ${sXp} EXP)</h4>
-                      <span style="font-size:10px;color:#94a3b8">Gagnez de l'EXP en jouant et réclamez vos récompenses gratuites !</span>
+                  <div class="gt-bp-layout">
+                    <div class="gt-bp-left">
+                      <div class="gt-bp-banner">
+                        <span class="gt-bp-kicker">PASS DE SAISON GRATUIT</span>
+                        <h4>SAISON 1 • 25 ANS GT</h4>
+                        <div class="gt-bp-tier-row">
+                          <strong>PALIER ${curTier}/15</strong>
+                          <span>${sXp.toLocaleString('fr-FR')} / ${nextTr.xp.toLocaleString('fr-FR')} EXP</span>
+                        </div>
+                        <div class="gt-daily-bar"><div style="width:${barPct}%"></div></div>
+                      </div>
+                      <button id="btnClaimDailyGift" class="gt-bp-gift-btn ${canGift ? 'ready' : ''}" ${canGift ? '' : 'disabled'}>
+                        ${canGift ? 'RÉCLAMER CADEAU QUOTIDIEN (+250 EXP)' : 'CADEAU DU JOUR RÉCLAMÉ ✓'}
+                      </button>
+                      <div class="gt-bp-howto">
+                        <span><strong>+140 EXP</strong> Niveau</span>
+                        <span><strong>+300 EXP</strong> Boss</span>
+                        <span><strong>+250 EXP</strong> Cadeau/j</span>
+                      </div>
                     </div>
-                    <button id="btnClaimDailyGift" class="gt-btn ${canGift ? 'primary' : ''}" ${canGift ? '' : 'disabled'}>
-                      ${canGift ? 'RÉCLAMER +250 EXP' : 'CADEAU RÉCLAMÉ ✓'}
-                    </button>
-                  </div>
-                  <div class="gt-km-grid-pro" style="grid-template-columns:repeat(5,1fr)">
-                    ${tiers
-                      .map((tr) => {
-                        const unlocked = sXp >= tr.t * 350;
-                        const claimed = Boolean(profile.seasonClaimed?.[tr.t]);
-                        return `<div class="gt-km-node ${claimed ? 'done' : ''}" style="${unlocked && !claimed ? 'border-color:#4ade80' : ''}">
-                          <span class="gt-km-dist">PALIER ${tr.t} • ${tr.t * 350} EXP</span>
-                          <strong>${tr.label}</strong>
-                          ${
-                            claimed
-                              ? '<small>✓ RÉCLAMÉ</small>'
-                              : unlocked
-                                ? `<button class="gt-btn primary" data-claim-tier="${tr.t}" data-tier-rew="${tr.reward}" style="padding:3px 6px;font-size:9px;margin-top:3px">RÉCLAMER +${tr.reward}★</button>`
-                                : `<small>+${tr.reward} ★</small>`
-                          }
-                        </div>`;
-                      })
-                      .join('')}
+                    <div class="gt-bp-track">
+                      ${tiers
+                        .map((tr) => {
+                          const unlocked = sXp >= tr.xp;
+                          const claimed = Boolean(profile.seasonClaimed?.[tr.t]);
+                          return `<div class="gt-bp-card rarity-${tr.rarity} ${claimed ? 'claimed' : unlocked ? 'ready' : 'locked'}">
+                            <span class="gt-bp-num">P.${tr.t}</span>
+                            <strong>${tr.label}</strong>
+                            <small>${tr.xp} EXP</small>
+                            ${
+                              claimed
+                                ? '<span class="gt-bp-done">✓ REÇU</span>'
+                                : unlocked
+                                  ? `<button class="gt-bp-claim" data-claim-tier="${tr.t}" data-tier-rew="${tr.reward}" data-tier-skin="${tr.skin || ''}">RÉCLAMER</button>`
+                                  : `<span class="gt-bp-rew">${tr.skin ? 'SKIN + ' : ''}+${tr.reward}★</span>`
+                            }
+                          </div>`;
+                        })
+                        .join('')}
+                    </div>
                   </div>`;
               })()
             : this.missionsTab === 'daily'
@@ -2206,7 +2227,8 @@ export class GameApp3D {
       b.addEventListener('click', () => {
         const tier = Number(b.dataset.claimTier || 0);
         const rew = Number(b.dataset.tierRew || 0);
-        if (profileService.claimSeasonTier(tier, rew)) {
+        const skin = (b.dataset.tierSkin || undefined) as SkinId | undefined;
+        if (profileService.claimSeasonTier(tier, rew, skin)) {
           sfx.playNewRecord();
           this.renderTitleScreen();
         }

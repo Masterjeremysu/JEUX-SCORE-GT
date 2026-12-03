@@ -3444,3 +3444,160 @@ body.gt-perf-mode * {
 }
 .gt-chapter-tabs::-webkit-scrollbar { display: none; }
 .gt-ch-tab { flex: 0 0 auto; min-width: 158px; }
+
+/* ============================================================================
+   STUDIO BATTLE PASS UI — SAISON 1 (25 ANS GT)
+   ============================================================================ */
+.gt-bp-layout {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.gt-bp-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gt-bp-banner {
+  background: linear-gradient(135deg, rgba(15, 29, 56, 0.95), rgba(30, 58, 138, 0.65));
+  border: 1.5px solid rgba(245, 202, 76, 0.55);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.gt-bp-kicker {
+  display: block;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #38bdf8;
+}
+
+.gt-bp-banner h4 {
+  font-size: 14px;
+  color: #f5ca4c;
+  margin: 2px 0 8px;
+}
+
+.gt-bp-tier-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #cbd5e1;
+  margin-bottom: 5px;
+}
+
+.gt-bp-gift-btn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.7);
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: default;
+}
+
+.gt-bp-gift-btn.ready {
+  background: linear-gradient(135deg, #16a34a, #4ade80);
+  border-color: #bbf7d0;
+  color: #052e16;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(74, 222, 128, 0.35);
+}
+
+.gt-bp-howto {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  text-align: center;
+}
+
+.gt-bp-howto span {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 8px;
+  padding: 5px 4px;
+  font-size: 9px;
+  color: #94a3b8;
+}
+
+.gt-bp-howto strong {
+  display: block;
+  color: #38bdf8;
+  font-size: 10px;
+}
+
+.gt-bp-track {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.gt-bp-card {
+  flex: 0 0 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  padding: 9px 7px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1.5px solid rgba(148, 163, 184, 0.22);
+  gap: 4px;
+}
+
+.gt-bp-card.rarity-common { border-top: 3px solid #38bdf8; }
+.gt-bp-card.rarity-rare   { border-top: 3px solid #a855f7; }
+.gt-bp-card.rarity-epic   { border-top: 3px solid #f5ca4c; }
+.gt-bp-card.rarity-legend { border-top: 3px solid #ef4444; background: linear-gradient(180deg, rgba(127, 29, 29, 0.35), rgba(15, 23, 42, 0.9)); }
+.gt-bp-card.ready { border-color: #4ade80; box-shadow: 0 0 14px rgba(74, 222, 128, 0.25); }
+.gt-bp-card.claimed { opacity: 0.65; }
+
+.gt-bp-num {
+  font-size: 10px;
+  font-weight: 900;
+  color: #94a3b8;
+}
+
+.gt-bp-card strong {
+  font-size: 11px;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.gt-bp-card small {
+  font-size: 9px;
+  color: #64748b;
+}
+
+.gt-bp-claim {
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: 7px;
+  border: none;
+  background: linear-gradient(135deg, #16a34a, #4ade80);
+  color: #052e16;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.gt-bp-done {
+  font-size: 10px;
+  font-weight: 800;
+  color: #4ade80;
+}
+
+.gt-bp-rew {
+  font-size: 10px;
+  font-weight: 800;
+  color: #f5ca4c;
+}

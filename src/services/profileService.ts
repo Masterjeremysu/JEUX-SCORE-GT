@@ -478,16 +478,22 @@ class ProfileService {
     return true;
   }
 
-  public claimSeasonTier(tier: number, ticketReward: number): boolean {
+  public claimSeasonTier(tier: number, ticketReward: number, freeSkinId?: SkinId): boolean {
     const p = this.getProfile();
     const xp = p.seasonXp || 0;
-    if (xp < tier * 350) return false;
+    const reqs = [0, 150, 350, 600, 900, 1250, 1650, 2100, 2600, 3200, 3900, 4700, 5600, 6600, 7800, 9200];
+    if (xp < (reqs[tier] ?? tier * 500)) return false;
     if (!p.seasonClaimed) p.seasonClaimed = {};
     if (p.seasonClaimed[tier]) return false;
     p.seasonClaimed[tier] = true;
-    p.bankedTickets += ticketReward;
+    if (ticketReward > 0) p.bankedTickets += ticketReward;
+    if (freeSkinId) {
+      p.unlockedSkins[freeSkinId] = true;
+      this.emitToast('👑', `Palier ${tier} • Skin Débloqué !`, `Skin "${freeSkinId}" offert dans votre Garage 3D !`);
+    } else {
+      this.emitToast('🏆', `Palier Saison ${tier} réclamé !`, `+${ticketReward} ★ Tickets ajoutés au Garage !`);
+    }
     this.save();
-    this.emitToast('🏆', `Palier Saison ${tier} débloqué !`, `+${ticketReward} ★ Tickets ajoutés au Garage !`);
     return true;
   }
 
