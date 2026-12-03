@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Collectible, JumpOrb, JumpPad, Obstacle, Portal } from '../engine/LevelGenerator';
 import { toWorldSize, toWorldX, toWorldY } from './Coord3D';
 import { VoxelTextures } from './VoxelTextures';
@@ -47,7 +48,12 @@ export class World3D {
     vortexMat: THREE.MeshBasicMaterial;
   }> = [];
   private readonly turboRingPool: THREE.Mesh[] = [];
-  private readonly collectPool: THREE.Mesh[] = [];
+  private readonly collectPool: Array<{
+    group: THREE.Group;
+    fallback: THREE.Mesh;
+    variants: Partial<Record<string, THREE.Object3D>>;
+  }> = [];
+  private readonly gltfLoader = new GLTFLoader();
   private readonly coinGeo = new THREE.CylinderGeometry(0.68, 0.68, 0.18, 20);
   private readonly boxCollectGeo = new THREE.BoxGeometry(0.95, 0.95, 0.95);
   private readonly shieldCollectGeo = new THREE.IcosahedronGeometry(0.74, 1);
@@ -209,19 +215,46 @@ export class World3D {
 
     this.coinGeo.rotateX(Math.PI * 0.5);
     for (let i = 0; i < 36; i++) {
-      const m = new THREE.Mesh(
+      const group = new THREE.Group();
+      const fallback = new THREE.Mesh(
         this.coinGeo,
         new THREE.MeshStandardMaterial({
           color: 0xf5ca4c,
-          emissive: 0xf5ca4c,
-          emissiveIntensity: 1.15,
-          metalness: 0.92,
-          roughness: 0.12,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.65,
+          metalness: 0.9,
+          roughness: 0.18,
         }),
       );
-      m.visible = false;
-      scene.add(m);
-      this.collectPool.push(m);
+      group.add(fallback);
+      group.visible = false;
+      scene.add(group);
+      this.collectPool.push({ group, fallback, variants: {} });
+    }
+
+    // Load all 6 Studio Blender 5.3 Collectibles (.glb) into pool!
+    const colModels: Array<[string, string]> = [
+      ['ticket', './models/col_ticket.glb'],
+      ['coin', './models/col_coin.glb'],
+      ['parcel', './models/col_parcel.glb'],
+      ['crate', './models/col_crate.glb'],
+      ['shield', './models/col_shield.glb'],
+      ['scanner', './models/col_scanner.glb'],
+    ];
+    for (const [kind, url] of colModels) {
+      this.gltfLoader.load(
+        url,
+        (gltf) => {
+          for (const slot of this.collectPool) {
+            const clone = gltf.scene.clone(true);
+            clone.visible = false;
+            slot.group.add(clone);
+            slot.variants[kind] = clone;
+          }
+        },
+        undefined,
+        () => {},
+      );
     }
 
     const projGeo = new THREE.SphereGeometry(0.55, 12, 12);
@@ -418,50 +451,37 @@ export class World3D {
         continue;
       }
       if (cIdx >= this.collectPool.length) continue;
-      const m = this.collectPool[cIdx++];
-      m.visible = true;
+      const slot = this.collectPool[cIdx++];
+      slot.group.visible = true;
       const bob = Math.sin(time * 5 + c.bobPhase) * 0.35;
-      m.position.set(toWorldX(c.x), toWorldY(c.y) + bob, 0);
-      m.rotation.y = time * 3.8 + c.bobPhase;
-      const mat = m.material as THREE.MeshStandardMaterial;
-      if (c.kind === 'coin') {
-        if (m.geometry !== this.coinGeo) m.geometry = this.coinGeo;
-        m.scale.set(1.38, 1.38, 1.4);
-        mat.color.setHex(0xfef08a);
-        mat.emissive.setHex(0xf59e0b);
-      } else if (c.kind === 'crate') {
-        if (m.geometry !== this.boxCollectGeo) m.geometry = this.boxCollectGeo;
-        m.scale.setScalar(1.15);
-        mat.color.setHex(0xa855f7);
-        mat.emissive.setHex(0xc084fc);
-      } else if (c.kind === 'merchant') {
-        if (m.geometry !== this.boxCollectGeo) m.geometry = this.boxCollectGeo;
-        m.scale.setScalar(1.2);
-        mat.color.setHex(0x0ea5e9);
-        mat.emissive.setHex(0x38bdf8);
-      } else if (c.kind === 'shield') {
-        if (m.geometry !== this.shieldCollectGeo) m.geometry = this.shieldCollectGeo;
-        m.scale.setScalar(1.1);
-        mat.color.setHex(0x38bdf8);
-        mat.emissive.setHex(0x22d3ee);
-      } else if (c.kind === 'scanner') {
-        if (m.geometry !== this.scannerCollectGeo) m.geometry = this.scannerCollectGeo;
-        m.scale.setScalar(1.0);
-        mat.color.setHex(0xef4444);
-        mat.emissive.setHex(0xef4444);
-      } else if (c.kind === 'parcel') {
-        if (m.geometry !== this.boxCollectGeo) m.geometry = this.boxCollectGeo;
-        m.scale.setScalar(1.05);
-        mat.color.setHex(0xd97706);
-        mat.emissive.setHex(0x92400e);
-      } else {
-        if (m.geometry !== this.coinGeo) m.geometry = this.coinGeo;
-        m.scale.set(1.0, 1.0, 1.0);
-        mat.color.setHex(0xf5ca4c);
-        mat.emissive.setHex(0xd97706);
+      slot.group.position.set(toWorldX(c.x), toWorldY(c.y) + bob, 0);
+      slot.group.rotation.y = time * 3.2 + c.bobPhase;
+
+      const modelKey = c.kind === 'merchant' ? 'crate' : c.kind;
+      const glbModel = slot.variants[modelKey];
+      slot.fallback.visible = !glbModel;
+      for (const [k, obj] of Object.entries(slot.variants)) {
+        if (obj) obj.visible = k === modelKey;
+      }
+      if (!glbModel) {
+        const m = slot.fallback;
+        const mat = m.material as THREE.MeshStandardMaterial;
+        if (c.kind === 'coin') {
+          if (m.geometry !== this.coinGeo) m.geometry = this.coinGeo;
+          m.scale.set(1.3, 1.3, 1.3);
+          mat.color.setHex(0xfef08a);
+        } else if (c.kind === 'shield') {
+          if (m.geometry !== this.shieldCollectGeo) m.geometry = this.shieldCollectGeo;
+          m.scale.setScalar(1.0);
+          mat.color.setHex(0x38bdf8);
+        } else {
+          if (m.geometry !== this.coinGeo) m.geometry = this.coinGeo;
+          m.scale.set(1.0, 1.0, 1.0);
+          mat.color.setHex(0xf5ca4c);
+        }
       }
     }
-    for (let i = cIdx; i < this.collectPool.length; i++) this.collectPool[i].visible = false;
+    for (let i = cIdx; i < this.collectPool.length; i++) this.collectPool[i].group.visible = false;
     for (let i = tIdx; i < this.turboRingPool.length; i++) this.turboRingPool[i].visible = false;
 
     let prIdx = 0;
