@@ -567,12 +567,18 @@ export class Vehicle3D {
 
     const mode: PlayMode = p.mode;
     this.fenwickGroup.visible = mode === 'cube' || mode === 'inverted';
-    // Real-time Blender Fenwick animations: spinning wheels, hydraulic fork lift on jump, beacon pulse & driver bob!
-    for (const gw of this.glbWheels) gw.rotation.z -= dt * 12;
-    const forkLift = p.onGround ? Math.sin(time * 6) * 0.04 : Math.min(0.45, Math.abs(p.vy) * 0.0006);
+    // Realistic Blender vehicle animations:
+    // 1. Fenwick: true axle wheel spin (local Y), suspension micro-bounce, hydraulic fork lift & driver lean
+    for (const gw of this.glbWheels) gw.rotation.y += dt * 12;
+    const forkLift = p.onGround ? Math.sin(time * 5) * 0.03 : Math.min(0.42, Math.abs(p.vy) * 0.00055);
     for (const gf of this.glbForks) gf.obj.position.y = gf.baseY + forkLift;
-    if (this.glbDriverHead) this.glbDriverHead.rotation.z = Math.sin(time * 9) * 0.08 + (p.onGround ? 0 : -0.14);
-    if (this.glbBeacon) this.glbBeacon.scale.setScalar(1 + Math.sin(time * 14) * 0.12);
+    if (this.glbDriverHead) this.glbDriverHead.rotation.z = Math.sin(time * 7) * 0.05 + (p.onGround ? 0 : -0.12);
+    if (this.glbBeacon) this.glbBeacon.scale.setScalar(1 + Math.sin(time * 14) * 0.1);
+    // 2. Subtle chassis suspension & aerodynamic banking for Rocket / Wave
+    if (mode === 'rocket' || mode === 'wave') {
+      this.rocketGroup.rotation.x = Math.max(-0.35, Math.min(0.35, -p.vy * 0.0006));
+      this.waveGroup.rotation.x = Math.max(-0.4, Math.min(0.4, -p.vy * 0.0007));
+    }
     this.rocketGroup.visible = mode === 'rocket';
     this.ballGroup.visible = mode === 'ball';
     this.waveGroup.visible = mode === 'wave';
