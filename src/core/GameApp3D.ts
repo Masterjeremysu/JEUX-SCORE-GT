@@ -42,9 +42,11 @@ import { exportCollectorRecordCard } from '../rendering/RecordCardGenerator';
 import { Biome3DManager } from '../rendering3d/Biome3DManager';
 import { Boss3D, type ActiveBossState } from '../rendering3d/Boss3D';
 import { CameraRig3D } from '../rendering3d/CameraRig3D';
-import { PX_PER_UNIT } from '../rendering3d/Coord3D';
+import { PX_PER_UNIT, toWorldX, toWorldY } from '../rendering3d/Coord3D';
+import { JuiceFX3D } from '../rendering3d/JuiceFX3D';
 import { Ghost3D, Vehicle3D } from '../rendering3d/Vehicle3D';
 import { World3D, type Projectile3DState } from '../rendering3d/World3D';
+import { getCountdownToMidnight, getTodayDailyChallenge, type DailyChallengeConfig } from '../config/dailyChallenge';
 import { leaderboardService, type GhostSample } from '../services/leaderboardService';
 import { profileService, type ToastNotice } from '../services/profileService';
 import { ICONS } from '../ui/icons';
@@ -87,7 +89,9 @@ export class GameApp3D {
   private readonly p2Mesh: Vehicle3D;
   private readonly ghostMesh: Ghost3D;
   private readonly bossMesh: Boss3D;
+  private readonly juice3D: JuiceFX3D;
   private readonly turntableMesh: THREE.Mesh;
+  private dailyConfig: DailyChallengeConfig | null = null;
 
   // Engine
   private readonly inputMgr = new InputManager();
@@ -230,6 +234,8 @@ export class GameApp3D {
     this.p2Mesh.root.visible = false;
     this.ghostMesh = new Ghost3D(this.scene);
     this.bossMesh = new Boss3D(this.scene);
+    this.juice3D = new JuiceFX3D();
+    this.scene.add(this.juice3D.group);
 
     // 3D Lit Turntable Pedestal for Garage 3D mode!
     this.turntableMesh = new THREE.Mesh(
@@ -353,7 +359,8 @@ export class GameApp3D {
     } else if (this.view === 'levels') {
       this.updateLevelMapShowcase(dt);
     } else {
-      this.updateGame(dt);
+      const juiceScale = this.juice3D.stepTimeScale(dt);
+      this.updateGame(dt * juiceScale);
     }
 
     if (usePerf) {
@@ -563,8 +570,16 @@ export class GameApp3D {
   }
 
   private startLevel(idx: number, keepScore: boolean): void {
-    this.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
-    this.level = LEVELS[this.levelIdx];
+    this.juice3D.clear();
+    if (this.runOpts.isDailyChallenge) {
+      this.dailyConfig = getTodayDailyChallenge();
+      this.levelIdx = 0;
+      this.level = this.dailyConfig.levelDef;
+    } else {
+      this.dailyConfig = null;
+      this.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+      this.level = LEVELS[this.levelIdx];
+    }
     this.biome3D.setBiome(this.level.biome);
     this.world3D.setBiomeTheme(BIOME_META[this.level.biome].accent);
 
@@ -596,15 +611,8 @@ export class GameApp3D {
     this.photoFinishTimer = 0;
     this.photoFinishCallback = null;
 
-    // Daily Challenge uses a shared deterministic seed based on today's date (YYYY-MM-DD)!
-    const todayStr = new Date().toISOString().slice(0, 10);
-    let dailyHash = 2166136261;
-    for (let i = 0; i < todayStr.length; i++) {
-      dailyHash ^= todayStr.charCodeAt(i);
-      dailyHash = Math.imul(dailyHash, 16777619);
-    }
-    const seed = this.runOpts.isDailyChallenge
-      ? (dailyHash ^ (this.level.num * 7919)) >>> 0
+    const seed = this.dailyConfig
+      ? this.dailyConfig.seed
       : profileService.getSettings().deterministic
         ? (this.level.num * 2654435761) >>> 0
         : (Date.now() ^ (this.level.num * 9973)) >>> 0;
@@ -612,11 +620,16 @@ export class GameApp3D {
 
     this.p1 = createPlayerState(340, this.level.mode);
     const diff = DIFFICULTIES[this.diffId];
-    if (diff.startShield || profileService.getUpgradeLevel('armor') >= 3) {
-      this.p1.hasShield = true;
+    if (!this.dailyConfig?.modifier.oneLife) {
+      if (diff.startShield || profileService.getUpgradeLevel('armor') >= 3) {
+        this.p1.hasShield = true;
+      }
+      if (profileService.getUpgradeLevel('second_wind') >= 1) {
+        this.p1.extraShields += 1;
+      }
     }
-    if (profileService.getUpgradeLevel('second_wind') >= 1) {
-      this.p1.extraShields += 1;
+    if (this.dailyConfig) {
+      this.showBanner(`📅 ${this.dailyConfig.levelDef.name} — ${this.dailyConfig.modifier.name}`, this.dailyConfig.modifier.accent);
     }
 
     if (this.runOpts.isDuel) {
@@ -827,7 +840,21 @@ export class GameApp3D {
     const upgScoreMul = 1 + profileService.getUpgradeLevel('score') * 0.05;
     const feverMul = this.feverTimer > 0 ? 3 : 1;
     const overMul = this.overdriveTimer > 0 ? 2 : 1;
-    this.score += dt * 42 * diff.scoreMult * upgScoreMul * this.permScoreMult * feverMul * overMul;
+    const dailyScoreMul = this.dailyConfig ? this.dailyConfig.modifier.scoreMul : 1;
+    this.score += dt * 42 * diff.scoreMult * upgScoreMul * this.permScoreMult * feverMul * overMul * dailyScoreMul;
+
+    // 3D Juice FX: Flow x2 / x3 / Turbo / Fever speed lines + sparks + confetti + shockwaves
+    const flowLineIntensity =
+      this.feverTimer > 0 || this.turboBoostTimer > 0 || this.dashEmpTimer > 0
+        ? 1.0
+        : this.combo >= 18
+          ? 0.92
+          : this.combo >= 8
+            ? 0.55
+            : this.dailyConfig?.modifier.flowOverdrive
+              ? 0.45
+              : 0;
+    this.juice3D.update(dt, speedPx / PX_PER_UNIT, flowLineIntensity);
 
     const progressPct = this.boss
       ? ((this.boss.maxHp - this.boss.hp) / this.boss.maxHp) * 100
@@ -851,6 +878,19 @@ export class GameApp3D {
       this.orbs.push(...chunk.orbs);
       this.portals.push(...chunk.portals);
       this.collectibles.push(...chunk.collectibles);
+      // Daily Challenge "PLUIE DE PIÈCES" modifier: spawn extra golden ticket arc!
+      if (this.dailyConfig?.modifier.coinRain) {
+        const midX = (this.nextSpawnX + chunk.nextX) * 0.5;
+        for (let ci = -1; ci <= 1; ci++) {
+          this.collectibles.push({
+            x: midX + ci * 56,
+            y: 360 - Math.abs(ci) * 34,
+            r: 18,
+            kind: 'ticket',
+            bobPhase: ci * 0.9,
+          });
+        }
+      }
       this.nextSpawnX = chunk.nextX;
     }
 
@@ -912,6 +952,11 @@ export class GameApp3D {
         onJump: (isDouble) => {
           sfx.playJump(isDouble);
           this.world3D.spawnBurst(this.p1.x + 14, this.p1.y + this.p1.h, 10, 0xf5ca4c);
+          this.juice3D.spawnJumpOrLandSparks(
+            toWorldX(this.p1.x + 18),
+            toWorldY(this.p1.y + this.p1.h),
+            isDouble ? 'double' : 'jump',
+          );
         },
         onFlip: () => {
           sfx.playFlip();
@@ -927,9 +972,15 @@ export class GameApp3D {
           sfx.playOrb();
           this.addFever(8);
           this.world3D.spawnBurst(this.p1.x + 28, this.p1.y + 26, 14, 0xfacc15);
+          this.juice3D.spawnShockwave(toWorldX(this.p1.x + 28), toWorldY(this.p1.y + 26), 0xfacc15, 3.2);
         },
         onLand: () => {
           this.world3D.spawnBurst(this.p1.x + 20, this.p1.y + this.p1.h, 6, 0xe2e8f0);
+          this.juice3D.spawnJumpOrLandSparks(
+            toWorldX(this.p1.x + 22),
+            toWorldY(this.p1.y + this.p1.h),
+            'land',
+          );
         },
         onLethalObstacle: (o) => {
           if (this.bulldozerTimer > 0 || this.dashEmpTimer > 0) {
@@ -944,6 +995,7 @@ export class GameApp3D {
           this.handlePlayerHit(this.p1, false);
         },
       },
+      this.dailyConfig?.modifier.gravityMul ?? 1.0,
     );
 
     if (this.p2 && this.p2.alive) {
@@ -1308,6 +1360,9 @@ export class GameApp3D {
     if (this.boss.hp <= 0) {
       this.score += this.boss.cfg.bonusPts;
       this.hitstopTimer = 0.09;
+      this.juice3D.triggerHitStop(0.42, 0.14);
+      this.juice3D.spawnShockwave(toWorldX(this.boss.x), toWorldY(this.boss.y), 0xfbbf24, 11);
+      this.juice3D.spawnVictoryConfetti(toWorldX(this.boss.x), toWorldY(this.boss.y));
       this.triggerShake(1.3, 0.4);
       sfx.playBossDefeat();
       this.world3D.spawnBurst(this.boss.x, this.boss.y, 60, 0xf5ca4c);
@@ -1325,6 +1380,20 @@ export class GameApp3D {
   private onLevelCleared(): void {
     const diff = DIFFICULTIES[this.diffId];
     sfx.playLevelClear();
+    this.juice3D.spawnVictoryConfetti(toWorldX(this.p1.x + 120), toWorldY(this.p1.y));
+    this.juice3D.spawnShockwave(toWorldX(this.p1.x + 60), toWorldY(this.p1.y + 20), 0x38bdf8, 8.5);
+
+    if (this.dailyConfig) {
+      const bonus = Math.round(500 * this.dailyConfig.modifier.scoreMul);
+      this.score += bonus;
+      if (!this.runOpts.isDemo && !this.runOpts.isPractice) {
+        profileService.addXp(320);
+        profileService.addTickets(5);
+      }
+      this.ended = true;
+      this.showEndOverlay(`📅 DÉFI DU JOUR RÉUSSI ! (${this.dailyConfig.modifier.name} • +${bonus} PTS & +5 ★)`, true);
+      return;
+    }
 
     if (!this.runOpts.isDemo && !this.runOpts.isPractice) {
       profileService.recordLevelProgress(this.level.num, 100, this.coinsCollectedRun);
@@ -1909,6 +1978,17 @@ export class GameApp3D {
 
     if (this.drawer === 'play') {
       const curLv = LEVELS[profile.lastLevelIdx] || LEVELS[0];
+      const daily = getTodayDailyChallenge();
+      const dailyTop3 = leaderboardService.getDailyTop5().slice(0, 3);
+      const podiumHtml =
+        dailyTop3.length > 0
+          ? dailyTop3
+              .map(
+                (e, i) =>
+                  `<span style="margin-right:8px;font-size:11px;color:${i === 0 ? '#facc15' : '#cbd5e1'}">#${i + 1} ${e.name} (${e.score})</span>`,
+              )
+              .join('')
+          : `<span style="font-size:11px;color:#94a3b8">Aucun score aujourd'hui — Sois le #1 !</span>`;
       return `${closeBtn}
       <div class="gt-play-hub">
         <div class="gt-play-hero-row">
@@ -1917,7 +1997,7 @@ export class GameApp3D {
             <div>
               <span class="gt-ph-kicker">CAMPAGNE • CONTINUER</span>
               <strong>NIV.${curLv.num} — ${curLv.name}</strong>
-              <small>${cs.lvDone}/25 niveaux terminés</small>
+              <small>${cs.lvDone}/50 niveaux terminés</small>
             </div>
           </button>
           <button id="btnOpenLevels" class="gt-play-map-btn">
@@ -1928,13 +2008,20 @@ export class GameApp3D {
         </div>
 
         <div class="gt-mode-grid-pro">
+          <button id="btnPlayDaily" class="gt-mode-card-pro accent-gold" style="grid-column:1 / -1;border-color:${daily.modifier.accent};background:linear-gradient(120deg,rgba(15,23,42,0.92),rgba(30,41,59,0.75))">
+            ${ICONS.calendar(22)}
+            <div style="width:100%">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <strong>DÉFI DU JOUR • ${daily.modifier.name}</strong>
+                <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:${daily.modifier.accent}26;color:${daily.modifier.accent};border:1px solid ${daily.modifier.accent}66">${daily.modifier.badge} • Reset ${getCountdownToMidnight()}</span>
+              </div>
+              <small style="display:block;margin-top:2px">${daily.modifier.description}</small>
+              <div style="margin-top:4px;opacity:0.95">${podiumHtml}</div>
+            </div>
+          </button>
           <button id="btnPlayExpress" class="gt-mode-card-pro accent-gold">
             ${ICONS.clock(20)}
             <div><strong>LIVRAISON EXPRESS 60s</strong><small>Chrono arcade (+2.5s / ticket)</small></div>
-          </button>
-          <button id="btnPlayDaily" class="gt-mode-card-pro accent-gold">
-            ${ICONS.calendar(20)}
-            <div><strong>DÉFI DU JOUR</strong><small>Même tracé mondial chaque jour</small></div>
           </button>
           <button id="btnPlayDuel" class="gt-mode-card-pro accent-cyan">
             ${ICONS.duel(20)}

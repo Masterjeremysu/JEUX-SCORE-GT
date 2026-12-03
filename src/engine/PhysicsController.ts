@@ -121,6 +121,7 @@ export class PhysicsController {
     speedPx: number,
     jetpackActive: boolean,
     cb: PhysicsCallbacks,
+    gravityScale = 1.0,
   ): void {
     if (!p.alive) return;
 
@@ -131,7 +132,7 @@ export class PhysicsController {
     while (remaining > 0.0001 && p.alive) {
       const dt = Math.min(PhysicsController.FIXED_DT, remaining);
       remaining -= dt;
-      PhysicsController.stepSubTick(p, dt, held, pressedLatch, obstacles, orbs, speedPx, jetpackActive, cb);
+      PhysicsController.stepSubTick(p, dt, held, pressedLatch, obstacles, orbs, speedPx, jetpackActive, cb, gravityScale);
       pressedLatch = false;
     }
 
@@ -159,6 +160,7 @@ export class PhysicsController {
     speedPx: number,
     jetpackActive: boolean,
     cb: PhysicsCallbacks,
+    gravityScale = 1.0,
   ): void {
     // Spring-damped squash & stretch solver (juicy elastic feel!)
     const stiffness = 240;
@@ -290,7 +292,7 @@ export class PhysicsController {
 
       // Variable jump height: releasing jump early trims upward momentum for surgical micro-hops!
       const rising = p.vy * gDir < -180;
-      const gravMul = rising && !held ? 1.55 : 1.0;
+      const gravMul = (rising && !held ? 1.55 : 1.0) * gravityScale;
 
       p.vy += PhysicsController.GRAVITY * gDir * gravMul * dt;
       p.vy = Math.max(-1020, Math.min(1020, p.vy));
