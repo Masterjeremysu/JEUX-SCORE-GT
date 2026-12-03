@@ -48,11 +48,12 @@ import { Ghost3D, Vehicle3D } from '../rendering3d/Vehicle3D';
 import { World3D, type Projectile3DState } from '../rendering3d/World3D';
 import { getCountdownToMidnight, getTodayDailyChallenge, type DailyChallengeConfig } from '../config/dailyChallenge';
 import { leaderboardService, type GhostSample } from '../services/leaderboardService';
+import { submitUserFeedback, type FeedbackCategory } from '../services/feedbackService';
 import { profileService, type ToastNotice } from '../services/profileService';
 import { ICONS } from '../ui/icons';
 
 type AppView = 'menu' | 'garage' | 'levels' | 'playing';
-type DrawerTab = 'none' | 'play' | 'missions' | 'options' | 'help' | 'leaderboard';
+type DrawerTab = 'none' | 'play' | 'missions' | 'options' | 'help' | 'leaderboard' | 'feedback';
 
 export interface RunOptions {
   levelIdx?: number;
@@ -104,6 +105,10 @@ export class GameApp3D {
   private missionsTab: 'season' | 'daily' | 'trophies' = 'season';
   private garageTab: 'skins' | 'skills' = 'skins';
   private lbTab: 'daily' | 'world' | 'me' = 'daily';
+  private fbCategory: FeedbackCategory = 'idea';
+  private fbRating = 5;
+  private fbSent = false;
+  private fbError = '';
   private garagePreviewMode: PlayMode = 'cube';
   private garagePreviewSkin: SkinId | null = null;
   private garageYaw = 0;
@@ -1639,6 +1644,8 @@ export class GameApp3D {
             <button id="btnSwitchProfile" class="gt-pill" type="button">${ICONS.user(14)} ${activeName} • Niv.${grade.lv}</button>
             <span class="gt-pill gold">${ICONS.star(13)} ${profile.bankedTickets}</span>
             <span class="gt-pill ${leaderboardService.isOnline() ? 'online' : ''}">${leaderboardService.isOnline() ? 'LIVE' : 'LOCAL'}</span>
+            <button id="btnTopLeaderboard" class="gt-pill gold" type="button" title="Arène Classements Jour & Monde">${ICONS.trophy(14)} TOP</button>
+            <button id="btnOpenFeedback" class="gt-pill" type="button" title="Donner votre avis / Signaler un bug">💬 AVIS</button>
             <button id="btnOpenHelp" class="gt-pill" type="button" title="Guide des commandes">${ICONS.help(14)}</button>
             <button id="btnFullscreen" class="gt-pill" type="button" title="Plein écran">${ICONS.fullscreen(14)}</button>
           </div>
@@ -2011,8 +2018,56 @@ export class GameApp3D {
         ? 'CHOISIR UN MODE DE JEU'
         : this.drawer === 'leaderboard'
           ? 'ARÈNE CLASSEMENTS • GT 25 ANS'
-          : this.drawer.toUpperCase();
+          : this.drawer === 'feedback'
+            ? 'VOTRE AVIS • GT 25 ANS'
+            : this.drawer.toUpperCase();
     const closeBtn = `<div class="gt-drawer-head"><h3>${drawerTitle}</h3><button id="btnCloseDrawer" class="gt-btn">${ICONS.close(14)} FERMER</button></div>`;
+
+    if (this.drawer === 'feedback') {
+      const cats: Array<{ id: FeedbackCategory; label: string }> = [
+        { id: 'idea', label: '💡 Idée' },
+        { id: 'bug', label: '🐛 Bug' },
+        { id: 'balance', label: '⚖️ Équilibrage' },
+        { id: 'praise', label: '⭐ Bravo' },
+      ];
+      return `${closeBtn}
+      <div class="gt-fb-wrap">
+        ${
+          this.fbSent
+            ? `<div class="gt-fb-success">
+                <strong>✓ MERCI POUR VOTRE RETOUR !</strong>
+                <p>Votre message a bien été transmis à l'équipe GT 25 • Flow Runner.</p>
+                <button id="btnFbReset" class="gt-btn" type="button">Envoyer un autre avis</button>
+              </div>`
+            : `<p class="gt-fb-sub">Une idée de niveau, un bug sur mobile ou un retour sur la difficulté ? Dites-nous tout en 10 secondes.</p>
+              <div class="gt-fb-cats">
+                ${cats
+                  .map(
+                    (c) =>
+                      `<button type="button" class="gt-fb-cat ${this.fbCategory === c.id ? 'active' : ''}" data-fbcat="${c.id}">${c.label}</button>`,
+                  )
+                  .join('')}
+              </div>
+              <div class="gt-fb-stars" aria-label="Note sur 5">
+                <span>Note globale :</span>
+                <div>
+                  ${[1, 2, 3, 4, 5]
+                    .map(
+                      (n) =>
+                        `<button type="button" class="gt-fb-star ${n <= this.fbRating ? 'on' : ''}" data-fbstar="${n}">★</button>`,
+                    )
+                    .join('')}
+                </div>
+              </div>
+              <textarea id="fbMessage" class="gt-fb-input" rows="3" maxlength="400" placeholder="Écrivez votre message ici (ex : le niveau Noël est top, super fluide sur mobile)..."></textarea>
+              ${this.fbError ? `<div class="gt-fb-err">${this.fbError}</div>` : ''}
+              <div class="gt-fb-actions">
+                <span class="gt-fb-author">Signé : <strong>${profileService.getActiveName()}</strong></span>
+                <button id="btnSendFeedback" class="gt-btn gt-btn-primary" type="button">ENVOYER MON AVIS →</button>
+              </div>`
+        }
+      </div>`;
+    }
 
     if (this.drawer === 'leaderboard') {
       const dailyList = leaderboardService.getDailyTop5();
@@ -2437,9 +2492,61 @@ export class GameApp3D {
     this.uiOverlay.querySelector('#btnOpenOptions')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'options'; this.renderTitleScreen(); });
     this.uiOverlay.querySelector('#btnOpenHelp')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'help'; this.renderTitleScreen(); });
     this.uiOverlay.querySelector('#btnCloseDrawer')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'none'; this.renderTitleScreen(); });
-    this.uiOverlay.querySelector('#btnOpenLeaderboard')?.addEventListener('click', () => {
+    const openLb = () => {
       sfx.playClick();
       this.drawer = 'leaderboard';
+      this.renderTitleScreen();
+    };
+    this.uiOverlay.querySelector('#btnOpenLeaderboard')?.addEventListener('click', openLb);
+    this.uiOverlay.querySelector('#btnTopLeaderboard')?.addEventListener('click', openLb);
+    this.uiOverlay.querySelector('#btnOpenFeedback')?.addEventListener('click', () => {
+      sfx.playClick();
+      this.fbSent = false;
+      this.fbError = '';
+      this.drawer = 'feedback';
+      this.renderTitleScreen();
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-fbcat]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.playClick();
+        this.fbCategory = (b.dataset.fbcat as FeedbackCategory) || 'idea';
+        this.renderTitleScreen();
+      });
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-fbstar]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.playClick();
+        this.fbRating = Number(b.dataset.fbstar || 5);
+        this.renderTitleScreen();
+      });
+    });
+    this.uiOverlay.querySelector('#btnFbReset')?.addEventListener('click', () => {
+      sfx.playClick();
+      this.fbSent = false;
+      this.fbError = '';
+      this.renderTitleScreen();
+    });
+    this.uiOverlay.querySelector('#btnSendFeedback')?.addEventListener('click', async () => {
+      const ta = this.uiOverlay.querySelector<HTMLTextAreaElement>('#fbMessage');
+      const btn = this.uiOverlay.querySelector<HTMLButtonElement>('#btnSendFeedback');
+      const msg = ta?.value || '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'ENVOI EN COURS...';
+      }
+      const res = await submitUserFeedback({
+        category: this.fbCategory,
+        rating: this.fbRating,
+        message: msg,
+        author: profileService.getActiveName(),
+      });
+      if (res.ok) {
+        sfx.playNewRecord();
+        this.fbSent = true;
+        this.fbError = '';
+      } else {
+        this.fbError = res.error || 'Erreur lors de l’envoi.';
+      }
       this.renderTitleScreen();
     });
     this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-lbtab]').forEach((b) => {

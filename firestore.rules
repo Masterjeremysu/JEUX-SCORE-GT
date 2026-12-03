@@ -42,6 +42,18 @@ rules_version = '2';
 //      - profile: map (required) - player cloud-save profile payload
 //      - updatedAt: timestamp/number/string (required) - last save timestamp
 //
+// 5. Collection: feedbacks
+//    Document ID: auto-generated feedbackId
+//    Access: validated create-only, immutable (no client read/update/delete;
+//            readable only by project admins in Firebase Console)
+//    Fields:
+//      - category: string (required, enum: bug|idea|balance|praise)
+//      - rating: int (required, 1..5)
+//      - message: string (required, length 3..400)
+//      - author: string (required, length 0..24)
+//      - device: string (required, length 0..80)
+//      - createdAt: timestamp (required, must equal request.time)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -131,6 +143,17 @@ service cloud.firestore {
         data.size() <= 5;
     }
 
+    function isValidFeedback(data) {
+      return hasOnlyAllowedFields(['category', 'rating', 'message', 'author', 'device', 'createdAt']) &&
+        hasRequiredFields(['category', 'rating', 'message', 'author', 'device', 'createdAt']) &&
+        data.category in ['bug', 'idea', 'balance', 'praise'] &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        validStringLength(data.message, 3, 400) &&
+        data.author is string && data.author.size() <= 24 &&
+        data.device is string && data.device.size() <= 80 &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -169,6 +192,12 @@ service cloud.firestore {
       allow update: if isOwner(userId) &&
         isValidUserProfile(request.resource.data);
       allow delete: if isOwner(userId);
+    }
+
+    // Player feedback submissions (validated create-only, immutable, admin console read)
+    match /feedbacks/{feedbackId} {
+      allow read, update, delete: if false;
+      allow create: if isValidFeedback(request.resource.data);
     }
 
     // Default deny all other collections and paths

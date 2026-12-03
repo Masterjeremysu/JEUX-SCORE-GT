@@ -3851,3 +3851,112 @@ body.gt-perf-mode * {
   .rank-1 .gt-ep-score { font-size: 16px; }
   .gt-esport-me-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
 }
+
+
+/* =====================================================================
+ * CLASSY USER FEEDBACK DRAWER (VOTRE AVIS • GT 25 ANS)
+ * ===================================================================== */
+.gt-fb-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gt-fb-sub {
+  margin: 0;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.gt-fb-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gt-fb-cat {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.gt-fb-cat.active {
+  background: linear-gradient(120deg, rgba(56, 189, 248, 0.25), rgba(37, 99, 235, 0.35));
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+}
+.gt-fb-stars {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  font-size: 12px;
+  color: #e2e8f0;
+  font-weight: 700;
+}
+.gt-fb-star {
+  background: none;
+  border: none;
+  font-size: 22px;
+  color: rgba(148, 163, 184, 0.35);
+  cursor: pointer;
+  padding: 0 3px;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+.gt-fb-star.on {
+  color: #facc15;
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+}
+.gt-fb-star:hover { transform: scale(1.18); }
+.gt-fb-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(7, 13, 28, 0.85);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  resize: none;
+  outline: none;
+}
+.gt-fb-input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+}
+.gt-fb-err {
+  font-size: 12px;
+  color: #f87171;
+  font-weight: 700;
+}
+.gt-fb-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gt-fb-author {
+  font-size: 12px;
+  color: #94a3b8;
+}
+.gt-fb-success {
+  text-align: center;
+  padding: 20px 14px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.16), rgba(15, 23, 42, 0.85));
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.gt-fb-success strong { color: #4ade80; font-size: 15px; letter-spacing: 0.05em; }
+.gt-fb-success p { margin: 0; font-size: 12px; color: #e2e8f0; }
