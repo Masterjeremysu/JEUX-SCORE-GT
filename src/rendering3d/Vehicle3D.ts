@@ -21,6 +21,7 @@ export class Vehicle3D {
   public readonly root = new THREE.Group();
 
   private readonly fenwickGroup = new THREE.Group();
+  private readonly santaGroup = new THREE.Group();
   private readonly rocketGroup = new THREE.Group();
   private readonly ballGroup = new THREE.Group();
   private readonly waveGroup = new THREE.Group();
@@ -254,6 +255,11 @@ export class Vehicle3D {
     attachGlb('./models/ball_gt.glb', this.ballGroup);
     attachGlb('./models/wave_gt.glb', this.waveGroup);
     attachGlb('./models/spider_gt.glb', this.spiderGroup);
+    attachGlb('./models/santa_sleigh_gt.glb', this.santaGroup);
+    this.santaGroup.position.set(0, -0.7, 0);
+    this.santaGroup.scale.setScalar(0.88);
+    this.santaGroup.visible = false;
+    this.root.add(this.santaGroup);
 
     // 4 Chunky Voxel Alloy Wheels
     const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.3, 12);
@@ -566,7 +572,9 @@ export class Vehicle3D {
     this.root.rotation.z = -p.rotation;
 
     const mode: PlayMode = p.mode;
-    this.fenwickGroup.visible = mode === 'cube' || mode === 'inverted';
+    const isSanta = skinId === 'santa_sleigh';
+    this.santaGroup.visible = isSanta && (mode === 'cube' || mode === 'inverted');
+    this.fenwickGroup.visible = !isSanta && (mode === 'cube' || mode === 'inverted');
     // Realistic Blender vehicle animations:
     // 1. Fenwick: true axle wheel spin (local Y) & hydraulic fork lift on jump
     for (const gw of this.glbWheels) gw.rotation.y += dt * 12;

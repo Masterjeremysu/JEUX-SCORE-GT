@@ -28,7 +28,8 @@ export type SkinId =
   | 'magma'
   | 'follow_erp'
   | 'emerald'
-  | 'obsidian';
+  | 'obsidian'
+  | 'santa_sleigh';
 export type UpgradeId =
   | 'magnet'
   | 'fever'
@@ -296,6 +297,20 @@ export const SKINS: SkinDef[] = [
     trail: '245,202,76',
     wave: '#f5ca4c',
     swatch: 'linear-gradient(135deg,#09090b 35%,#27272a 65%,#f5ca4c 100%)',
+  },
+  {
+    id: 'santa_sleigh',
+    name: '🎅 Traîneau Père Noël',
+    cost: 45,
+    desc: 'Modèle 3D exclusif : Père Noël, traîneau or & Rodolphe le renne (ou GRATUIT en battant le Père Fouettard !).',
+    body1: '#dc2626',
+    body2: '#f5ca4c',
+    stripe: '#ffffff',
+    text: '#ffffff',
+    cage: '#f5ca4c',
+    trail: '239,68,68',
+    wave: '#f5ca4c',
+    swatch: 'linear-gradient(135deg,#dc2626 25%,#ffffff 55%,#f5ca4c 90%)',
   },
 ];
 

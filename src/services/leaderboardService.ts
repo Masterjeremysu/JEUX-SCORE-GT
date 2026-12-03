@@ -301,12 +301,13 @@ class LeaderboardService {
     if (!db) return;
 
     const today = getDateStamp();
+    const firestoreSkin = entry.skin === 'santa_sleigh' ? 'classic' : entry.skin;
     const payload = {
       name: cleanName,
       score: cleanScore,
       level: cleanLevel,
       difficulty: entry.difficulty,
-      skin: entry.skin,
+      skin: firestoreSkin,
       createdAt: serverTimestamp(),
     };
 

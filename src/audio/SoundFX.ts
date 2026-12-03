@@ -405,8 +405,9 @@ class SoundFXEngine {
     else if (bossId === 'mega_drone') this.currentTrackId = 'boss_drone';
     else if (bossId === 'erp_bug') this.currentTrackId = 'boss_drone';
     else if (bossId === 'titan_25') this.currentTrackId = 'boss_titan';
+    else if (bossId === 'fouettard') this.currentTrackId = 'boss_titan';
     else if (bossId === true) this.currentTrackId = 'boss_oht';
-    else this.currentTrackId = biome;
+    else this.currentTrackId = biome === 'christmas' ? 'prestige' : biome;
 
     this.bossMode = Boolean(bossId);
     this.stopMusic();

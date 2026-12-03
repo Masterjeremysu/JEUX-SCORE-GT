@@ -24,7 +24,7 @@ import {
   type SkinId,
   type UpgradeId,
 } from '../config/constants';
-import { BIOME_META, BOSS_CONFIGS, LEVELS, type BiomeId, type LevelDef } from '../config/levels';
+import { BIOME_META, BOSS_CONFIGS, CHRISTMAS_SPECIAL_LEVEL, LEVELS, type BiomeId, type LevelDef } from '../config/levels';
 import { getLevelMedal, TROPHY_LIST } from '../config/trophies';
 import { CollisionEngine } from '../engine/CollisionEngine';
 import { DemoAI } from '../engine/DemoAI';
@@ -63,6 +63,7 @@ export interface RunOptions {
   isDuel?: boolean;
   isDailyChallenge?: boolean;
   isExpress60?: boolean;
+  isChristmas?: boolean;
 }
 
 const MODE_LIST: PlayMode[] = ['cube', 'rocket', 'inverted', 'ball', 'wave', 'spider'];
@@ -571,7 +572,11 @@ export class GameApp3D {
 
   private startLevel(idx: number, keepScore: boolean): void {
     this.juice3D.clear();
-    if (this.runOpts.isDailyChallenge) {
+    if (this.runOpts.isChristmas) {
+      this.dailyConfig = null;
+      this.levelIdx = 0;
+      this.level = CHRISTMAS_SPECIAL_LEVEL;
+    } else if (this.runOpts.isDailyChallenge) {
       this.dailyConfig = getTodayDailyChallenge();
       this.levelIdx = 0;
       this.level = this.dailyConfig.levelDef;
@@ -581,7 +586,7 @@ export class GameApp3D {
       this.level = LEVELS[this.levelIdx];
     }
     this.biome3D.setBiome(this.level.biome);
-    this.world3D.setBiomeTheme(BIOME_META[this.level.biome].accent);
+    this.world3D.setBiomeTheme(BIOME_META[this.level.biome].accent, this.level.biome === 'christmas');
 
     this.levelTime = 0;
     this.nextSpawnX = 820;
@@ -628,6 +633,10 @@ export class GameApp3D {
         this.p1.extraShields += 1;
       }
     }
+    if (this.runOpts.isChristmas) {
+      this.showBanner('🎄 SPÉCIAL NOËL — LE PÈRE FOUETTARD ATTAQUE !', '#ef4444');
+    }
+
     if (this.dailyConfig) {
       this.showBanner(`📅 ${this.dailyConfig.levelDef.name} — ${this.dailyConfig.modifier.name}`, this.dailyConfig.modifier.accent);
     }
@@ -1383,6 +1392,17 @@ export class GameApp3D {
     this.juice3D.spawnVictoryConfetti(toWorldX(this.p1.x + 120), toWorldY(this.p1.y));
     this.juice3D.spawnShockwave(toWorldX(this.p1.x + 60), toWorldY(this.p1.y + 20), 0x38bdf8, 8.5);
 
+    if (this.runOpts.isChristmas) {
+      if (!this.runOpts.isDemo && !this.runOpts.isPractice) {
+        profileService.unlockSkinFree('santa_sleigh');
+        profileService.addTickets(10);
+        profileService.addXp(450);
+      }
+      this.ended = true;
+      this.showEndOverlay('🎅 PÈRE FOUETTARD VAINCU ! (+10 ★ & Traîneau du Père Noël débloqué dans le Garage 3D !)', true);
+      return;
+    }
+
     if (this.dailyConfig) {
       const bonus = Math.round(500 * this.dailyConfig.modifier.scoreMul);
       this.score += bonus;
@@ -2019,6 +2039,10 @@ export class GameApp3D {
               <div style="margin-top:4px;opacity:0.95">${podiumHtml}</div>
             </div>
           </button>
+          <button id="btnPlayChristmas" class="gt-mode-card-pro accent-red" style="border-color:#ef4444;background:linear-gradient(120deg,rgba(127,29,29,0.55),rgba(15,23,42,0.85))">
+            ${ICONS.boss(20)}
+            <div><strong>SPÉCIAL NOËL • PÈRE FOUETTARD</strong><small>Cannes à sucre, cadeaux, oranges & charbon !</small></div>
+          </button>
           <button id="btnPlayExpress" class="gt-mode-card-pro accent-gold">
             ${ICONS.clock(20)}
             <div><strong>LIVRAISON EXPRESS 60s</strong><small>Chrono arcade (+2.5s / ticket)</small></div>
@@ -2337,6 +2361,10 @@ export class GameApp3D {
       // Daily Challenge: shared date seed, starts at Chapter 2/3 mix for instant fun!
       const dayIdx = new Date().getDate() % 15;
       this.startRun({ levelIdx: dayIdx, isDailyChallenge: true });
+    });
+    this.uiOverlay.querySelector('#btnPlayChristmas')?.addEventListener('click', () => {
+      sfx.unlock();
+      this.startRun({ levelIdx: 0, isChristmas: true });
     });
     this.uiOverlay.querySelector('#btnPlayExpress')?.addEventListener('click', () => {
       sfx.unlock();

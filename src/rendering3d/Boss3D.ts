@@ -21,6 +21,7 @@ export class Boss3D {
   private readonly droneGroup = new THREE.Group();
   private readonly titanGroup = new THREE.Group();
   private readonly bugGroup = new THREE.Group();
+  private readonly fouettardGroup = new THREE.Group();
   private readonly bugGlitchCubes: THREE.Mesh[] = [];
 
   private readonly droneRotors: THREE.Mesh[] = [];
@@ -173,7 +174,7 @@ export class Boss3D {
     this.bossLight = new THREE.PointLight(0x38bdf8, 6, 26);
     this.bossLight.position.set(-2.5, 0, 2);
 
-    this.root.add(this.ohtGroup, this.droneGroup, this.titanGroup, this.bugGroup, this.laserTelegraph, this.bossLight);
+    this.root.add(this.ohtGroup, this.droneGroup, this.titanGroup, this.bugGroup, this.fouettardGroup, this.laserTelegraph, this.bossLight);
 
     // Load all 4 Sculpted Blender 5.3 Studio Bosses (.glb)
     const loader = new GLTFLoader();
@@ -196,6 +197,7 @@ export class Boss3D {
     attachBossGlb('./models/boss_drone.glb', this.droneGroup);
     attachBossGlb('./models/boss_bug.glb', this.bugGroup, this.bugGlitchCubes);
     attachBossGlb('./models/boss_titan.glb', this.titanGroup, [this.titanShield]);
+    attachBossGlb('./models/boss_fouettard.glb', this.fouettardGroup);
     this.root.visible = false;
     scene.add(this.root);
   }
@@ -212,6 +214,7 @@ export class Boss3D {
     this.droneGroup.visible = id === 'mega_drone';
     this.titanGroup.visible = id === 'titan_25';
     this.bugGroup.visible = id === 'erp_bug';
+    this.fouettardGroup.visible = id === 'fouettard';
 
     const recoil = boss.hitFlash > 0 ? boss.hitFlash * 6.5 : 0;
     const glitchJitter = id === 'erp_bug' && Math.sin(time * 28) > 0.85 ? (Math.random() - 0.5) * 0.7 : 0;

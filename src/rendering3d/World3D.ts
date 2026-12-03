@@ -59,6 +59,9 @@ export class World3D {
   private readonly shieldCollectGeo = new THREE.IcosahedronGeometry(0.74, 1);
   private readonly scannerCollectGeo = new THREE.BoxGeometry(0.28, 2.2, 0.28);
   private readonly projPool: THREE.Mesh[] = [];
+  private readonly candyCanePool: THREE.Object3D[] = [];
+  private readonly giftBoxPool: THREE.Object3D[] = [];
+  private christmasMode = false;
   private readonly particles: PoolParticle[] = [];
 
   constructor(scene: THREE.Scene) {
@@ -258,6 +261,25 @@ export class World3D {
     }
 
     const projGeo = new THREE.SphereGeometry(0.55, 12, 12);
+
+    // Preload Christmas Special 3D Obstacles (Candy Canes & Giant Gift Boxes)
+    const xmasLoader = new GLTFLoader();
+    xmasLoader.load('./models/obs_candy_cane.glb', (gltf) => {
+      for (let i = 0; i < 18; i++) {
+        const clone = gltf.scene.clone(true);
+        clone.visible = false;
+        scene.add(clone);
+        this.candyCanePool.push(clone);
+      }
+    }, undefined, () => {});
+    xmasLoader.load('./models/obs_gift_box.glb', (gltf) => {
+      for (let i = 0; i < 24; i++) {
+        const clone = gltf.scene.clone(true);
+        clone.visible = false;
+        scene.add(clone);
+        this.giftBoxPool.push(clone);
+      }
+    }, undefined, () => {});
     for (let i = 0; i < 24; i++) {
       const m = new THREE.Mesh(
         projGeo,
@@ -277,7 +299,8 @@ export class World3D {
     }
   }
 
-  public setBiomeTheme(accentHex: string): void {
+  public setBiomeTheme(accentHex: string, isChristmas = false): void {
+    this.christmasMode = isChristmas;
     const col = new THREE.Color(accentHex);
     this.spikeMatRef.emissive.copy(col);
     this.blockMatRef.color.copy(col).lerp(new THREE.Color(0xffffff), 0.58);
@@ -352,10 +375,17 @@ export class World3D {
       const cy = toWorldY(o.y + o.h * 0.5);
 
       if ((o.kind === 'block' || o.kind === 'moving_block') && bIdx < this.blockPool.length) {
-        const m = this.blockPool[bIdx++];
-        m.visible = true;
-        m.position.set(cx, cy, 0);
-        m.scale.set(toWorldSize(o.w), toWorldSize(o.h), 1);
+        if (this.christmasMode && bIdx < this.giftBoxPool.length) {
+          const g = this.giftBoxPool[bIdx++];
+          g.visible = true;
+          g.position.set(cx, cy, 0);
+          g.scale.set(toWorldSize(o.w), toWorldSize(o.h), Math.min(2.2, toWorldSize(o.w)));
+        } else {
+          const m = this.blockPool[bIdx++];
+          m.visible = true;
+          m.position.set(cx, cy, 0);
+          m.scale.set(toWorldSize(o.w), toWorldSize(o.h), 1);
+        }
       } else if (o.kind === 'fragile_block' && fIdx < this.fragilePool.length) {
         const m = this.fragilePool[fIdx++];
         m.visible = true;
@@ -376,16 +406,27 @@ export class World3D {
         m.position.set(cx, cy, 0);
         m.rotation.z = time * 11;
       } else if (sIdx < this.spikePool.length) {
-        const m = this.spikePool[sIdx++];
-        m.visible = true;
-        m.position.set(cx, cy, 0);
-        m.scale.set(toWorldSize(o.w) * 0.52, toWorldSize(o.h) * 0.5, toWorldSize(o.w) * 0.52);
-        m.rotation.z = o.kind === 'ceil_spike' ? Math.PI : 0;
-        m.rotation.y = Math.PI * 0.25;
+        if (this.christmasMode && sIdx < this.candyCanePool.length) {
+          const c = this.candyCanePool[sIdx++];
+          c.visible = true;
+          c.position.set(cx, cy - toWorldSize(o.h) * 0.45, 0);
+          const sc = Math.max(0.85, toWorldSize(o.h) * 0.65);
+          c.scale.set(sc, sc, sc);
+          c.rotation.z = o.kind === 'ceil_spike' ? Math.PI : 0;
+        } else {
+          const m = this.spikePool[sIdx++];
+          m.visible = true;
+          m.position.set(cx, cy, 0);
+          m.scale.set(toWorldSize(o.w) * 0.52, toWorldSize(o.h) * 0.5, toWorldSize(o.w) * 0.52);
+          m.rotation.z = o.kind === 'ceil_spike' ? Math.PI : 0;
+          m.rotation.y = Math.PI * 0.25;
+        }
       }
     }
-    for (let i = sIdx; i < this.spikePool.length; i++) this.spikePool[i].visible = false;
-    for (let i = bIdx; i < this.blockPool.length; i++) this.blockPool[i].visible = false;
+    for (let i = this.christmasMode ? 0 : sIdx; i < this.spikePool.length; i++) this.spikePool[i].visible = false;
+    for (let i = this.christmasMode ? 0 : bIdx; i < this.blockPool.length; i++) this.blockPool[i].visible = false;
+    for (let i = this.christmasMode ? sIdx : 0; i < this.candyCanePool.length; i++) this.candyCanePool[i].visible = false;
+    for (let i = this.christmasMode ? bIdx : 0; i < this.giftBoxPool.length; i++) this.giftBoxPool[i].visible = false;
     for (let i = fIdx; i < this.fragilePool.length; i++) this.fragilePool[i].visible = false;
     for (let i = lIdx; i < this.laserPool.length; i++) this.laserPool[i].visible = false;
     for (let i = wIdx; i < this.sawPool.length; i++) this.sawPool[i].visible = false;
@@ -490,10 +531,19 @@ export class World3D {
       const m = this.projPool[prIdx++];
       m.visible = true;
       m.position.set(toWorldX(pr.x), toWorldY(pr.y), 0);
-      const col = pr.fromPlayer ? (pr.superParcel ? 0xf5ca4c : 0x38bdf8) : 0xff2244;
       const mat = m.material as THREE.MeshStandardMaterial;
-      mat.color.setHex(col);
-      mat.emissive.setHex(col);
+      if (this.christmasMode && !pr.fromPlayer) {
+        // Père Fouettard throws alternating Oranges & Burning Black Coal!
+        const isOrange = prIdx % 2 === 1;
+        mat.color.setHex(isOrange ? 0xf97316 : 0x1c1917);
+        mat.emissive.setHex(isOrange ? 0xea580c : 0xff4500);
+        mat.emissiveIntensity = isOrange ? 0.8 : 1.4;
+      } else {
+        const col = pr.fromPlayer ? (pr.superParcel ? 0xf5ca4c : 0x38bdf8) : 0xff2244;
+        mat.color.setHex(col);
+        mat.emissive.setHex(col);
+        mat.emissiveIntensity = 1.0;
+      }
     }
     for (let i = prIdx; i < this.projPool.length; i++) this.projPool[i].visible = false;
   }

@@ -10,9 +10,10 @@ export type BiomeId =
   | 'night_indus'
   | 'follow_gt'
   | 'geometry'
-  | 'prestige';
+  | 'prestige'
+  | 'christmas';
 
-export type BossId = 'oht_arm' | 'mega_drone' | 'titan_25' | 'erp_bug';
+export type BossId = 'oht_arm' | 'mega_drone' | 'titan_25' | 'erp_bug' | 'fouettard';
 export type LevelSignature =
   | 'classic'
   | 'pads_orbs'
@@ -142,6 +143,7 @@ export const BIOME_META: Record<BiomeId, BiomeMeta> = {
   follow_gt: { id: 'follow_gt', label: 'Follow By GT • CEA Leti', accent: '#60a5fa', skyTop: '#162962', skyBottom: '#2c4da6', headlight: false, cleanroomSuit: false, isGeo: false },
   geometry: { id: 'geometry', label: 'Cyber-Néon Synthwave', accent: '#22d3ee', skyTop: '#0a021c', skyBottom: '#2d0652', headlight: false, cleanroomSuit: false, isGeo: true },
   prestige: { id: 'prestige', label: 'Hall Prestige • 25 Ans GT', accent: '#f5ca4c', skyTop: '#060b18', skyBottom: '#23163b', headlight: true, cleanroomSuit: false, isGeo: false },
+  christmas: { id: 'christmas', label: 'Atelier du Pôle Nord • Noël GT', accent: '#ef4444', skyTop: '#071428', skyBottom: '#1e3a5f', headlight: true, cleanroomSuit: false, isGeo: false },
 };
 
 export const BOSS_CONFIGS: Record<BossId, BossConfig> = {
@@ -193,4 +195,27 @@ export const BOSS_CONFIGS: Record<BossId, BossConfig> = {
     shield: false,
     osc: 3.3,
   },
+  fouettard: {
+    id: 'fouettard',
+    name: '🎅 LE PÈRE FOUETTARD (ORANGES & CHARBON)',
+    tag: 'NOËL-BOSS',
+    baseHp: 8,
+    bonusPts: 800,
+    color: '#1c1917',
+    accent: '#f97316',
+    dodges: true,
+    shield: true,
+    osc: 2.8,
+  },
+};
+
+export const CHRISTMAS_SPECIAL_LEVEL: LevelDef = {
+  num: 25,
+  name: 'SPÉCIAL NOËL • PÈRE FOUETTARD',
+  biome: 'christmas',
+  mode: 'cube',
+  dur: 99,
+  speed: 455,
+  boss: 'fouettard',
+  signature: 'classic',
 };

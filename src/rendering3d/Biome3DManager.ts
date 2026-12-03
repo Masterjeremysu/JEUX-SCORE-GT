@@ -483,6 +483,7 @@ export class Biome3DManager {
       follow_gt: ['#0e1f54', '#2c4da6', '#1d3c8c', 0x1a3580],
       geometry: ['#080118', '#2e065c', '#701a75', 0x1a0436],
       prestige: ['#070414', '#260d3d', '#5c1033', 0x1c0b29],
+      christmas: ['#051024', '#102a4c', '#1e4268', 0x0b1d36],
     };
     const [top, mid, bot, fogHex] = skies[biome];
     const skyMat = this.skyBackdrop.material as THREE.MeshBasicMaterial;
@@ -509,9 +510,10 @@ export class Biome3DManager {
       follow_gt: 0x60a5fa,
       geometry: 0x22d3ee,
       prestige: 0xfef08a,
+      christmas: 0xffffff,
     };
     this.weatherMat.color.setHex(weatherColor[biome]);
-    this.weatherMat.size = biome === 'prestige' ? 0.32 : biome === 'night_indus' ? 0.18 : 0.22;
+    this.weatherMat.size = biome === 'christmas' ? 0.38 : biome === 'prestige' ? 0.32 : biome === 'night_indus' ? 0.18 : 0.22;
 
     // Build Multi-Depth 3D Parallax Scenery (Shared Geometries + Cached HD Textures = 60-120 FPS!)
     if (biome === 'warehouse') {
@@ -703,6 +705,8 @@ export class Biome3DManager {
       droneGroup.position.set(4, 15.5, -34);
       this.propsGroup.add(droneGroup);
       this.droneShowGroup = droneGroup;
+    } else if (biome === 'christmas') {
+      this.mountModularEnv('christmas', './models/env_christmas_bay.glb', 0.28);
     } else {
       // 100% Pure Blender 5.3 ISOVER 4.0 Industrial Factory Bay (yellow rolls, steel columns, ducts!)
       this.mountModularEnv(biome, './models/env_isover_bay.glb', 0.28);
