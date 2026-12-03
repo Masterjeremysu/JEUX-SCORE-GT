@@ -45,7 +45,9 @@ def add_box(name, loc, scale, mat, rot=(0, 0, 0)):
 
 
 def add_cyl(name, loc, radius, depth, mat, rot=(0, 0, 0), verts=16):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=radius, depth=depth, location=loc, rotation=rot)
+    # Blender cylinders default to Z-axis; rotate +90deg on X so they stand upright along Y!
+    r = (rot[0] + math.pi * 0.5, rot[1], rot[2])
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=radius, depth=depth, location=loc, rotation=r)
     obj = bpy.context.active_object
     obj.name = name
     obj.data.materials.append(mat)
@@ -62,7 +64,9 @@ def add_sphere(name, loc, radius, mat, scale=(1, 1, 1)):
 
 
 def add_cone(name, loc, r1, r2, depth, mat, rot=(0, 0, 0), verts=16):
-    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1, radius2=r2, depth=depth, location=loc, rotation=rot)
+    # Blender cones default to Z-axis; rotate -90deg on X so tip points +Y (upward)!
+    r = (rot[0] - math.pi * 0.5, rot[1], rot[2])
+    bpy.ops.mesh.primitive_cone_add(vertices=verts, radius1=r1, radius2=r2, depth=depth, location=loc, rotation=r)
     obj = bpy.context.active_object
     obj.name = name
     obj.data.materials.append(mat)
@@ -77,6 +81,7 @@ def export_model(filename_no_ext):
         filepath=glb_path,
         export_format="GLB",
         export_materials="EXPORT",
+        export_yup=False,
     )
     print(f"[OK] Exported {glb_path}")
 
