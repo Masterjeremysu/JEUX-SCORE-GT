@@ -52,7 +52,7 @@ import { profileService, type ToastNotice } from '../services/profileService';
 import { ICONS } from '../ui/icons';
 
 type AppView = 'menu' | 'garage' | 'levels' | 'playing';
-type DrawerTab = 'none' | 'play' | 'missions' | 'options' | 'help';
+type DrawerTab = 'none' | 'play' | 'missions' | 'options' | 'help' | 'leaderboard';
 
 export interface RunOptions {
   levelIdx?: number;
@@ -103,6 +103,7 @@ export class GameApp3D {
   private drawer: DrawerTab = 'none';
   private missionsTab: 'season' | 'daily' | 'trophies' = 'season';
   private garageTab: 'skins' | 'skills' = 'skins';
+  private lbTab: 'daily' | 'world' | 'me' = 'daily';
   private garagePreviewMode: PlayMode = 'cube';
   private garagePreviewSkin: SkinId | null = null;
   private garageYaw = 0;
@@ -1678,12 +1679,23 @@ export class GameApp3D {
               .map((id) => `<button class="gt-diff-pill ${profile.diffId === id ? 'active' : ''}" data-diff="${id}">${DIFFICULTIES[id].label}</button>`)
               .join('')}
           </div>
-          <div class="gt-podium-card">
-            <h4>🏆 TOP 5 DU JOUR</h4>
+          <div class="gt-podium-card gt-gamer-ticker" id="btnOpenLeaderboard" style="cursor:pointer" title="Ouvrir l'Arène Classements Jour & Monde">
+            <div class="gt-gamer-ticker-head">
+              <h4><span class="gt-live-dot"></span> TOP 5 DU JOUR</h4>
+              <span class="gt-gamer-open-pill">MONDE &amp; STATS →</span>
+            </div>
             ${
               top5.length === 0
                 ? '<p class="gt-muted">Aucun score — soyez le #1 !</p>'
-                : top5.map((e, i) => `<div class="gt-lb-row"><span>#${i + 1} ${e.name}</span><strong>${e.score.toLocaleString('fr-FR')}</strong></div>`).join('')
+                : top5
+                    .map(
+                      (e, i) => `
+                  <div class="gt-lb-row gt-lb-rank-${i + 1}">
+                    <span class="gt-lb-player"><b class="gt-lb-medal">${i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}</b> ${e.name}</span>
+                    <strong>${e.score.toLocaleString('fr-FR')}</strong>
+                  </div>`,
+                    )
+                    .join('')
             }
           </div>
           <div class="gt-tv-qr">
@@ -1994,7 +2006,111 @@ export class GameApp3D {
     const profile = profileService.getProfile();
     const cs = profileService.getCompletionStats();
     const settings = profileService.getSettings();
-    const closeBtn = `<div class="gt-drawer-head"><h3>${this.drawer === 'play' ? 'CHOISIR UN MODE DE JEU' : this.drawer.toUpperCase()}</h3><button id="btnCloseDrawer" class="gt-btn">${ICONS.close(14)} FERMER</button></div>`;
+    const drawerTitle =
+      this.drawer === 'play'
+        ? 'CHOISIR UN MODE DE JEU'
+        : this.drawer === 'leaderboard'
+          ? 'ARÈNE CLASSEMENTS • GT 25 ANS'
+          : this.drawer.toUpperCase();
+    const closeBtn = `<div class="gt-drawer-head"><h3>${drawerTitle}</h3><button id="btnCloseDrawer" class="gt-btn">${ICONS.close(14)} FERMER</button></div>`;
+
+    if (this.drawer === 'leaderboard') {
+      const dailyList = leaderboardService.getDailyTop5();
+      const worldList = leaderboardService.getAllTimeTop20();
+      const dailyCfg = getTodayDailyChallenge();
+      const activeList = this.lbTab === 'daily' ? dailyList : worldList;
+      const top3 = [activeList[1], activeList[0], activeList[2]]; // #2 left, #1 center, #3 right
+      const rest = activeList.slice(3);
+      const isOnline = leaderboardService.isOnline();
+      const pStats = profile.pilotStats;
+      const curSkin = SKINS.find((s) => s.id === profile.skinId) || SKINS[0];
+
+      const renderPedestal = (entry: (typeof activeList)[0] | undefined, rank: 1 | 2 | 3) => {
+        const badge = rank === 1 ? '👑 #1 OR' : rank === 2 ? '🥈 #2 ARGENT' : '🥉 #3 BRONZE';
+        if (!entry) {
+          return `<div class="gt-esport-pedestal rank-${rank} empty">
+            <div class="gt-ep-badge">${badge}</div>
+            <div class="gt-ep-name">Place libre</div>
+            <div class="gt-ep-score">—</div>
+          </div>`;
+        }
+        const sk = SKINS.find((s) => s.id === entry.skin) || SKINS[0];
+        const diffLbl = DIFFICULTIES[entry.difficulty]?.label || 'Standard';
+        return `<div class="gt-esport-pedestal rank-${rank}">
+          <div class="gt-ep-badge">${badge}</div>
+          <div class="gt-ep-swatch" style="background:${sk.swatch}"></div>
+          <div class="gt-ep-name">${entry.name}</div>
+          <div class="gt-ep-score">${entry.score.toLocaleString('fr-FR')} <span>PTS</span></div>
+          <div class="gt-ep-meta">NIV.${entry.level} • ${diffLbl}</div>
+        </div>`;
+      };
+
+      return `${closeBtn}
+      <div class="gt-esport-arena">
+        <div class="gt-esport-tabs">
+          <button class="gt-esport-tab ${this.lbTab === 'daily' ? 'active' : ''}" data-lbtab="daily">
+            <span class="gt-live-dot"></span> TOP 5 DU JOUR
+          </button>
+          <button class="gt-esport-tab ${this.lbTab === 'world' ? 'active' : ''}" data-lbtab="world">
+            🌍 TOP 20 MONDE
+          </button>
+          <button class="gt-esport-tab ${this.lbTab === 'me' ? 'active' : ''}" data-lbtab="me">
+            ⚡ MES RECORDS
+          </button>
+          <span class="gt-esport-status ${isOnline ? 'online' : ''}">${isOnline ? '● CLOUD LIVE' : '○ MODE LOCAL'}</span>
+        </div>
+
+        ${
+          this.lbTab === 'me'
+            ? `<div class="gt-esport-me-grid">
+                <div class="gt-esport-stat-card accent-gold"><small>NIVEAUX TERMINÉS</small><strong>${cs.lvDone} / 50</strong></div>
+                <div class="gt-esport-stat-card accent-cyan"><small>DISTANCE TOTALE</small><strong>${((pStats.distanceM || 0) / 1000).toFixed(1)} KM</strong></div>
+                <div class="gt-esport-stat-card accent-red"><small>BOSS VAINCUS</small><strong>${pStats.bossesDefeated || 0}</strong></div>
+                <div class="gt-esport-stat-card"><small>PROGRESSION PLATINE</small><strong>${cs.pct}%</strong></div>
+                <div class="gt-esport-stat-card"><small>SKIN ÉQUIPÉ</small><strong>${curSkin.name}</strong></div>
+                <div class="gt-esport-stat-card"><small>DIFFICULTÉ ACTIVE</small><strong>${DIFFICULTIES[profile.diffId]?.label || 'Standard'}</strong></div>
+              </div>`
+            : `
+              ${
+                this.lbTab === 'daily'
+                  ? `<div class="gt-esport-daily-bar">
+                      <span>⚡ Défi actif : <strong>${dailyCfg.modifier.name}</strong> (${dailyCfg.modifier.badge})</span>
+                      <span>Reset dans <strong>${getCountdownToMidnight()}</strong></span>
+                    </div>`
+                  : `<div class="gt-esport-daily-bar">
+                      <span>🏆 Hall of Fame Mondial • GT Logistics 25 Ans</span>
+                      <span>Top 20 tous modes confondus</span>
+                    </div>`
+              }
+              <div class="gt-esport-podium">
+                ${renderPedestal(top3[0], 2)}
+                ${renderPedestal(top3[1], 1)}
+                ${renderPedestal(top3[2], 3)}
+              </div>
+              ${
+                rest.length > 0
+                  ? `<div class="gt-esport-list">
+                      ${rest
+                        .map((e, idx) => {
+                          const rank = idx + 4;
+                          const sk = SKINS.find((s) => s.id === e.skin) || SKINS[0];
+                          const diffLbl = DIFFICULTIES[e.difficulty]?.label || 'Standard';
+                          return `<div class="gt-esport-row">
+                            <span class="gt-er-rank">#${rank}</span>
+                            <span class="gt-er-dot" style="background:${sk.swatch}"></span>
+                            <span class="gt-er-name">${e.name}</span>
+                            <span class="gt-er-tag">NIV.${e.level} • ${diffLbl}</span>
+                            <strong class="gt-er-score">${e.score.toLocaleString('fr-FR')}</strong>
+                          </div>`;
+                        })
+                        .join('')}
+                    </div>`
+                  : ''
+              }
+            `
+        }
+      </div>`;
+    }
 
     if (this.drawer === 'play') {
       const curLv = LEVELS[profile.lastLevelIdx] || LEVELS[0];
@@ -2321,6 +2437,18 @@ export class GameApp3D {
     this.uiOverlay.querySelector('#btnOpenOptions')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'options'; this.renderTitleScreen(); });
     this.uiOverlay.querySelector('#btnOpenHelp')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'help'; this.renderTitleScreen(); });
     this.uiOverlay.querySelector('#btnCloseDrawer')?.addEventListener('click', () => { sfx.playClick(); this.drawer = 'none'; this.renderTitleScreen(); });
+    this.uiOverlay.querySelector('#btnOpenLeaderboard')?.addEventListener('click', () => {
+      sfx.playClick();
+      this.drawer = 'leaderboard';
+      this.renderTitleScreen();
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-lbtab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sfx.playClick();
+        this.lbTab = (b.dataset.lbtab as 'daily' | 'world' | 'me') || 'daily';
+        this.renderTitleScreen();
+      });
+    });
     this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-mtab]').forEach((b) => {
       b.addEventListener('click', () => {
         sfx.playClick();
