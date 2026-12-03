@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { BIOME_META, type BiomeId } from '../config/levels';
 import { CEIL_WORLD_Y } from './Coord3D';
 import { VoxelTextures } from './VoxelTextures';
@@ -45,6 +46,8 @@ export class Biome3DManager {
 
   private currentBiome: BiomeId | null = null;
   private readonly texCache = new Map<string, THREE.CanvasTexture>();
+  private readonly gltfLoader = new GLTFLoader();
+  private warehouseBayTemplate: THREE.Group | null = null;
 
   private getCachedTexture(key: string, builder: () => THREE.CanvasTexture): THREE.CanvasTexture {
     const hit = this.texCache.get(key);
@@ -491,7 +494,6 @@ export class Biome3DManager {
       const palletMats = [0xea580c, 0xd97706, 0x0284c7, 0xe11d48].map(
         (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.15 }),
       );
-      const stripMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42 });
       const craneMat = new THREE.MeshStandardMaterial({ color: 0xf5b800, emissive: 0xd97706, emissiveIntensity: 0.35, metalness: 0.7 });
       const signMat = new THREE.MeshStandardMaterial({
         map: this.createWarehouseSignTexture(),
@@ -499,40 +501,36 @@ export class Biome3DManager {
         emissiveIntensity: 0.35,
         roughness: 0.25,
       });
-
-      const postGeo = new THREE.BoxGeometry(0.55, 18, 1.4);
-      const shelfGeo = new THREE.BoxGeometry(5.4, 0.28, 1.5);
-      const cargoGeo = new THREE.BoxGeometry(2.0, 1.7, 1.3);
-      const ledGeo = new THREE.BoxGeometry(0.12, 16.5, 0.12);
       const signGeo = new THREE.BoxGeometry(11.5, 2.8, 0.25);
 
-      for (let i = 0; i < 12; i++) {
-        const g = new THREE.Group();
-        const pL = new THREE.Mesh(postGeo, rackMat);
-        pL.position.set(-2.5, 9, 0);
-        const pR = new THREE.Mesh(postGeo, rackMat);
-        pR.position.set(2.5, 9, 0);
-        g.add(pL, pR);
-        for (let sy = 3.2; sy <= 14.5; sy += 3.6) {
-          const shelf = new THREE.Mesh(shelfGeo, rackMat);
-          shelf.position.set(0, sy, 0);
-          const cargo = new THREE.Mesh(cargoGeo, palletMats[(i + Math.floor(sy)) % palletMats.length]);
-          cargo.position.set((i % 2 === 0 ? -1 : 1) * 0.9, sy + 1.0, 0);
-          g.add(shelf, cargo);
+      // 100% Blender 5.3 Modular Architectural Warehouse Bays (8 seamless 18-unit bays = 144u loop!)
+      const mountBlenderBays = (tpl: THREE.Group) => {
+        if (this.currentBiome !== 'warehouse') return;
+        for (let i = 0; i < 8; i++) {
+          const bay = tpl.clone(true);
+          bay.position.set(-63 + i * 18, 0, 0);
+          this.addProp(bay, 0.32, 144);
         }
-        const led = new THREE.Mesh(ledGeo, stripMat);
-        led.position.set(-2.5, 8.8, 0.8);
-        g.add(led);
-        const isFar = i % 2 === 1;
-        g.position.set(-64 + i * 11.5, 0, isFar ? -22 : -10);
-        this.addProp(g, isFar ? 0.18 : 0.34, 138);
+      };
+      if (this.warehouseBayTemplate) {
+        mountBlenderBays(this.warehouseBayTemplate);
+      } else {
+        this.gltfLoader.load(
+          './models/env_warehouse_bay.glb',
+          (gltf) => {
+            this.warehouseBayTemplate = gltf.scene;
+            mountBlenderBays(gltf.scene);
+          },
+          undefined,
+          () => {},
+        );
       }
 
       // Illuminated GT Logistics Hub Bay Signs
       for (let s = 0; s < 3; s++) {
         const sign = new THREE.Mesh(signGeo, signMat);
-        sign.position.set(-45 + s * 46, 15.8, -16);
-        this.addProp(sign, 0.24, 138);
+        sign.position.set(-45 + s * 46, 15.8, -14.2);
+        this.addProp(sign, 0.32, 144);
       }
 
       // Moving Overhead Yellow Gantry Cranes
