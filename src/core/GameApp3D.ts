@@ -96,7 +96,7 @@ export class GameApp3D {
 
   private view: AppView = 'menu';
   private drawer: DrawerTab = 'none';
-  private missionsTab: 'daily' | 'trophies' = 'daily';
+  private missionsTab: 'season' | 'daily' | 'trophies' = 'season';
   private garageTab: 'skins' | 'skills' = 'skins';
   private garagePreviewMode: PlayMode = 'cube';
   private garagePreviewSkin: SkinId | null = null;
@@ -1984,13 +1984,61 @@ export class GameApp3D {
           </div>
         </div>
 
-        <div class="gt-m-tabs">
-          <button class="gt-m-tab ${this.missionsTab === 'daily' ? 'active' : ''}" data-mtab="daily">📅 MISSIONS DU JOUR &amp; KM</button>
-          <button class="gt-m-tab ${this.missionsTab === 'trophies' ? 'active' : ''}" data-mtab="trophies">🏅 LES 12 TROPHÉES (${unlockedCount}/12)</button>
+        <div class="gt-m-tabs" style="grid-template-columns:repeat(3,1fr)">
+          <button class="gt-m-tab ${this.missionsTab === 'season' ? 'active' : ''}" data-mtab="season">SAISON 1 • PASS 25A</button>
+          <button class="gt-m-tab ${this.missionsTab === 'daily' ? 'active' : ''}" data-mtab="daily">MISSIONS &amp; KM</button>
+          <button class="gt-m-tab ${this.missionsTab === 'trophies' ? 'active' : ''}" data-mtab="trophies">12 TROPHÉES (${unlockedCount}/12)</button>
         </div>
 
         ${
-          this.missionsTab === 'daily'
+          this.missionsTab === 'season'
+            ? (() => {
+                const sXp = profile.seasonXp || 0;
+                const sTier = Math.min(10, Math.floor(sXp / 350));
+                const canGift = profileService.canClaimDailySeasonGift();
+                const tiers = [
+                  { t: 1, label: 'Pack Bienvenue', reward: 5 },
+                  { t: 2, label: 'Bonus Quai GT', reward: 8 },
+                  { t: 3, label: 'Caisse Logistique', reward: 10 },
+                  { t: 4, label: 'Prime CEA ISO-4', reward: 12 },
+                  { t: 5, label: 'Prime SAFRAN', reward: 15 },
+                  { t: 6, label: 'Caisse Épique', reward: 18 },
+                  { t: 7, label: 'Prime ISOVER', reward: 22 },
+                  { t: 8, label: 'Prime Follow GT', reward: 25 },
+                  { t: 9, label: 'Trésor 25 Ans', reward: 30 },
+                  { t: 10, label: 'Couronne Légende', reward: 50 },
+                ];
+                return `
+                  <div class="gt-m-section" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                    <div>
+                      <h4 style="color:#f5ca4c;font-size:12px;margin:0">SAISON 1 — 25 ANS GT (PALIER ${sTier}/10 • ${sXp} EXP)</h4>
+                      <span style="font-size:10px;color:#94a3b8">Gagnez de l'EXP en jouant et réclamez vos récompenses gratuites !</span>
+                    </div>
+                    <button id="btnClaimDailyGift" class="gt-btn ${canGift ? 'primary' : ''}" ${canGift ? '' : 'disabled'}>
+                      ${canGift ? 'RÉCLAMER +250 EXP' : 'CADEAU RÉCLAMÉ ✓'}
+                    </button>
+                  </div>
+                  <div class="gt-km-grid-pro" style="grid-template-columns:repeat(5,1fr)">
+                    ${tiers
+                      .map((tr) => {
+                        const unlocked = sXp >= tr.t * 350;
+                        const claimed = Boolean(profile.seasonClaimed?.[tr.t]);
+                        return `<div class="gt-km-node ${claimed ? 'done' : ''}" style="${unlocked && !claimed ? 'border-color:#4ade80' : ''}">
+                          <span class="gt-km-dist">PALIER ${tr.t} • ${tr.t * 350} EXP</span>
+                          <strong>${tr.label}</strong>
+                          ${
+                            claimed
+                              ? '<small>✓ RÉCLAMÉ</small>'
+                              : unlocked
+                                ? `<button class="gt-btn primary" data-claim-tier="${tr.t}" data-tier-rew="${tr.reward}" style="padding:3px 6px;font-size:9px;margin-top:3px">RÉCLAMER +${tr.reward}★</button>`
+                                : `<small>+${tr.reward} ★</small>`
+                          }
+                        </div>`;
+                      })
+                      .join('')}
+                  </div>`;
+              })()
+            : this.missionsTab === 'daily'
             ? `
           <div class="gt-m-section">
             <div class="gt-m-sec-head"><h4>📅 DÉFIS QUOTIDIENS</h4><span>Réinitialisés chaque jour</span></div>
@@ -2144,8 +2192,24 @@ export class GameApp3D {
     this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-mtab]').forEach((b) => {
       b.addEventListener('click', () => {
         sfx.playClick();
-        this.missionsTab = (b.dataset.mtab as 'daily' | 'trophies') || 'daily';
+        this.missionsTab = (b.dataset.mtab as 'season' | 'daily' | 'trophies') || 'season';
         this.renderTitleScreen();
+      });
+    });
+    this.uiOverlay.querySelector('#btnClaimDailyGift')?.addEventListener('click', () => {
+      if (profileService.claimDailySeasonGift()) {
+        sfx.playNewRecord();
+        this.renderTitleScreen();
+      }
+    });
+    this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-claim-tier]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const tier = Number(b.dataset.claimTier || 0);
+        const rew = Number(b.dataset.tierRew || 0);
+        if (profileService.claimSeasonTier(tier, rew)) {
+          sfx.playNewRecord();
+          this.renderTitleScreen();
+        }
       });
     });
     this.uiOverlay.querySelector('#btnPlayDaily')?.addEventListener('click', () => {

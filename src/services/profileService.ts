@@ -56,6 +56,9 @@ export interface ProfileData {
   lastLevelIdx: number;
   diffId: DifficultyId;
   bestBossRushSec: number;
+  seasonXp?: number;
+  seasonClaimed?: Record<number, boolean>;
+  lastDailyGiftDate?: string;
 }
 
 interface ProfilesStore {
@@ -456,6 +459,36 @@ class ProfileService {
   public exportSaveCode(): string {
     const payload = { n: this.store.active, p: this.getProfile() };
     return 'GT25-' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  }
+
+  public canClaimDailySeasonGift(): boolean {
+    const p = this.getProfile();
+    return p.lastDailyGiftDate !== getDateStamp();
+  }
+
+  public claimDailySeasonGift(): boolean {
+    const p = this.getProfile();
+    const today = getDateStamp();
+    if (p.lastDailyGiftDate === today) return false;
+    p.lastDailyGiftDate = today;
+    p.seasonXp = (p.seasonXp || 0) + 250;
+    p.pilotXp += 250;
+    this.save();
+    this.emitToast('🎁', 'Cadeau Quotidien !', '+250 EXP de Saison 1 réclamés !');
+    return true;
+  }
+
+  public claimSeasonTier(tier: number, ticketReward: number): boolean {
+    const p = this.getProfile();
+    const xp = p.seasonXp || 0;
+    if (xp < tier * 350) return false;
+    if (!p.seasonClaimed) p.seasonClaimed = {};
+    if (p.seasonClaimed[tier]) return false;
+    p.seasonClaimed[tier] = true;
+    p.bankedTickets += ticketReward;
+    this.save();
+    this.emitToast('🏆', `Palier Saison ${tier} débloqué !`, `+${ticketReward} ★ Tickets ajoutés au Garage !`);
+    return true;
   }
 
   public importSaveCode(raw: string): boolean {
