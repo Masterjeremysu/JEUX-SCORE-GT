@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { SKINS, type PlayMode, type SkinDef, type SkinId } from '../config/constants';
 import type { PlayerPhysicsState } from '../engine/PhysicsController';
 import { toWorldSize, toWorldX, toWorldY } from './Coord3D';
@@ -209,6 +210,33 @@ export class Vehicle3D {
     forkR.position.z = -0.36;
     this.forksGroup.add(forkBack, forkL, forkR);
     this.fenwickGroup.add(this.forksGroup);
+
+    // Load Studio Blender 5.3 GLB Fenwick (replaces procedural fallback seamlessly & binds all 10 Garage Skins!)
+    const loader = new GLTFLoader();
+    loader.load(
+      './models/fenwick_gt.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        model.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh || !mesh.material) return;
+          const mName = (mesh.material as THREE.Material).name || '';
+          if (mName === 'GT_Body_Navy') mesh.material = this.matBody1;
+          else if (mName === 'GT_Body_Red') mesh.material = this.matBody2;
+          else if (mName === 'GT_Gold_Accent') mesh.material = this.matStripe;
+          else if (mName === 'GT_Glow') mesh.material = this.matGlow;
+        });
+        // Hide procedural fallback meshes (keep volumetric headlight cone!)
+        for (const ch of this.fenwickGroup.children) {
+          if (ch !== beamCone) ch.visible = false;
+        }
+        this.fenwickGroup.add(model);
+      },
+      undefined,
+      () => {
+        // Fallback procedural Fenwick stays visible if offline/missing
+      },
+    );
 
     // 4 Chunky Voxel Alloy Wheels
     const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.3, 12);
