@@ -47,7 +47,32 @@ export class Biome3DManager {
   private currentBiome: BiomeId | null = null;
   private readonly texCache = new Map<string, THREE.CanvasTexture>();
   private readonly gltfLoader = new GLTFLoader();
-  private warehouseBayTemplate: THREE.Group | null = null;
+  private readonly envCache = new Map<string, THREE.Group>();
+
+  private mountModularEnv(biome: BiomeId, url: string, speedMul = 0.32): void {
+    const mount = (tpl: THREE.Group) => {
+      if (this.currentBiome !== biome) return;
+      for (let i = 0; i < 8; i++) {
+        const bay = tpl.clone(true);
+        bay.position.set(-63 + i * 18, 0, 0);
+        this.addProp(bay, speedMul, 144);
+      }
+    };
+    const cached = this.envCache.get(url);
+    if (cached) {
+      mount(cached);
+    } else {
+      this.gltfLoader.load(
+        url,
+        (gltf) => {
+          this.envCache.set(url, gltf.scene);
+          mount(gltf.scene);
+        },
+        undefined,
+        () => {},
+      );
+    }
+  }
 
   private getCachedTexture(key: string, builder: () => THREE.CanvasTexture): THREE.CanvasTexture {
     const hit = this.texCache.get(key);
@@ -262,13 +287,13 @@ export class Biome3DManager {
     this.skyBackdrop.position.set(0, 14, -54);
     scene.add(this.skyBackdrop);
 
-    // Reflective Textured Metallic Runway Floor (Y = 0)
+    // Satin Industrial Concrete/Epoxy Runway Floor (Y = 0) — zero blinding mirror glare!
     const floorTex = VoxelTextures.getFloorTexture();
     this.floorMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: floorTex,
-      metalness: 0.72,
-      roughness: 0.24,
+      metalness: 0.36,
+      roughness: 0.58,
     });
     const floor = new THREE.Mesh(new THREE.BoxGeometry(130, 2.6, 13), this.floorMat);
     floor.position.set(0, -1.3, -1);
@@ -280,12 +305,12 @@ export class Biome3DManager {
     ceil.position.set(0, CEIL_WORLD_Y + 1.1, -1);
     scene.add(ceil);
 
-    // Glowing Neon Edge Rails
+    // Subtle Eye-Friendly Industrial LED Edge Rails (no eye-straining glare!)
     this.floorRailMat = new THREE.MeshStandardMaterial({
       color: 0xf5ca4c,
       emissive: 0xf5ca4c,
-      emissiveIntensity: 2.0,
-      roughness: 0.1,
+      emissiveIntensity: 0.55,
+      roughness: 0.35,
     });
     const railFront = new THREE.Mesh(new THREE.BoxGeometry(130, 0.22, 0.26), this.floorRailMat);
     railFront.position.set(0, 0.04, 1.9);
@@ -504,27 +529,7 @@ export class Biome3DManager {
       const signGeo = new THREE.BoxGeometry(11.5, 2.8, 0.25);
 
       // 100% Blender 5.3 Modular Architectural Warehouse Bays (8 seamless 18-unit bays = 144u loop!)
-      const mountBlenderBays = (tpl: THREE.Group) => {
-        if (this.currentBiome !== 'warehouse') return;
-        for (let i = 0; i < 8; i++) {
-          const bay = tpl.clone(true);
-          bay.position.set(-63 + i * 18, 0, 0);
-          this.addProp(bay, 0.32, 144);
-        }
-      };
-      if (this.warehouseBayTemplate) {
-        mountBlenderBays(this.warehouseBayTemplate);
-      } else {
-        this.gltfLoader.load(
-          './models/env_warehouse_bay.glb',
-          (gltf) => {
-            this.warehouseBayTemplate = gltf.scene;
-            mountBlenderBays(gltf.scene);
-          },
-          undefined,
-          () => {},
-        );
-      }
+      this.mountModularEnv('warehouse', './models/env_warehouse_bay.glb', 0.32);
 
       // Illuminated GT Logistics Hub Bay Signs
       for (let s = 0; s < 3; s++) {
@@ -617,6 +622,7 @@ export class Biome3DManager {
       tgv.position.set(30, 11.8, -12);
       this.addProp(tgv, 1.75, 145);
     } else if (biome === 'cea_wafer') {
+      this.mountModularEnv('cea_wafer', './models/env_cea_bay.glb', 0.28);
       const waferMat = new THREE.MeshStandardMaterial({
         map: this.createWaferTexture(),
         emissive: 0x0284c7,
@@ -675,6 +681,7 @@ export class Biome3DManager {
         this.addProp(jet, 1.55, 144);
       }
     } else if (biome === 'aero') {
+      this.mountModularEnv('aero', './models/env_aero_bay.glb', 0.28);
       const archMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, metalness: 0.78, roughness: 0.28 });
       const fuseMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.82, roughness: 0.18 });
       const tailMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0284c7, emissiveIntensity: 0.35 });
@@ -764,6 +771,7 @@ export class Biome3DManager {
       iss.position.set(14, 14, -18);
       this.addProp(iss, 0.18, 130, 0.25);
     } else if (biome === 'follow_gt') {
+      this.mountModularEnv('follow_gt', './models/env_follow_bay.glb', 0.28);
       const wmsTex = this.createFollowWmsTexture();
       const scrMat = new THREE.MeshStandardMaterial({ map: wmsTex, emissive: 0x2c4da6, emissiveIntensity: 0.4, roughness: 0.2 });
       const rfidMat = new THREE.MeshBasicMaterial({ color: 0x60a5fa, wireframe: true, transparent: true, opacity: 0.35 });
@@ -934,9 +942,9 @@ export class Biome3DManager {
   }
 
   public update(scrollDeltaWorld: number, time: number, beatPulse = 0, bossAlert = false): void {
-    // Beat-reactive glowing runway rails & rim backlight (Crimson Alert during Boss!)
-    this.floorRailMat.emissiveIntensity = 1.85 + beatPulse * 1.55;
-    this.rimLight.intensity = (bossAlert ? 1.55 : 1.05) + beatPulse * 0.95;
+    // Subtle, eye-friendly industrial LED rails & rim backlight (no blinding glare!)
+    this.floorRailMat.emissiveIntensity = 0.55 + beatPulse * 0.25;
+    this.rimLight.intensity = (bossAlert ? 1.35 : 0.95) + beatPulse * 0.45;
 
     // Follow GT Data Streams turn Crimson ALERTE 404 during Boss LE BUG!
     for (let i = 0; i < this.dataStreamMats.length; i++) {
