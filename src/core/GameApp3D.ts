@@ -1598,7 +1598,7 @@ export class GameApp3D {
             }
           </div>
           <div class="gt-tv-qr">
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=84x84&margin=4&data=https%3A%2F%2Fjeux-score-gt-v2-sigma.vercel.app" alt="QR Code Mobile" width="68" height="68" loading="lazy" />
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=84x84&margin=4&data=https%3A%2F%2Fgt25-flow-runner.vercel.app" alt="QR Code Mobile" width="68" height="68" loading="lazy" />
             <div>
               <strong>📱 JOUER SUR MOBILE</strong>
               <span>Scannez pour votre propre profil &amp; garage !</span>

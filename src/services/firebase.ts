@@ -4,6 +4,7 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type Auth,
   type User,
@@ -45,8 +46,18 @@ export async function signInWithGoogle(): Promise<User | null> {
   const auth = getFirebaseAuth();
   if (!auth) return null;
   const provider = new GoogleAuthProvider();
-  const res = await signInWithPopup(auth, provider);
-  return res.user;
+  try {
+    const res = await signInWithPopup(auth, provider);
+    return res.user;
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code || '';
+    // Mobile browsers & PWAs often block popups -> fall back seamlessly to redirect!
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || window.innerWidth <= 960) {
+      await signInWithRedirect(auth, provider);
+      return null;
+    }
+    throw err;
+  }
 }
 
 export async function signOutGoogle(): Promise<void> {
