@@ -101,8 +101,10 @@ export class GameApp3D {
   private garagePreviewMode: PlayMode = 'cube';
   private garagePreviewSkin: SkinId | null = null;
   private garageYaw = 0;
+  private garagePitch = 0;
   private garageDragging = false;
   private garageLastX = 0;
+  private garageLastY = 0;
   private selectedMapLvIdx = 0;
   private selectedChapter = 0;
   private runOpts: RunOptions = {};
@@ -247,24 +249,31 @@ export class GameApp3D {
     this.biome3D.setBiome('prestige');
     this.inputMgr.attach(this.renderer.domElement);
 
-    // Interactive 360° Drag-to-Rotate inside the 3D Showroom Garage
-    this.renderer.domElement.addEventListener('pointerdown', (e) => {
+    // Interactive 360° + Vertical Tilt Drag-to-Rotate inside the 3D Showroom Garage (works on mouse & touch!)
+    window.addEventListener('pointerdown', (e) => {
       if (this.view !== 'garage') return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('.gt-garage-panel, button, select, input')) return;
       this.garageDragging = true;
       this.garageLastX = e.clientX;
+      this.garageLastY = e.clientY;
     });
     window.addEventListener('pointermove', (e) => {
       if (!this.garageDragging || this.view !== 'garage') return;
       this.garageYaw += (e.clientX - this.garageLastX) * 0.012;
+      this.garagePitch = Math.max(-0.45, Math.min(0.45, this.garagePitch + (e.clientY - this.garageLastY) * 0.008));
       this.garageLastX = e.clientX;
+      this.garageLastY = e.clientY;
     });
     window.addEventListener('pointerup', () => {
       this.garageDragging = false;
     });
-    this.renderer.domElement.addEventListener(
+    window.addEventListener(
       'wheel',
       (e) => {
         if (this.view !== 'garage') return;
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('.gt-garage-panel')) return;
         this.camRig.adjustGarageZoom(e.deltaY > 0 ? 0.08 : -0.08);
       },
       { passive: true },
@@ -445,6 +454,7 @@ export class GameApp3D {
       profileService.getCompletionStats().isPlatinum,
     );
     this.p1Mesh.root.rotation.y = this.garageYaw;
+    this.p1Mesh.root.rotation.x = this.garagePitch;
     this.p2Mesh.root.visible = false;
     this.bossMesh.sync(null, this.timeSec);
     this.ghostMesh.sync(false, 0, 0, this.timeSec);
