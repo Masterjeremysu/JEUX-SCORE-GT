@@ -156,13 +156,35 @@ def build_fenwick():
     add_box("Roof_Guard",(-0.26,  0.0,  1.42), (1.44, 1.30, 0.12), m["navy"], bevel=0.04)
     add_cyl("Beacon_Base", (-0.78, 0.0, 1.52), 0.14, 0.10, m["dark"], verts=20)
     add_sphere("Beacon_Dome", (-0.78, 0.0, 1.63), 0.15, m["amber"])
-    # Cockpit + Driver
+    # Cockpit + Full 3D GT Logistics Driver (EPI Hi-Vis Vest, Arms gripping wheel, Legs, Hard-Hat!)
+    m_vest  = make_mat("Driver_EPI_Vest", (0.95, 0.82, 0.08, 1.0), metallic=0.05, roughness=0.72)
+    m_skin  = make_mat("Driver_Skin",     (0.84, 0.65, 0.52, 1.0), metallic=0.02, roughness=0.68)
+    m_pants = make_mat("Driver_Pants",    (0.08, 0.12, 0.20, 1.0), metallic=0.05, roughness=0.82)
+    m_hat   = make_mat("Driver_HardHat",  (0.92, 0.94, 0.96, 1.0), metallic=0.15, roughness=0.35)
+
     add_box("Seat_Base", (-0.46, 0.0, 0.24), (0.48, 0.56, 0.16), m["dark"], bevel=0.03)
     add_box("Seat_Back", (-0.68, 0.0, 0.58), (0.16, 0.54, 0.58), m["dark"], bevel=0.03, rot=(0, -0.14, 0))
     add_cyl("Steering_Col", (0.28, 0.0, 0.48), 0.055, 0.62, m["dark"], rot=(0, -0.45, 0), verts=14)
     add_torus("Steering_Wheel", (0.14, 0.0, 0.72), 0.19, 0.035, m["dark"], rot=(0, 1.05, 0))
-    add_sphere("Driver_Helmet", (-0.38, 0.0, 0.94), 0.25, m["gold"])
-    add_box("Driver_Visor", (-0.17, 0.0, 0.95), (0.14, 0.36, 0.14), m["glow"], bevel=0.03)
+
+    # Driver Torso (Hi-Vis EPI Safety Vest + Reflective Stripe)
+    add_box("Driver_Torso",  (-0.44, 0.0, 0.58), (0.28, 0.42, 0.48), m_vest, bevel=0.06, rot=(0, 0.10, 0))
+    add_box("Driver_Stripe", (-0.43, 0.0, 0.54), (0.30, 0.44, 0.07), m["steel"], bevel=0.01, rot=(0, 0.10, 0))
+    # Driver Seated Legs + Safety Boots
+    for sy in (-0.13, 0.13):
+        add_cyl(f"Driver_Thigh_{sy}", (-0.18, sy, 0.34), 0.085, 0.42, m_pants, rot=(0, math.pi * 0.5, 0), verts=14)
+        add_cyl(f"Driver_Shin_{sy}",  ( 0.05, sy, 0.18), 0.075, 0.36, m_pants, rot=(0, 0.22, 0), verts=14)
+        add_box(f"Driver_Boot_{sy}",  ( 0.14, sy, 0.05), (0.20, 0.11, 0.10), m["dark"], bevel=0.02)
+    # Driver Arms & Gloved Hands Gripping Steering Wheel
+    for sy in (-0.23, 0.23):
+        add_cyl(f"Driver_Arm_{sy}",  (-0.22, sy, 0.72), 0.065, 0.46, m_pants, rot=(0, 1.48, -sy * 0.65), verts=14)
+        add_sphere(f"Driver_Hand_{sy}", (0.06, sy * 0.72, 0.73), 0.068, m["dark"], segs=12, rings=10)
+    # Driver Neck, Head, Safety Glasses & White GT Hard-Hat with Brim
+    add_cyl("Driver_Neck", (-0.38, 0.0, 0.85), 0.065, 0.10, m_skin, verts=12)
+    add_sphere("Driver_Helmet", (-0.36, 0.0, 0.98), 0.17, m_skin, segs=18, rings=14)
+    add_sphere("Driver_HardHat_Dome", (-0.36, 0.0, 1.03), 0.195, m_hat, scale=(1.08, 1.02, 0.82), segs=18, rings=12)
+    add_box("Driver_HardHat_Brim", (-0.20, 0.0, 1.02), (0.16, 0.30, 0.03), m_hat, bevel=0.01)
+    add_box("Driver_Visor", (-0.21, 0.0, 0.96), (0.06, 0.24, 0.07), m["dark"], bevel=0.015)
     # LED Headlights + Hydraulic Mast + Forks
     add_box("Headlight_L", (0.98,  0.48, 0.14), (0.12, 0.26, 0.18), m["glow"], bevel=0.02)
     add_box("Headlight_R", (0.98, -0.48, 0.14), (0.12, 0.26, 0.18), m["glow"], bevel=0.02)
