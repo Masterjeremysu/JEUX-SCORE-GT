@@ -622,43 +622,14 @@ export class Biome3DManager {
       tgv.position.set(30, 11.8, -12);
       this.addProp(tgv, 1.75, 145);
     } else if (biome === 'cea_wafer') {
+      // 100% Pure Blender 5.3 CEA ISO-4 Sterile Cleanroom (zero primitive clutter!)
       this.mountModularEnv('cea_wafer', './models/env_cea_bay.glb', 0.28);
-      const waferMat = new THREE.MeshStandardMaterial({
-        map: this.createWaferTexture(),
-        emissive: 0x0284c7,
-        emissiveIntensity: 0.55,
-        metalness: 0.92,
-        roughness: 0.12,
-      });
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f2d4a, metalness: 0.75, roughness: 0.22 });
-      const waferGeo = new THREE.CylinderGeometry(4.8, 4.8, 0.32, 32);
-      const ringGeo = new THREE.TorusGeometry(5.5, 0.22, 8, 32);
-      for (let i = 0; i < 8; i++) {
-        const g = new THREE.Group();
-        const w = new THREE.Mesh(waferGeo, waferMat);
-        w.rotation.x = Math.PI * 0.5;
-        const ring = new THREE.Mesh(ringGeo, frameMat);
-        g.add(w, ring);
-        g.position.set(-60 + i * 18, 9.8, -12 - (i % 2) * 10);
-        this.addProp(g, i % 2 === 0 ? 0.3 : 0.18, 144, 0.85);
-      }
-      // Overhead OHT Cleanroom Pods + CEA Bio / Semi-Conducteurs Signage
-      const podMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfacc15, emissiveIntensity: 0.35, metalness: 0.65 });
-      const podGeo = new THREE.BoxGeometry(3.2, 1.4, 1.6);
-      for (let p = 0; p < 4; p++) {
+      const podMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.72, roughness: 0.24 });
+      const podGeo = new THREE.BoxGeometry(2.8, 1.1, 1.3);
+      for (let p = 0; p < 3; p++) {
         const pod = new THREE.Mesh(podGeo, podMat);
-        pod.position.set(-45 + p * 34, 17.2, -10);
-        this.addProp(pod, 0.7, 136);
-      }
-      const ceaSignMat = new THREE.MeshStandardMaterial({
-        map: this.createSectorSignTexture('sign_cea', 'CEA • BIOLOGIE & MICRO-ÉLEC', 'SALLE BLANCHE ISO-4 • FLUX STÉRILE', '#38bdf8'),
-        roughness: 0.3,
-      });
-      const ceaSignGeo = new THREE.BoxGeometry(11, 2.7, 0.25);
-      for (let s = 0; s < 3; s++) {
-        const sign = new THREE.Mesh(ceaSignGeo, ceaSignMat);
-        sign.position.set(-40 + s * 46, 15.2, -18);
-        this.addProp(sign, 0.22, 138);
+        pod.position.set(-45 + p * 46, 15.6, -10.6);
+        this.addProp(pod, 0.58, 138);
       }
     } else if (biome === 'defense') {
       const coneMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.16 });
@@ -681,64 +652,17 @@ export class Biome3DManager {
         this.addProp(jet, 1.55, 144);
       }
     } else if (biome === 'aero') {
+      // 100% Pure Blender 5.3 SAFRAN / Airbus Hangar Architecture (zero overlapping primitive torus arches!)
       this.mountModularEnv('aero', './models/env_aero_bay.glb', 0.28);
-      const archMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, metalness: 0.78, roughness: 0.28 });
-      const fuseMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.82, roughness: 0.18 });
-      const tailMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0284c7, emissiveIntensity: 0.35 });
-      const archGeo = new THREE.TorusGeometry(16, 0.55, 8, 28, Math.PI);
-      for (let i = 0; i < 7; i++) {
-        const arch = new THREE.Mesh(archGeo, archMat);
-        arch.position.set(-55 + i * 21, 0, -14);
-        this.addProp(arch, 0.3, 147);
-      }
-      const a350 = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 26, 20), fuseMat);
-      body.rotation.z = Math.PI * 0.5;
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(2.3, 16, 16), fuseMat);
-      nose.position.set(-13, 0, 0);
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.45, 22), fuseMat);
-      wing.position.set(-1, -0.6, 0);
-      const engGeo = new THREE.CylinderGeometry(0.95, 0.85, 3.8, 14);
-      const engL = new THREE.Mesh(engGeo, archMat);
-      engL.rotation.z = Math.PI * 0.5;
-      engL.position.set(-2.5, -1.6, 5.2);
-      const engR = engL.clone();
-      engR.position.z = -5.2;
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(4.2, 6.2, 0.4), tailMat);
-      tail.position.set(11, 3.8, 0);
-      // Twin condensation contrails behind engines
-      const trailMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.25 });
-      const trailGeo = new THREE.BoxGeometry(18, 0.28, 0.28);
-      const trL = new THREE.Mesh(trailGeo, trailMat);
-      trL.position.set(9, -1.6, 5.2);
-      const trR = trL.clone();
-      trR.position.z = -5.2;
-      a350.add(body, nose, wing, engL, engR, tail, trL, trR);
-      a350.rotation.z = -0.14; // Diagonal takeoff climb!
-      a350.position.set(10, 11.5, -20);
-      this.addProp(a350, 0.28, 135);
-
-      // SAFRAN / Aéronautique Hangar Signage + 3D Rotating LEAP Jet Turbine
       const safranSignMat = new THREE.MeshStandardMaterial({
         map: this.createSectorSignTexture('sign_safran', 'AÉROSPATIAL • SAFRAN & AIRBUS', 'LOGISTIQUE MOTEURS LEAP • KITTING', '#fbbf24'),
-        roughness: 0.3,
+        roughness: 0.35,
       });
-      const safranGeo = new THREE.BoxGeometry(11.5, 2.8, 0.25);
-      for (let s = 0; s < 3; s++) {
+      const safranGeo = new THREE.BoxGeometry(10.5, 2.5, 0.2);
+      for (let s = 0; s < 2; s++) {
         const sign = new THREE.Mesh(safranGeo, safranSignMat);
-        sign.position.set(-42 + s * 46, 15.6, -18);
-        this.addProp(sign, 0.24, 138);
-      }
-      const turbGeo = new THREE.TorusGeometry(2.4, 0.35, 10, 24);
-      const turbHubGeo = new THREE.CylinderGeometry(0.7, 0.7, 1.2, 12);
-      for (let t = 0; t < 3; t++) {
-        const turb = new THREE.Group();
-        turb.add(new THREE.Mesh(turbGeo, archMat));
-        const hub = new THREE.Mesh(turbHubGeo, fuseMat);
-        hub.rotation.x = Math.PI * 0.5;
-        turb.add(hub);
-        turb.position.set(-34 + t * 44, 4.2, -11);
-        this.addProp(turb, 0.34, 132, 1.4);
+        sign.position.set(-36 + s * 72, 13.6, -16.8);
+        this.addProp(sign, 0.28, 144);
       }
     } else if (biome === 'space') {
       const earth = new THREE.Mesh(
@@ -771,30 +695,15 @@ export class Biome3DManager {
       iss.position.set(14, 14, -18);
       this.addProp(iss, 0.18, 130, 0.25);
     } else if (biome === 'follow_gt') {
+      // 100% Pure Blender 5.3 Follow By GT Data Center + Clean Wall-Mounted ERP Dashboards
       this.mountModularEnv('follow_gt', './models/env_follow_bay.glb', 0.28);
       const wmsTex = this.createFollowWmsTexture();
-      const scrMat = new THREE.MeshStandardMaterial({ map: wmsTex, emissive: 0x2c4da6, emissiveIntensity: 0.4, roughness: 0.2 });
-      const rfidMat = new THREE.MeshBasicMaterial({ color: 0x60a5fa, wireframe: true, transparent: true, opacity: 0.35 });
-      const streamMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 });
-      this.dataStreamMats.push(streamMat);
-      const scrGeo = new THREE.BoxGeometry(7.8, 4.8, 0.28);
-      const rfidGeo = new THREE.TorusGeometry(3.2, 0.08, 8, 24);
-      const streamGeo = new THREE.BoxGeometry(12, 0.14, 0.14);
-      for (let i = 0; i < 8; i++) {
-        const g = new THREE.Group();
+      const scrMat = new THREE.MeshStandardMaterial({ map: wmsTex, roughness: 0.25, metalness: 0.15 });
+      const scrGeo = new THREE.BoxGeometry(8.2, 4.8, 0.22);
+      for (let i = 0; i < 3; i++) {
         const screen = new THREE.Mesh(scrGeo, scrMat);
-        const rfid = new THREE.Mesh(rfidGeo, rfidMat);
-        rfid.position.set(0, 0, -1.5);
-        g.add(screen, rfid);
-        g.position.set(-58 + i * 17, 10.5 + (i % 2) * 2.4, -11 - (i % 2) * 7);
-        this.addProp(g, i % 2 === 0 ? 0.34 : 0.2, 136);
-        this.beatReactiveProps.push(g);
-      }
-      // Tron-style Flowing ERP Data Streams (turn Crimson Alert 404 when Boss LE BUG appears!)
-      for (let s = 0; s < 10; s++) {
-        const beam = new THREE.Mesh(streamGeo, streamMat);
-        beam.position.set(-60 + s * 14, 4.5 + (s % 4) * 3.8, -14 - (s % 2) * 5);
-        this.addProp(beam, 1.35, 140);
+        screen.position.set(-48 + i * 48, 15.2, -15.6);
+        this.addProp(screen, 0.28, 144);
       }
     } else if (biome === 'geometry') {
       const sun = new THREE.Mesh(new THREE.SphereGeometry(9.5, 28, 28), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
