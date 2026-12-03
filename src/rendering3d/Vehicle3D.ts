@@ -211,32 +211,38 @@ export class Vehicle3D {
     this.forksGroup.add(forkBack, forkL, forkR);
     this.fenwickGroup.add(this.forksGroup);
 
-    // Load Studio Blender 5.3 GLB Fenwick (replaces procedural fallback seamlessly & binds all 10 Garage Skins!)
+    // Load ALL 5 Studio Blender 5.3 GLB Vehicles (replaces procedural fallbacks & binds all 10 Garage Skins!)
     const loader = new GLTFLoader();
-    loader.load(
-      './models/fenwick_gt.glb',
-      (gltf) => {
-        const model = gltf.scene;
-        model.traverse((obj) => {
-          const mesh = obj as THREE.Mesh;
-          if (!mesh.isMesh || !mesh.material) return;
-          const mName = (mesh.material as THREE.Material).name || '';
-          if (mName === 'GT_Body_Navy') mesh.material = this.matBody1;
-          else if (mName === 'GT_Body_Red') mesh.material = this.matBody2;
-          else if (mName === 'GT_Gold_Accent') mesh.material = this.matStripe;
-          else if (mName === 'GT_Glow') mesh.material = this.matGlow;
-        });
-        // Hide procedural fallback meshes (keep volumetric headlight cone!)
-        for (const ch of this.fenwickGroup.children) {
-          if (ch !== beamCone) ch.visible = false;
-        }
-        this.fenwickGroup.add(model);
-      },
-      undefined,
-      () => {
-        // Fallback procedural Fenwick stays visible if offline/missing
-      },
-    );
+    const attachGlb = (url: string, targetGroup: THREE.Group, keepObj?: THREE.Object3D) => {
+      loader.load(
+        url,
+        (gltf) => {
+          const model = gltf.scene;
+          model.traverse((obj) => {
+            const mesh = obj as THREE.Mesh;
+            if (!mesh.isMesh || !mesh.material) return;
+            const mName = (mesh.material as THREE.Material).name || '';
+            if (mName === 'GT_Body_Navy') mesh.material = this.matBody1;
+            else if (mName === 'GT_Body_Red') mesh.material = this.matBody2;
+            else if (mName === 'GT_Gold_Accent') mesh.material = this.matStripe;
+            else if (mName === 'GT_Glow') mesh.material = this.matGlow;
+          });
+          for (const ch of targetGroup.children) {
+            if (ch !== keepObj) ch.visible = false;
+          }
+          targetGroup.add(model);
+        },
+        undefined,
+        () => {
+          // Procedural fallback remains visible if offline/missing
+        },
+      );
+    };
+    attachGlb('./models/fenwick_gt.glb', this.fenwickGroup, beamCone);
+    attachGlb('./models/rocket_gt.glb', this.rocketGroup);
+    attachGlb('./models/ball_gt.glb', this.ballGroup);
+    attachGlb('./models/wave_gt.glb', this.waveGroup);
+    attachGlb('./models/spider_gt.glb', this.spiderGroup);
 
     // 4 Chunky Voxel Alloy Wheels
     const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.3, 12);
