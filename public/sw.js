@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gt-score-25ans-v2';
+const CACHE_NAME = 'gt-score-25ans-v3';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './logo-25ans.png'];
 
 self.addEventListener('install', (event) => {
@@ -15,22 +15,20 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Network-first so updates appear IMMEDIATELY, with full offline fallback when no Wi-Fi!
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    }),
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request)),
   );
 });
