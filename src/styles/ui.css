@@ -3536,8 +3536,24 @@ body.gt-perf-mode * {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: thin;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+
+.gt-bp-track::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-height: 560px), (max-width: 960px) and (orientation: landscape) {
+  .gt-bp-layout {
+    grid-template-columns: 185px 1fr !important;
+    gap: 7px !important;
+  }
+  .gt-bp-card {
+    flex: 0 0 96px !important;
+    padding: 6px 5px !important;
+  }
 }
 
 .gt-bp-card {

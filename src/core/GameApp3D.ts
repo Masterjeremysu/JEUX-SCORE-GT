@@ -2223,6 +2223,17 @@ export class GameApp3D {
         this.renderTitleScreen();
       }
     });
+    this.uiOverlay.querySelector('.gt-bp-track')?.addEventListener(
+      'wheel',
+      (e) => {
+        const we = e as WheelEvent;
+        const el = e.currentTarget as HTMLElement;
+        if (Math.abs(we.deltaY) > Math.abs(we.deltaX)) {
+          el.scrollLeft += we.deltaY;
+        }
+      },
+      { passive: true },
+    );
     this.uiOverlay.querySelectorAll<HTMLButtonElement>('[data-claim-tier]').forEach((b) => {
       b.addEventListener('click', () => {
         const tier = Number(b.dataset.claimTier || 0);
