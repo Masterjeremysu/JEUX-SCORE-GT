@@ -267,15 +267,15 @@ export class Biome3DManager {
   constructor(scene: THREE.Scene) {
     this.scene = scene;
 
-    // 3-Point Dramatic Lighting (Hemisphere + Key Directional + Rim Backlight)
-    this.hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0c1e3a, 1.25);
+    // 3-Point Balanced Cinema Lighting (zero specular blowout on steel/glass!)
+    this.hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0c1e3a, 0.72);
     scene.add(this.hemiLight);
 
-    this.dirLight = new THREE.DirectionalLight(0xffffff, 1.9);
+    this.dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
     this.dirLight.position.set(18, 28, 24);
     scene.add(this.dirLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+    this.rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
     this.rimLight.position.set(-22, 16, -18);
     scene.add(this.rimLight);
 

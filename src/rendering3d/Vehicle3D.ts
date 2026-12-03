@@ -37,6 +37,10 @@ export class Vehicle3D {
   private readonly skinObsidianCrown = new THREE.Group();
 
   private readonly wheels: THREE.Mesh[] = [];
+  private readonly glbWheels: THREE.Object3D[] = [];
+  private readonly glbForks: Array<{ obj: THREE.Object3D; baseY: number }> = [];
+  private glbDriverHead: THREE.Object3D | null = null;
+  private glbBeacon: THREE.Object3D | null = null;
   private readonly forksGroup = new THREE.Group();
   private readonly roofBeacon: THREE.Mesh;
   private readonly rocketFlame: THREE.Mesh;
@@ -220,12 +224,19 @@ export class Vehicle3D {
           const model = gltf.scene;
           model.traverse((obj) => {
             const mesh = obj as THREE.Mesh;
-            if (!mesh.isMesh || !mesh.material) return;
-            const mName = (mesh.material as THREE.Material).name || '';
-            if (mName === 'GT_Body_Navy') mesh.material = this.matBody1;
-            else if (mName === 'GT_Body_Red') mesh.material = this.matBody2;
-            else if (mName === 'GT_Gold_Accent') mesh.material = this.matStripe;
-            else if (mName === 'GT_Glow') mesh.material = this.matGlow;
+            if (mesh.isMesh && mesh.material) {
+              const mName = (mesh.material as THREE.Material).name || '';
+              if (mName === 'GT_Body_Navy') mesh.material = this.matBody1;
+              else if (mName === 'GT_Body_Red') mesh.material = this.matBody2;
+              else if (mName === 'GT_Gold_Accent') mesh.material = this.matStripe;
+              else if (mName === 'GT_Glow') mesh.material = this.matGlow;
+            }
+            if (targetGroup === this.fenwickGroup) {
+              if (obj.name.startsWith('Wheel_')) this.glbWheels.push(obj);
+              else if (obj.name.startsWith('Fork_')) this.glbForks.push({ obj, baseY: obj.position.y });
+              else if (obj.name === 'Driver_Helmet') this.glbDriverHead = obj;
+              else if (obj.name === 'Beacon_Dome') this.glbBeacon = obj;
+            }
           });
           for (const ch of targetGroup.children) {
             if (ch !== keepObj) ch.visible = false;
@@ -556,6 +567,12 @@ export class Vehicle3D {
 
     const mode: PlayMode = p.mode;
     this.fenwickGroup.visible = mode === 'cube' || mode === 'inverted';
+    // Real-time Blender Fenwick animations: spinning wheels, hydraulic fork lift on jump, beacon pulse & driver bob!
+    for (const gw of this.glbWheels) gw.rotation.z -= dt * 12;
+    const forkLift = p.onGround ? Math.sin(time * 6) * 0.04 : Math.min(0.45, Math.abs(p.vy) * 0.0006);
+    for (const gf of this.glbForks) gf.obj.position.y = gf.baseY + forkLift;
+    if (this.glbDriverHead) this.glbDriverHead.rotation.z = Math.sin(time * 9) * 0.08 + (p.onGround ? 0 : -0.14);
+    if (this.glbBeacon) this.glbBeacon.scale.setScalar(1 + Math.sin(time * 14) * 0.12);
     this.rocketGroup.visible = mode === 'rocket';
     this.ballGroup.visible = mode === 'ball';
     this.waveGroup.visible = mode === 'wave';

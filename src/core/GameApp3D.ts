@@ -197,26 +197,26 @@ export class GameApp3D {
     this.renderer.setPixelRatio(initDpr);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.18;
+    this.renderer.toneMappingExposure = 0.92;
     this.container.appendChild(this.renderer.domElement);
 
-    // 2. Scene, Studio PBR Environment Map (IBL for photorealistic Blender metals/glass!) & Camera Rig
+    // 2. Scene, Subtle Studio PBR Environment Map (zero white blowout!) & Camera Rig
     this.scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.68;
+    this.scene.environmentIntensity = 0.28;
     pmrem.dispose();
     this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 240);
     this.camRig = new CameraRig3D(this.camera);
 
-    // 3. Studio-Calibrated Half-Res Bloom (only real lights/lasers/gold glow!)
+    // 3. Cinema-Calibrated Half-Res Bloom (threshold 0.96 = walls/steel NEVER blow out!)
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))),
-      0.26,
-      0.35,
-      0.86,
+      0.14,
+      0.28,
+      0.96,
     );
     this.composer.addPass(this.bloomPass);
 
