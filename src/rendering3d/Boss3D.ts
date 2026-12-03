@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { BossConfig, BossId } from '../config/levels';
 import { toWorldX, toWorldY } from './Coord3D';
 
@@ -173,6 +174,28 @@ export class Boss3D {
     this.bossLight.position.set(-2.5, 0, 2);
 
     this.root.add(this.ohtGroup, this.droneGroup, this.titanGroup, this.bugGroup, this.laserTelegraph, this.bossLight);
+
+    // Load all 4 Sculpted Blender 5.3 Studio Bosses (.glb)
+    const loader = new GLTFLoader();
+    const attachBossGlb = (url: string, targetGroup: THREE.Group, keep?: THREE.Object3D[]) => {
+      loader.load(
+        url,
+        (gltf) => {
+          const model = gltf.scene;
+          model.scale.setScalar(1.35);
+          for (const ch of targetGroup.children) {
+            if (!keep || !keep.includes(ch)) ch.visible = false;
+          }
+          targetGroup.add(model);
+        },
+        undefined,
+        () => {},
+      );
+    };
+    attachBossGlb('./models/boss_oht.glb', this.ohtGroup);
+    attachBossGlb('./models/boss_drone.glb', this.droneGroup);
+    attachBossGlb('./models/boss_bug.glb', this.bugGroup, this.bugGlitchCubes);
+    attachBossGlb('./models/boss_titan.glb', this.titanGroup, [this.titanShield]);
     this.root.visible = false;
     scene.add(this.root);
   }

@@ -32,6 +32,8 @@ interface PoolParticle {
 export class World3D {
   private readonly spikePool: THREE.Mesh[] = [];
   private readonly blockPool: THREE.Mesh[] = [];
+  private readonly spikeMatRef: THREE.MeshStandardMaterial;
+  private readonly blockMatRef: THREE.MeshStandardMaterial;
   private readonly fragilePool: THREE.Mesh[] = [];
   private readonly laserPool: THREE.Mesh[] = [];
   private readonly sawPool: THREE.Mesh[] = [];
@@ -62,6 +64,7 @@ export class World3D {
       metalness: 0.78,
       roughness: 0.2,
     });
+    this.spikeMatRef = spikeMat;
     for (let i = 0; i < 42; i++) {
       const m = new THREE.Mesh(spikeGeo, spikeMat);
       m.visible = false;
@@ -76,6 +79,7 @@ export class World3D {
       metalness: 0.55,
       roughness: 0.32,
     });
+    this.blockMatRef = blockMat;
     const trimGeo = new THREE.BoxGeometry(1.02, 0.14, 2.36);
     const trimMat = new THREE.MeshStandardMaterial({
       map: VoxelTextures.getHazardTexture(),
@@ -238,6 +242,12 @@ export class World3D {
       scene.add(m);
       this.particles.push({ mesh: m, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1 });
     }
+  }
+
+  public setBiomeTheme(accentHex: string): void {
+    const col = new THREE.Color(accentHex);
+    this.spikeMatRef.emissive.copy(col);
+    this.blockMatRef.color.copy(col).lerp(new THREE.Color(0xffffff), 0.58);
   }
 
   public spawnBurst(physX: number, physY: number, count: number, colorHex: number): void {

@@ -551,6 +551,7 @@ export class GameApp3D {
     this.levelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
     this.level = LEVELS[this.levelIdx];
     this.biome3D.setBiome(this.level.biome);
+    this.world3D.setBiomeTheme(BIOME_META[this.level.biome].accent);
 
     this.levelTime = 0;
     this.nextSpawnX = 820;
