@@ -63,7 +63,7 @@ export interface RunOptions {
 }
 
 const MODE_LIST: PlayMode[] = ['cube', 'rocket', 'inverted', 'ball', 'wave', 'spider'];
-const MENU_BIOMES: BiomeId[] = ['prestige', 'follow_gt', 'geometry', 'space', 'transport', 'warehouse'];
+const MENU_BIOMES: BiomeId[] = ['prestige', 'warehouse', 'aero', 'cea_wafer', 'follow_gt'];
 
 export class GameApp3D {
   private readonly container: HTMLElement;

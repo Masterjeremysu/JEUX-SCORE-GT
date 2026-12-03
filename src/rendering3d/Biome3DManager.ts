@@ -812,20 +812,8 @@ export class Biome3DManager {
         this.addProp(p, 0.42, 144, 1.2);
       }
     } else if (biome === 'prestige') {
-      const colMat = new THREE.MeshStandardMaterial({ color: 0xf5ca4c, emissive: 0xd97706, emissiveIntensity: 0.7, metalness: 0.92, roughness: 0.14 });
-      const spotMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.15 });
-      const colGeo = new THREE.CylinderGeometry(0.65, 0.9, 19.5, 12);
-      const beamGeo = new THREE.ConeGeometry(4.0, 26, 16, 1, true);
-      for (let i = 0; i < 10; i++) {
-        const g = new THREE.Group();
-        const col = new THREE.Mesh(colGeo, colMat);
-        col.position.y = 9.75;
-        const beam = new THREE.Mesh(beamGeo, spotMat);
-        beam.position.set(1.5, 12, -3);
-        g.add(col, beam);
-        g.position.set(-55 + i * 12, 0, -10 - (i % 2) * 6);
-        this.addProp(g, 0.34, 120, undefined, 0.25, 1.1, i);
-      }
+      // 100% Blender 5.3 Luxury Architectural Gala Hall (replaces primitive orange cones!)
+      this.mountModularEnv('prestige', './models/env_prestige_bay.glb', 0.24);
 
       // Luxury GT Logistics 25 Ans Gala Banners
       const bannerMat = new THREE.MeshStandardMaterial({
