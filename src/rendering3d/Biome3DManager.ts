@@ -575,51 +575,18 @@ export class Biome3DManager {
         this.addProp(agv, 0.95, 120);
       }
     } else if (biome === 'transport') {
-      // Glowing Sunset Sun + Distant Mountain Peaks + Modern Glass Skyline + Viaduct + Speeding 3D TGV!
-      const sun = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfb923c }));
-      sun.position.set(16, 15, -42);
-      this.propsGroup.add(sun);
-
-      const mtMat = new THREE.MeshStandardMaterial({ color: 0x241342, roughness: 0.85 });
-      const mtGeo = new THREE.ConeGeometry(14, 20, 4);
-      for (let i = 0; i < 8; i++) {
-        const mt = new THREE.Mesh(mtGeo, mtMat);
-        mt.position.set(-64 + i * 20, 7, -36);
-        mt.rotation.y = Math.PI * 0.25;
-        this.addProp(mt, 0.08, 160);
-      }
-
-      // Distant Illuminated Glass Skyline
-      const bMat = new THREE.MeshStandardMaterial({ map: this.createSkyscraperTexture(), emissive: 0x1e3a8a, emissiveIntensity: 0.3, roughness: 0.35 });
-      const bGeo = new THREE.BoxGeometry(5.5, 13, 4.5);
-      for (let i = 0; i < 8; i++) {
-        const b = new THREE.Mesh(bGeo, bMat);
-        b.scale.y = 0.7 + (i % 3) * 0.35;
-        b.position.set(-56 + i * 18, 6.5 * b.scale.y, -26);
-        this.addProp(b, 0.14, 144);
-      }
-
-      const pierMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 });
-      const pierGeo = new THREE.BoxGeometry(1.9, 12, 2.2);
-      for (let i = 0; i < 12; i++) {
-        const pier = new THREE.Mesh(pierGeo, pierMat);
-        pier.position.set(-64 + i * 12, 5, -14);
-        this.addProp(pier, 0.36, 144);
-      }
-      // Speeding 3D TGV Duplex Bullet Train with Tapered Nose + Windows + Headlight Cone!
+      // 100% Pure Blender 5.3 Concrete Viaduct & TGV Catenary Gantries + Speeding TGV!
+      this.mountModularEnv('transport', './models/env_transport_bay.glb', 0.34);
       const tgv = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(24, 2.1, 1.7), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.78, roughness: 0.18 }));
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(1.2, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.8, roughness: 0.16 }));
+      const body = new THREE.Mesh(new THREE.BoxGeometry(24, 2.0, 1.6), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.25 }));
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(1.15, 4.0, 10), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.72, roughness: 0.24 }));
       nose.rotation.z = Math.PI * 0.5;
       nose.position.set(-14, -0.1, 0);
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(24.1, 0.42, 1.78), new THREE.MeshStandardMaterial({ color: 0xe30613, emissive: 0xe30613, emissiveIntensity: 0.8 }));
-      const win = new THREE.Mesh(new THREE.BoxGeometry(22, 0.48, 1.76), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-      win.position.y = 0.45;
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(2.2, 12, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.28 }));
-      cone.rotation.z = -Math.PI * 0.5;
-      cone.position.set(-20, -0.1, 0);
-      tgv.add(body, nose, stripe, win, cone);
-      tgv.position.set(30, 11.8, -12);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(24.1, 0.38, 1.68), new THREE.MeshStandardMaterial({ color: 0xe30613, roughness: 0.3 }));
+      const win = new THREE.Mesh(new THREE.BoxGeometry(22, 0.44, 1.66), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      win.position.y = 0.42;
+      tgv.add(body, nose, stripe, win);
+      tgv.position.set(30, 5.4, -12.6);
       this.addProp(tgv, 1.75, 145);
     } else if (biome === 'cea_wafer') {
       // 100% Pure Blender 5.3 CEA ISO-4 Sterile Cleanroom (zero primitive clutter!)
@@ -632,25 +599,8 @@ export class Biome3DManager {
         this.addProp(pod, 0.58, 138);
       }
     } else if (biome === 'defense') {
-      const coneMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.16 });
-      for (let i = 0; i < 7; i++) {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(4.5, 28, 16, 1, true), coneMat);
-        cone.position.set(-54 + i * 19, 13, -16);
-        this.addProp(cone, 0.24, 133, undefined, 0.45, 1.2, i * 1.3);
-      }
-      const jetMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.82, roughness: 0.22 });
-      const flameMat = new THREE.MeshBasicMaterial({ color: 0xfb923c });
-      for (let i = 0; i < 4; i++) {
-        const jet = new THREE.Group();
-        const wing = new THREE.Mesh(new THREE.ConeGeometry(1.8, 5.2, 3), jetMat);
-        wing.rotation.z = Math.PI * 0.5;
-        const ab = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.8, 8), flameMat);
-        ab.rotation.z = -Math.PI * 0.5;
-        ab.position.x = 3.2;
-        jet.add(wing, ab);
-        jet.position.set(-40 + i * 36, 13 + (i % 3) * 1.8, -14 - (i % 2) * 8);
-        this.addProp(jet, 1.55, 144);
-      }
+      // 100% Pure Blender 5.3 Armored Tactical Bunker Bay
+      this.mountModularEnv('defense', './models/env_defense_bay.glb', 0.28);
     } else if (biome === 'aero') {
       // 100% Pure Blender 5.3 SAFRAN / Airbus Hangar Architecture (zero overlapping primitive torus arches!)
       this.mountModularEnv('aero', './models/env_aero_bay.glb', 0.28);
@@ -665,35 +615,8 @@ export class Biome3DManager {
         this.addProp(sign, 0.28, 144);
       }
     } else if (biome === 'space') {
-      const earth = new THREE.Mesh(
-        new THREE.SphereGeometry(32, 32, 32),
-        new THREE.MeshStandardMaterial({
-          map: this.createEarthTexture(),
-          emissive: 0x0369a1,
-          emissiveIntensity: 0.35,
-          roughness: 0.42,
-        }),
-      );
-      earth.position.set(0, -26, -28);
-      const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(32.8, 0.65, 10, 48),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 }),
-      );
-      halo.position.copy(earth.position);
-      this.propsGroup.add(earth, halo);
-
-      const iss = new THREE.Group();
-      const truss = new THREE.Mesh(new THREE.BoxGeometry(18, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88 }));
-      const panelMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.92 });
-      const panelGeo = new THREE.BoxGeometry(1.6, 8.2, 0.14);
-      for (const ox of [-6.5, -3.5, 3.5, 6.5]) {
-        const p = new THREE.Mesh(panelGeo, panelMat);
-        p.position.x = ox;
-        iss.add(p);
-      }
-      iss.add(truss);
-      iss.position.set(14, 14, -18);
-      this.addProp(iss, 0.18, 130, 0.25);
+      // 100% Pure Blender 5.3 Orbital Station Hull + Deep-Space Viewports
+      this.mountModularEnv('space', './models/env_space_bay.glb', 0.26);
     } else if (biome === 'follow_gt') {
       // 100% Pure Blender 5.3 Follow By GT Data Center + Clean Wall-Mounted ERP Dashboards
       this.mountModularEnv('follow_gt', './models/env_follow_bay.glb', 0.28);
@@ -781,47 +704,8 @@ export class Biome3DManager {
       this.propsGroup.add(droneGroup);
       this.droneShowGroup = droneGroup;
     } else {
-      const bMat = new THREE.MeshStandardMaterial({
-        map: this.createSkyscraperTexture(),
-        emissive: 0x1d4ed8,
-        emissiveIntensity: 0.32,
-        roughness: 0.32,
-        metalness: 0.45,
-      });
-      const beaconMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-      const bGeo = new THREE.BoxGeometry(6.0, 12, 5.0);
-      const lightGeo = new THREE.SphereGeometry(0.35, 8, 8);
-      for (let i = 0; i < 14; i++) {
-        const g = new THREE.Group();
-        const scaleY = 0.7 + (i % 4) * 0.34;
-        const b = new THREE.Mesh(bGeo, bMat);
-        b.scale.y = scaleY;
-        b.position.y = 6 * scaleY;
-        const light = new THREE.Mesh(lightGeo, beaconMat);
-        light.position.y = 12 * scaleY + 0.5;
-        g.add(b, light);
-        g.position.set(-64 + i * 11, 0, -14 - (i % 2) * 10);
-        this.addProp(g, i % 2 === 0 ? 0.3 : 0.16, 154);
-      }
-      // ISOVER / Industrie In-Situ Signage + Signature Yellow Insulation Rolls!
-      const isoSignMat = new THREE.MeshStandardMaterial({
-        map: this.createSectorSignTexture('sign_isover', 'INDUSTRIE • ISOVER & LOGISTIQUE', 'GESTION DE FLUX IN-SITU • 24/7', '#facc15'),
-        roughness: 0.3,
-      });
-      const isoGeo = new THREE.BoxGeometry(11.5, 2.8, 0.25);
-      for (let s = 0; s < 3; s++) {
-        const sign = new THREE.Mesh(isoGeo, isoSignMat);
-        sign.position.set(-44 + s * 46, 15.2, -16);
-        this.addProp(sign, 0.24, 138);
-      }
-      const rollGeo = new THREE.CylinderGeometry(0.95, 0.95, 2.4, 14);
-      const rollMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.65, metalness: 0.1 });
-      for (let r = 0; r < 6; r++) {
-        const roll = new THREE.Mesh(rollGeo, rollMat);
-        roll.rotation.z = Math.PI * 0.5;
-        roll.position.set(-52 + r * 22, 1.1, -8.5);
-        this.addProp(roll, 0.42, 132);
-      }
+      // 100% Pure Blender 5.3 ISOVER 4.0 Industrial Factory Bay (yellow rolls, steel columns, ducts!)
+      this.mountModularEnv(biome, './models/env_isover_bay.glb', 0.28);
     }
   }
 
